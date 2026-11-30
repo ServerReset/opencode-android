@@ -71,9 +71,6 @@
     <string name="session_sheet_cost">Стоимость</string>
     <string name="session_sheet_media">Медиа</string>
     <string name="session_sheet_media_value">Файлы и ссылки</string>
-    <string name="session_always_notify">Всегда уведомлять</string>
-    <string name="session_always_notify_message_phone">Уведомлять на этом телефоне о каждом готовом ответе, даже на запросы с других устройств.</string>
-    <string name="session_always_notify_message_tablet">Уведомлять на этом планшете о каждом готовом ответе, даже на запросы с других устройств.</string>
     <string name="session_delete_session">Удалить сессию</string>
     <string name="session_rename_placeholder">Название</string>
     <string name="session_auto_rename">Назвать автоматически</string>
@@ -236,21 +233,6 @@
     <string name="session_start_voice_call_description">Начать голосовой звонок</string>
     <string name="session_model_level_default">По умолчанию</string>
 
-    <!-- In-app notice -->
-    <plurals name="session_notice_session_count">
-        <item quantity="one">%1$d сессия</item>
-        <item quantity="few">%1$d сессии</item>
-        <item quantity="many">%1$d сессий</item>
-        <item quantity="other">%1$d сессии</item>
-    </plurals>
-    <plurals name="session_notice_needs_input_count">
-        <item quantity="one">%1$d сессия ждёт вашего ответа</item>
-        <item quantity="few">%1$d сессии ждут вашего ответа</item>
-        <item quantity="many">%1$d сессий ждут вашего ответа</item>
-        <item quantity="other">%1$d сессии ждут вашего ответа</item>
-    </plurals>
-    <string name="session_notice_announcement">%1$s, %2$s</string>
-
     <!-- Server connection pill -->
     <string name="session_server_reconnecting">Повторное подключение к %1$s…</string>
     <string name="session_server_connect_failed">Не удалось подключиться к %1$s</string>
@@ -289,9 +271,6 @@
     <string name="session_sheet_fork_failed_title">Не удалось создать ответвление сессии</string>
     <string name="session_sheet_save_export_failed">Не удалось сохранить экспорт</string>
     <string name="session_sheet_export_failed_title">Не удалось экспортировать сессию</string>
-    <string name="session_sheet_notifications_off_message">Сначала включите уведомления в настройках.</string>
-    <string name="session_sheet_always_notify_on_failed_title">Не удалось включить «Всегда уведомлять»</string>
-    <string name="session_sheet_always_notify_off_failed_title">Не удалось выключить «Всегда уведомлять»</string>
 
     <!-- Attachments -->
     <string name="session_attachment_files_unsupported">Сервер не поддерживает файлы</string>

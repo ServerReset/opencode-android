@@ -71,9 +71,6 @@
     <string name="session_sheet_cost">Арзиш</string>
     <string name="session_sheet_media">Медиа</string>
     <string name="session_sheet_media_value">Файлҳо ва истинодҳо</string>
-    <string name="session_always_notify">Ҳамеша огоҳ кунед</string>
-    <string name="session_always_notify_message_phone">Ҳар боре ки ҷавоб омода шуд, ин телефонро огоҳ кунед, ҳатто агар паёмро аз ин ҷо нафиристода бошед.</string>
-    <string name="session_always_notify_message_tablet">Ҳар боре ки ҷавоб омода шуд, ин планшетро огоҳ кунед, ҳатто агар паёмро аз ин ҷо нафиристода бошед.</string>
     <string name="session_delete_session">Сеансро нест кунед</string>
     <string name="session_rename_placeholder">Сарлавҳа</string>
     <string name="session_auto_rename">Номгузории худкор</string>
@@ -220,17 +217,6 @@
     <string name="session_start_voice_call_description">Занги овозиро оғоз кунед</string>
     <string name="session_model_level_default">Пешфарз</string>
 
-    <!-- In-app notice -->
-    <plurals name="session_notice_session_count">
-        <item quantity="one">%1$d сессия</item>
-        <item quantity="other">%1$d сессия</item>
-    </plurals>
-    <plurals name="session_notice_needs_input_count">
-        <item quantity="one">%1$d ба посухи шумо ниёз дорад</item>
-        <item quantity="other">%1$d ба посухи шумо ниёз доранд</item>
-    </plurals>
-    <string name="session_notice_announcement">%1$s, %2$s</string>
-
     <!-- Server connection pill -->
     <string name="session_server_reconnecting">Ба %1$s аз нав пайваст шуда истодааст…</string>
     <string name="session_server_connect_failed">Ба %1$s пайваст нашуд</string>
@@ -269,9 +255,6 @@
     <string name="session_sheet_fork_failed_title">Аз сессия шоха сохта нашуд</string>
     <string name="session_sheet_save_export_failed">Содирот захира нашуд</string>
     <string name="session_sheet_export_failed_title">Сессия содир нашуд</string>
-    <string name="session_sheet_notifications_off_message">Аввал огоҳиҳоро дар танзимот фаъол кунед.</string>
-    <string name="session_sheet_always_notify_on_failed_title">«Ҳамеша огоҳ кунед» фаъол нашуд</string>
-    <string name="session_sheet_always_notify_off_failed_title">«Ҳамеша огоҳ кунед» хомӯш нашуд</string>
 
     <!-- Attachments -->
     <string name="session_attachment_files_unsupported">Сервер файлҳоро дастгирӣ намекунад</string>

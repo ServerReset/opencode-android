@@ -71,9 +71,6 @@
     <string name="session_sheet_cost">តម្លៃ</string>
     <string name="session_sheet_media">មេឌៀ</string>
     <string name="session_sheet_media_value">ឯកសារ និងតំណ</string>
-    <string name="session_always_notify">ជូនដំណឹងជានិច្ច</string>
-    <string name="session_always_notify_message_phone">ជូនដំណឹងលើទូរសព្ទនេះរាល់ពេលការឆ្លើយតបបញ្ចប់ ទោះបីអ្នកមិនបានផ្ញើសារពីទីនេះក៏ដោយ។</string>
-    <string name="session_always_notify_message_tablet">ជូនដំណឹងលើថេប្លេតនេះរាល់ពេលការឆ្លើយតបបញ្ចប់ ទោះបីអ្នកមិនបានផ្ញើសារពីទីនេះក៏ដោយ។</string>
     <string name="session_delete_session">លុបសម័យ</string>
     <string name="session_rename_placeholder">ចំណងជើង</string>
     <string name="session_auto_rename">ប្តូរឈ្មោះដោយស្វ័យប្រវត្តិ</string>
@@ -212,15 +209,6 @@
     <string name="session_start_voice_call_description">ចាប់ផ្ដើមការហៅជាសំឡេង</string>
     <string name="session_model_level_default">លំនាំដើម</string>
 
-    <!-- In-app notice -->
-    <plurals name="session_notice_session_count">
-        <item quantity="other">%1$d សម័យ</item>
-    </plurals>
-    <plurals name="session_notice_needs_input_count">
-        <item quantity="other">%1$d ត្រូវការការឆ្លើយតបពីអ្នក</item>
-    </plurals>
-    <string name="session_notice_announcement">%1$s, %2$s</string>
-
     <!-- Server connection pill -->
     <string name="session_server_reconnecting">កំពុងភ្ជាប់ឡើងវិញទៅ %1$s…</string>
     <string name="session_server_connect_failed">មិនអាចភ្ជាប់ទៅ %1$s បាន</string>
@@ -259,9 +247,6 @@
     <string name="session_sheet_fork_failed_title">មិនអាចបំបែកទៅសម័យថ្មីបាន</string>
     <string name="session_sheet_save_export_failed">មិនអាចរក្សាទុកឯកសារនាំចេញបាន</string>
     <string name="session_sheet_export_failed_title">មិនអាចនាំចេញសម័យបាន</string>
-    <string name="session_sheet_notifications_off_message">បើកការជូនដំណឹងក្នុងការកំណត់ជាមុនសិន។</string>
-    <string name="session_sheet_always_notify_on_failed_title">មិនអាចបើក «ជូនដំណឹងជានិច្ច» បាន</string>
-    <string name="session_sheet_always_notify_off_failed_title">មិនអាចបិទ «ជូនដំណឹងជានិច្ច» បាន</string>
 
     <!-- Attachments -->
     <string name="session_attachment_files_unsupported">ម៉ាស៊ីនមេមិនគាំទ្រឯកសារ</string>
