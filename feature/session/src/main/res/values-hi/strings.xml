@@ -71,9 +71,6 @@
     <string name="session_sheet_cost">लागत</string>
     <string name="session_sheet_media">मीडिया</string>
     <string name="session_sheet_media_value">फ़ाइलें और लिंक</string>
-    <string name="session_always_notify">हमेशा सूचना दें</string>
-    <string name="session_always_notify_message_phone">हर जवाब पूरा होने पर इस फ़ोन पर सूचना दें, भले ही संदेश यहाँ से न भेजा गया हो।</string>
-    <string name="session_always_notify_message_tablet">हर जवाब पूरा होने पर इस टैबलेट पर सूचना दें, भले ही संदेश यहाँ से न भेजा गया हो।</string>
     <string name="session_delete_session">सेशन हटाएं</string>
     <string name="session_rename_placeholder">शीर्षक</string>
     <string name="session_auto_rename">अपने आप नाम बदलें</string>
@@ -220,17 +217,6 @@
     <string name="session_start_voice_call_description">वॉइस कॉल शुरू करें</string>
     <string name="session_model_level_default">डिफ़ॉल्ट</string>
 
-    <!-- In-app notice -->
-    <plurals name="session_notice_session_count">
-        <item quantity="one">%1$d सेशन</item>
-        <item quantity="other">%1$d सेशन</item>
-    </plurals>
-    <plurals name="session_notice_needs_input_count">
-        <item quantity="one">%1$d को आपका इनपुट चाहिए</item>
-        <item quantity="other">%1$d को आपका इनपुट चाहिए</item>
-    </plurals>
-    <string name="session_notice_announcement">%1$s, %2$s</string>
-
     <!-- Server connection pill -->
     <string name="session_server_reconnecting">%1$s से फिर से कनेक्ट हो रहा है…</string>
     <string name="session_server_connect_failed">%1$s से कनेक्ट नहीं हो सका</string>
@@ -269,9 +255,6 @@
     <string name="session_sheet_fork_failed_title">सेशन फ़ोर्क नहीं किया जा सका</string>
     <string name="session_sheet_save_export_failed">निर्यात सहेजा नहीं जा सका</string>
     <string name="session_sheet_export_failed_title">सेशन निर्यात नहीं किया जा सका</string>
-    <string name="session_sheet_notifications_off_message">पहले सेटिंग्स में सूचनाएँ चालू करें।</string>
-    <string name="session_sheet_always_notify_on_failed_title">‘हमेशा सूचना दें’ चालू नहीं किया जा सका</string>
-    <string name="session_sheet_always_notify_off_failed_title">‘हमेशा सूचना दें’ बंद नहीं किया जा सका</string>
 
     <!-- Attachments -->
     <string name="session_attachment_files_unsupported">सर्वर फ़ाइलों का समर्थन नहीं करता</string>

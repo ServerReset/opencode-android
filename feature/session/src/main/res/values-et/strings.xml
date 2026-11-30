@@ -71,9 +71,6 @@
     <string name="session_sheet_cost">Kulu</string>
     <string name="session_sheet_media">Meedia</string>
     <string name="session_sheet_media_value">Failid ja lingid</string>
-    <string name="session_always_notify">Teavita alati</string>
-    <string name="session_always_notify_message_phone">Teavita selles telefonis iga vastuse valmimisest, ka siis, kui päring saadeti mujalt.</string>
-    <string name="session_always_notify_message_tablet">Teavita selles tahvelarvutis iga vastuse valmimisest, ka siis, kui päring saadeti mujalt.</string>
     <string name="session_delete_session">Kustuta seanss</string>
     <string name="session_rename_placeholder">Pealkiri</string>
     <string name="session_auto_rename">Nimeta automaatselt ümber</string>
@@ -220,17 +217,6 @@
     <string name="session_start_voice_call_description">Alusta häälkõnet</string>
     <string name="session_model_level_default">Vaikimisi</string>
 
-    <!-- In-app notice -->
-    <plurals name="session_notice_session_count">
-        <item quantity="one">%1$d seanss</item>
-        <item quantity="other">%1$d seanssi</item>
-    </plurals>
-    <plurals name="session_notice_needs_input_count">
-        <item quantity="one">%1$d vajab sinu sisendit</item>
-        <item quantity="other">%1$d vajab sinu sisendit</item>
-    </plurals>
-    <string name="session_notice_announcement">%1$s, %2$s</string>
-
     <!-- Server connection pill -->
     <string name="session_server_reconnecting">Taasühendamine serveriga %1$s…</string>
     <string name="session_server_connect_failed">Serveriga %1$s ühendamine ebaõnnestus</string>
@@ -269,9 +255,6 @@
     <string name="session_sheet_fork_failed_title">Seansi hargnemine ebaõnnestus</string>
     <string name="session_sheet_save_export_failed">Ekspordi salvestamine ebaõnnestus</string>
     <string name="session_sheet_export_failed_title">Seansi eksportimine ebaõnnestus</string>
-    <string name="session_sheet_notifications_off_message">Lülita esmalt seadetes teavitused sisse.</string>
-    <string name="session_sheet_always_notify_on_failed_title">„Teavita alati“ sisselülitamine ebaõnnestus</string>
-    <string name="session_sheet_always_notify_off_failed_title">„Teavita alati“ väljalülitamine ebaõnnestus</string>
 
     <!-- Attachments -->
     <string name="session_attachment_files_unsupported">Server ei toeta faile</string>

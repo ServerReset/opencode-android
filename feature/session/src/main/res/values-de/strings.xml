@@ -71,9 +71,6 @@
     <string name="session_sheet_cost">Kosten</string>
     <string name="session_sheet_media">Medien</string>
     <string name="session_sheet_media_value">Dateien und Links</string>
-    <string name="session_always_notify">Immer benachrichtigen</string>
-    <string name="session_always_notify_message_phone">Dieses Handy bei jeder fertigen Antwort benachrichtigen, auch auf Nachrichten von anderen Geräten.</string>
-    <string name="session_always_notify_message_tablet">Dieses Tablet bei jeder fertigen Antwort benachrichtigen, auch auf Nachrichten von anderen Geräten.</string>
     <string name="session_delete_session">Sitzung löschen</string>
     <string name="session_rename_placeholder">Titel</string>
     <string name="session_auto_rename">Automatisch umbenennen</string>
@@ -220,17 +217,6 @@
     <string name="session_start_voice_call_description">Sprachanruf starten</string>
     <string name="session_model_level_default">Standard</string>
 
-    <!-- In-app notice -->
-    <plurals name="session_notice_session_count">
-        <item quantity="one">%1$d Sitzung</item>
-        <item quantity="other">%1$d Sitzungen</item>
-    </plurals>
-    <plurals name="session_notice_needs_input_count">
-        <item quantity="one">%1$d braucht deine Eingabe</item>
-        <item quantity="other">%1$d brauchen deine Eingabe</item>
-    </plurals>
-    <string name="session_notice_announcement">%1$s, %2$s</string>
-
     <!-- Server connection pill -->
     <string name="session_server_reconnecting">Verbindung zu %1$s wird wiederhergestellt…</string>
     <string name="session_server_connect_failed">Verbindung zu %1$s fehlgeschlagen</string>
@@ -269,9 +255,6 @@
     <string name="session_sheet_fork_failed_title">Sitzung konnte nicht abgezweigt werden</string>
     <string name="session_sheet_save_export_failed">Export konnte nicht gespeichert werden</string>
     <string name="session_sheet_export_failed_title">Sitzung konnte nicht exportiert werden</string>
-    <string name="session_sheet_notifications_off_message">Aktiviere zuerst Benachrichtigungen in den Einstellungen.</string>
-    <string name="session_sheet_always_notify_on_failed_title">„Immer benachrichtigen“ konnte nicht aktiviert werden</string>
-    <string name="session_sheet_always_notify_off_failed_title">„Immer benachrichtigen“ konnte nicht deaktiviert werden</string>
 
     <!-- Attachments -->
     <string name="session_attachment_files_unsupported">Server unterstützt keine Dateien</string>

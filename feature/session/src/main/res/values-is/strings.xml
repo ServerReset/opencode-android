@@ -71,9 +71,6 @@
     <string name="session_sheet_cost">Kostnaður</string>
     <string name="session_sheet_media">Margmiðlun</string>
     <string name="session_sheet_media_value">Skrár og tenglar</string>
-    <string name="session_always_notify">Alltaf tilkynna</string>
-    <string name="session_always_notify_message_phone">Tilkynna í þessum síma þegar svar er tilbúið, jafnvel við skilaboðum sem þú sendir annars staðar.</string>
-    <string name="session_always_notify_message_tablet">Tilkynna í þessari spjaldtölvu þegar svar er tilbúið, jafnvel við skilaboðum sem þú sendir annars staðar.</string>
     <string name="session_delete_session">Eyða setu</string>
     <string name="session_rename_placeholder">Titill</string>
     <string name="session_auto_rename">Endurnefna sjálfvirkt</string>
@@ -220,17 +217,6 @@
     <string name="session_start_voice_call_description">Hefja símtal</string>
     <string name="session_model_level_default">Sjálfgefið</string>
 
-    <!-- In-app notice -->
-    <plurals name="session_notice_session_count">
-        <item quantity="one">%1$d seta</item>
-        <item quantity="other">%1$d setur</item>
-    </plurals>
-    <plurals name="session_notice_needs_input_count">
-        <item quantity="one">%1$d þarf svar frá þér</item>
-        <item quantity="other">%1$d þurfa svar frá þér</item>
-    </plurals>
-    <string name="session_notice_announcement">%1$s, %2$s</string>
-
     <!-- Server connection pill -->
     <string name="session_server_reconnecting">Tengist aftur við %1$s…</string>
     <string name="session_server_connect_failed">Ekki tókst að tengjast %1$s</string>
@@ -269,9 +255,6 @@
     <string name="session_sheet_fork_failed_title">Ekki tókst að kvísla setu</string>
     <string name="session_sheet_save_export_failed">Ekki tókst að vista útflutning</string>
     <string name="session_sheet_export_failed_title">Ekki tókst að flytja út setu</string>
-    <string name="session_sheet_notifications_off_message">Kveiktu fyrst á tilkynningum í stillingum.</string>
-    <string name="session_sheet_always_notify_on_failed_title">Ekki tókst að virkja „Alltaf tilkynna“</string>
-    <string name="session_sheet_always_notify_off_failed_title">Ekki tókst að slökkva á „Alltaf tilkynna“</string>
 
     <!-- Attachments -->
     <string name="session_attachment_files_unsupported">Netþjónn styður ekki skrár</string>
