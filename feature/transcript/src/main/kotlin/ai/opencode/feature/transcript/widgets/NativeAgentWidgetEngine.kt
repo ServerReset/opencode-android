@@ -3,6 +3,7 @@ package ai.opencode.feature.transcript.widgets
 import ai.opencode.core.log.AppLog
 import ai.opencode.widgets.ShaderCanvas
 import ai.opencode.widgets.widgetEncoder
+import ai.opencode.widgets.widgetFailureMessage
 import com.anomalyco.psychoscript.LiveExit
 import com.anomalyco.psychoscript.LiveFrames
 import com.anomalyco.psychoscript.LiveHandler
@@ -214,7 +215,7 @@ internal object NativeAgentWidgetEngine : AgentWidgetEngine {
             else -> null
         }
         return AgentWidgetEngineException(
-            reason(error),
+            widgetFailureMessage(reason(error)),
             isTimeout = timeout && !draw,
             isBudget = timeout && draw,
             line = line?.toInt(),

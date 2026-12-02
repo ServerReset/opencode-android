@@ -684,6 +684,8 @@ internal object IntegrityCheckingUniffiLib {
     }
 
     internal fun ensureInitialized() = Unit
+    external fun uniffi_widget_mobile_checksum_func_widget_failure_message(
+    ): Int
     external fun uniffi_widget_mobile_checksum_func_widget_encoder(
     ): Int
     external fun uniffi_widget_mobile_checksum_method_shadercanvas_render(
@@ -723,6 +725,8 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_widget_mobile_fn_method_shadercanvas_resize(`ptr`: Long,`width`: Int,`height`: Int,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
+    external fun uniffi_widget_mobile_fn_func_widget_failure_message(`reason`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     external fun uniffi_widget_mobile_fn_func_widget_encoder(uniffi_out_err: UniffiRustCallStatus, 
     ): Long
     external fun ffi_widget_mobile_rustbuffer_alloc(`size`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -844,6 +848,9 @@ private fun uniffiCheckContractApiVersion(lib: IntegrityCheckingUniffiLib) {
 }
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
+    if ((lib.uniffi_widget_mobile_checksum_func_widget_failure_message() and 0xFFFF) != 44455) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_widget_mobile_checksum_func_widget_encoder() and 0xFFFF) != 53) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1491,6 +1498,22 @@ object GpuFailureExternalErrorHandler : UniffiRustCallStatusErrorHandler<GpuFail
             }
         )
 }
+        /**
+         * A failure's `reason` as the app shows it and sends it with `report` (`widget_wire::failure_message`): without the
+         * stack it ends with, whose positions are the whole program's. The error's line and column, the prelude's lines
+         * subtracted, say where.
+         */ fun `widgetFailureMessage`(`reason`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_widget_mobile_fn_func_widget_failure_message(
+    
+        
+        FfiConverterString.lower(`reason`),_status)
+}
+    )
+    }
+    
+
         /**
          * OpenCode widgets' binary format (`widget-wire`, opencode `specs/v2/widgets-binary.md`) for a native host of widget
          * protocol 2 (`widgets.md`, Native hosts): steps run `<program>\nreturn __widget_native_step(__input())` with
