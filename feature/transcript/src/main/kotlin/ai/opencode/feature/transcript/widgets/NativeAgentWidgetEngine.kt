@@ -43,18 +43,18 @@ internal object NativeAgentWidgetEngine : AgentWidgetEngine {
     }
 
     override fun compile(program: String, lines: IntRange?): AgentWidgetProgram {
-        val compiled = mapping { Program(program + ENTRY) }
+        val compiled = mapping(lines) { Program(program + ENTRY) }
         val step = STEP.copy(programLines = programLines(lines))
         val draw = DRAW.copy(programLines = programLines(lines))
         return object : AgentWidgetProgram {
-            override fun step(input: String): ByteArray = mapping { compiled.runBytes(input, encoder, step) }
-            override fun draw(input: String): ByteArray = mapping(draw = true) { compiled.runBytes(input, encoder, draw) }
+            override fun step(input: String): ByteArray = mapping(lines) { compiled.runBytes(input, encoder, step) }
+            override fun draw(input: String): ByteArray = mapping(lines, draw = true) { compiled.runBytes(input, encoder, draw) }
             override fun close() = compiled.close()
             override fun session(fieldsJson: String): AgentWidgetProgram {
-                val session = mapping { compiled.session(fieldsJson) }
+                val session = mapping(lines) { compiled.session(fieldsJson) }
                 return object : AgentWidgetProgram {
-                    override fun step(input: String): ByteArray = mapping { session.runBytes(input, encoder, step) }
-                    override fun draw(input: String): ByteArray = mapping(draw = true) { session.runBytes(input, encoder, draw) }
+                    override fun step(input: String): ByteArray = mapping(lines) { session.runBytes(input, encoder, step) }
+                    override fun draw(input: String): ByteArray = mapping(lines, draw = true) { session.runBytes(input, encoder, draw) }
                     override fun close() = session.close()
                 }
             }
@@ -62,7 +62,7 @@ internal object NativeAgentWidgetEngine : AgentWidgetEngine {
     }
 
     override fun compileLive(program: String, lines: IntRange?): AgentWidgetLiveProgram {
-        val compiled = mapping { Program(program + LIVE_ENTRY) }
+        val compiled = mapping(lines) { Program(program + LIVE_ENTRY) }
         return object : AgentWidgetLiveProgram {
             override fun start(inputJson: String, listener: AgentWidgetLiveListener, httpsHosts: List<String>?): AgentWidgetLiveRun {
                 val ended = Any()
@@ -77,7 +77,7 @@ internal object NativeAgentWidgetEngine : AgentWidgetEngine {
                             exited = true
                             started?.ended()
                         }
-                        listener.exited((exit as? LiveExit.Failed)?.error?.let { mapped(it, draw = false) })
+                        listener.exited((exit as? LiveExit.Failed)?.error?.let { mapped(it, draw = false, lines) })
                     }
                     override fun onGpuCanvas(key: String?, state: GpuCanvasState) = listener.gpuCanvas(
                         key,
@@ -99,7 +99,7 @@ internal object NativeAgentWidgetEngine : AgentWidgetEngine {
                     programLines = programLines(lines),
                 )
                 val transport = if (httpsHosts.isNullOrEmpty()) null else AgentWidgetFetchTransport(listener::fetchFailed)
-                val live = mapping { compiled.startLive(inputJson, handler, options, transport, encoder) }
+                val live = mapping(lines) { compiled.startLive(inputJson, handler, options, transport, encoder) }
                 val run = NativeLiveRun(live)
                 synchronized(ended) {
                     started = run
@@ -183,13 +183,14 @@ internal object NativeAgentWidgetEngine : AgentWidgetEngine {
         }
     }
 
-    private inline fun <T> mapping(draw: Boolean = false, block: () -> T): T = try {
+    private inline fun <T> mapping(lines: IntRange?, draw: Boolean = false, block: () -> T): T = try {
         block()
     } catch (error: PsychoScriptException) {
-        throw mapped(error, draw)
+        throw mapped(error, draw, lines)
     }
 
-    internal fun mapped(error: PsychoScriptException, draw: Boolean): AgentWidgetEngineException {
+    /** [lines]: the widget template's own lines in the program, whose line and column the message ends with, as reported. */
+    internal fun mapped(error: PsychoScriptException, draw: Boolean, lines: IntRange? = null): AgentWidgetEngineException {
         val timeout = error is PsychoScriptException.Timeout
         val (line, column) = when (error) {
             is PsychoScriptException.Syntax -> error.line to error.column
@@ -214,8 +215,10 @@ internal object NativeAgentWidgetEngine : AgentWidgetEngine {
             "CapabilityDenied", "Network", "Timeout", "TooLarge", "RateLimited" -> "fetch"
             else -> null
         }
+        val message = programMessage(widgetFailureMessage(reason(error)))
+        val at = if (lines != null && column != null) line?.toInt()?.takeIf { it in lines }?.minus(lines.first - 1) else null
         return AgentWidgetEngineException(
-            widgetFailureMessage(reason(error)),
+            if (at != null) "$message (line $at, col $column)" else message,
             isTimeout = timeout && !draw,
             isBudget = timeout && draw,
             line = line?.toInt(),
