@@ -97,7 +97,10 @@ class NewSessionDraftTests {
             "home.sessionDetail.presented.modelsResponse.success",
         ) {
             it.detail { d ->
-                d.copy(isLoadingModels = false, models = listOf(laptopModel), currentModel = laptopModel.ref, agentSelection = d.agentSelection.copy(defaultModel = laptopModel))
+                d.copy(
+                    isLoadingModels = false, models = listOf(laptopModel), currentModel = laptopModel.ref("high"), automaticModel = laptopModel.ref("high"),
+                    agentSelection = d.agentSelection.copy(defaultModel = laptopModel),
+                )
             }
         }
         store.receive(detailAction(SessionFeature.Action.AgentsResponse(Result.success(emptyList()))))
@@ -145,7 +148,10 @@ class NewSessionDraftTests {
             "home.sessionDetail.presented.modelsResponse.success",
         ) {
             it.detail { d ->
-                d.copy(isLoadingModels = false, models = listOf(studioModel), currentModel = studioModel.ref, agentSelection = d.agentSelection.copy(defaultModel = studioModel))
+                d.copy(
+                    isLoadingModels = false, models = listOf(studioModel), currentModel = studioModel.ref("high"), automaticModel = studioModel.ref("high"),
+                    agentSelection = d.agentSelection.copy(defaultModel = studioModel),
+                )
             }
         }
         store.receive(detailAction(SessionFeature.Action.AgentsResponse(Result.success(emptyList()))))

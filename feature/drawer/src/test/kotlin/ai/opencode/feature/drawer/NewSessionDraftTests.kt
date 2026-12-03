@@ -24,6 +24,7 @@ import ai.opencode.server.OpenCodeServer
 import ai.opencode.server.model.OpenCodeHomeSnapshot
 import ai.opencode.server.model.OpenCodeModel
 import ai.opencode.server.model.OpenCodeModelCatalog
+import ai.opencode.server.model.OpenCodeModelRef
 import ai.opencode.server.model.OpenCodeProject
 import ai.opencode.server.model.OpenCodeSession
 import java.time.Instant
@@ -90,6 +91,25 @@ class NewSessionDraftTests {
     }
 
     /**
+     * A new draft carries the model of the person's last session here, for
+     * when the phone has no pick of its own (`newSessionModel`).
+     */
+    @Test
+    fun aNewDraftCarriesTheLastSessionsModel() {
+        val opus = OpenCodeModelRef("opus", "example", "high")
+        val sessions = listOf(
+            OpenCodeSession(
+                id = "old", serverTitle = "Old", projectID = "p1", directory = projects[0].directory, updatedAt = Instant.ofEpochSecond(10),
+                model = OpenCodeModelRef("older", "example"),
+            ),
+            OpenCodeSession(id = "new", serverTitle = "New", projectID = "p2", directory = projects[1].directory, updatedAt = Instant.ofEpochSecond(20), model = opus),
+        )
+        val home = HomeFeature.State(server, OpenCodeHomeSnapshot(projects = projects, sessions = sessions, activeSessionIDs = emptySet()))
+        assertEquals(opus, home.makeDraft().second.lastSessionModel)
+        assertNull(home.copy(sessions = emptyList()).makeDraft().second.lastSessionModel)
+    }
+
+    /**
      * Every entry point that opens a fresh draft from an existing draft advances `taskIdentity`
      * so the screen's task runs once and loads `models`.
      */
@@ -104,7 +124,7 @@ class NewSessionDraftTests {
         val home = HomeFeature.State(server, OpenCodeHomeSnapshot(projects = listOf(projects[0], projects[1]), sessions = listOf(prior), activeSessionIDs = emptySet()))
         val initialIdentity = home.sessionDetail?.taskIdentity
         assertEquals(SessionFeature.State.TaskIdentity(serverID = server.persistenceID, visit = 1, sessionID = null), initialIdentity)
-        assertNull("Not the prior session’s model: the server’s default comes with the catalog", home.sessionDetail?.currentModel)
+        assertNull("The prior session’s model comes with the catalog, as a fallback", home.sessionDetail?.currentModel)
         assertEquals("Model", home.sessionDetail?.currentModelName)
 
         val store = TestStore(home, HomeFeature(), this) {
@@ -119,7 +139,10 @@ class NewSessionDraftTests {
                 "modelsResponse.success",
             ) {
                 it.detail { d ->
-                    d.copy(isLoadingModels = false, models = listOf(model), currentModel = model.ref, agentSelection = d.agentSelection.copy(defaultModel = model))
+                    d.copy(
+                        isLoadingModels = false, models = listOf(model), currentModel = model.ref("high"), automaticModel = model.ref("high"),
+                        agentSelection = d.agentSelection.copy(defaultModel = model),
+                    )
                 }
             }
             store.receive(HomeFeature.Action.detail(SessionFeature.Action.AgentsResponse(Result.success(emptyList()))))
@@ -130,7 +153,7 @@ class NewSessionDraftTests {
         // Built with the store's dependencies: the screen's `Shared` values are its store's references.
         fun draft(project: OpenCodeProject, listed: List<OpenCodeProject>, navigationID: Int) = store.withDependencies {
             SessionFeature.State.draft(
-                server = server, draftProject = project, projects = listed, navigationID = navigationID,
+                server = server, draftProject = project, projects = listed, lastSessionModel = model.ref("high"), navigationID = navigationID,
             )
         }
 

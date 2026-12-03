@@ -17,6 +17,7 @@ import ai.opencode.server.OpenCodeServer
 import ai.opencode.server.model.AgentDisplayName
 import ai.opencode.server.model.OpenCodeAutocompleteAgent
 import ai.opencode.server.model.OpenCodeModel
+import ai.opencode.server.model.OpenCodeModelCatalog
 import ai.opencode.server.model.OpenCodeModelRef
 import ai.opencode.server.model.model
 import ai.opencode.server.model.savedLevel
@@ -44,6 +45,8 @@ data class AgentSelectionState(
     val listedDirectory: ListedDirectory? = null,
     /** The server's default model, for a draft whose agent names none. */
     val defaultModel: OpenCodeModel? = null,
+    /** The `model` the person's OpenCode config sets, for a draft whose agent names none. */
+    val configuredModel: OpenCodeModelRef? = null,
     /** A draft's hand-picked model for each agent it was picked under, brought back when that agent is picked again. */
     val draftModelPicks: Map<String, OpenCodeModelRef> = emptyMap(),
     val isEnabled: Shared<Boolean> = shared(SharedKeys.agentSelection),
@@ -198,7 +201,8 @@ fun State.withPrimaryAgents(value: List<OpenCodeAutocompleteAgent>): State {
     val next = copy(agentSelection = agentSelection.copy(primaryAgents = value))
     val model = currentModel
     if (session != null || model == null || model != draftDefaultModel) return next
-    return next.copy(currentModel = next.draftDefaultModel)
+    val chosen = next.draftDefaultModel
+    return next.copy(currentModel = chosen, automaticModel = chosen)
 }
 
 val State.draftAgent: String? get() = agentSelection.draftAgent
@@ -256,7 +260,8 @@ private val State.draftModelAgent: OpenCodeAutocompleteAgent?
 
 /**
  * A draft's model until a hand pick: its agent's model when the server offers it, else the
- * server's default. The level last picked for the model wins over the agent's.
+ * configured, last picked or last session's model, else the server's default
+ * (`OpenCodeModelCatalog.newSessionModel`). The level last picked for the model wins over the agent's.
  */
 internal val State.draftDefaultModel: OpenCodeModelRef?
     get() {
@@ -269,9 +274,8 @@ internal val State.draftDefaultModel: OpenCodeModelRef?
                 return model.ref(level)
             }
         }
-        val fallback = agentSelection.defaultModel ?: return null
-        val model = models.model(fallback.ref) ?: fallback
-        return model.ref(model.savedLevel(levels))
+        return OpenCodeModelCatalog(models, agentSelection.defaultModel, agentSelection.configuredModel)
+            .newSessionModel(levels, recentModelIDs.value, lastSessionModel)
     }
 
 /** A draft's agent pick: the model picked by hand for the last agent is kept for it, and the new agent's comes back. */

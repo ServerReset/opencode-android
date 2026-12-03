@@ -28,12 +28,15 @@ import ai.opencode.server.model.OpenCodeModelRef
 import ai.opencode.server.model.OpenCodePendingInput
 import ai.opencode.server.model.OpenCodePendingRequests
 import ai.opencode.server.model.OpenCodeProject
+import ai.opencode.server.model.OpenCodeSession
 import ai.opencode.server.model.OpenCodeTranscriptItem
+import ai.opencode.server.model.lastUsedModel
 import ai.opencode.feature.session.SessionFeatureTestsSendingSupport.assertEquals
 import ai.opencode.feature.session.SessionFeatureTestsSendingSupport.assertFalse
 import ai.opencode.feature.session.SessionFeatureTestsSendingSupport.assertNull
 import ai.opencode.feature.session.SessionFeatureTestsSendingSupport.assertTrue
 import org.junit.Test
+import java.time.Instant
 
 class SessionFeatureTestsModelPicks {
     /**
@@ -539,9 +542,8 @@ class SessionFeatureTestsModelPicks {
     }
 
     /**
-     * A new session starts on the server's default model (`model` in the
-     * person's OpenCode config), which carries no variant, at the level last
-     * picked for that model.
+     * With nothing configured or picked, a new session starts on the server's
+     * default model, which carries no variant, at the level last picked for it.
      */
     @Test
     fun aDraftStartsOnTheServersDefaultAtItsRememberedLevel() {
@@ -567,11 +569,277 @@ class SessionFeatureTestsModelPicks {
                     isLoadingModels = false,
                     models = listOf(other, opus),
                     currentModel = opus.ref(remembered),
+                    automaticModel = opus.ref(remembered),
                     agentSelection = it.agentSelection.copy(defaultModel = bareDefault),
                 )
             }
             store.state.assertRemembersModelNames(listOf(other, opus))
         }
+    }
+
+    /**
+     * With no `model` configured, the server's default is only its newest
+     * model: a draft starts on the last model picked instead, as in the TUI.
+     */
+    @Test
+    fun aDraftStartsOnTheLastPickedModelWhenNoneIsConfigured() = sessionTest { h ->
+        val newest = OpenCodeModel(modelID = "newest", providerID = "example", name = "Newest")
+        val opus = OpenCodeModel(modelID = "opus", providerID = "example", name = "Opus", variants = listOf("low", "high"))
+        val project = OpenCodeProject(id = "proj_1", name = "demo", directory = "/tmp/demo")
+        val state = h.state { SessionFeature.State.draft(server = testServer, draftProject = project, projects = listOf(project)) }
+        state.recentModelIDs.set(listOf("gone/model", opus.id, newest.id))
+        state.modelVariants.set(mapOf(opus.id to "high"))
+        val store = h.store(state) {
+            this[OpenCodeClient] = this[OpenCodeClient].copy(
+                modelCatalog = { _, _ -> OpenCodeModelCatalog(models = listOf(newest, opus), defaultModel = newest) },
+            )
+        }
+
+        store.send(Action.ModelButtonTapped) {
+            it.copy(activePicker = SessionFeature.State.ActivePicker.model, isLoadingModels = true)
+        }
+        store.receive(Action.ModelsResponse::class) {
+            it.copy(
+                isLoadingModels = false,
+                models = listOf(newest, opus),
+                currentModel = opus.ref("high"),
+                automaticModel = opus.ref("high"),
+                agentSelection = it.agentSelection.copy(defaultModel = newest),
+            )
+        }
+        store.state.assertRemembersModelNames(listOf(newest, opus))
+    }
+
+    /**
+     * The order a new session's model is chosen in: the configured model,
+     * else the most recent pick still offered, else the last session's, else
+     * the server's default.
+     */
+    @Test
+    fun aNewSessionsModelPrefersTheConfiguredOneThenRecentPicksThenTheLastSession() {
+        val newest = OpenCodeModel(modelID = "newest", providerID = "example", name = "Newest")
+        val opus = OpenCodeModel(modelID = "opus", providerID = "example", name = "Opus", variants = listOf("low", "high"))
+        val other = OpenCodeModel(modelID = "other", providerID = "example", name = "Other")
+        val models = listOf(newest, opus, other)
+        val recents = listOf(other.id, opus.id)
+        val lastSession = opus.ref("high")
+
+        // A configured model wins over recents and the last session.
+        val configured = OpenCodeModelCatalog(models, defaultModel = opus, configuredModel = opus.ref("low"))
+        assertEquals(opus.ref("low"), configured.newSessionModel(emptyMap(), recents, lastSession = other.ref))
+        assertEquals(opus.ref("high"), configured.newSessionModel(mapOf(opus.id to "high"), recents))
+        assertEquals(opus.ref, configured.newSessionModel(mapOf(opus.id to "default"), recents))
+
+        val unoffered = OpenCodeModelCatalog(models, defaultModel = newest, configuredModel = OpenCodeModelRef("gone", "example"))
+        assertEquals(other.ref, unoffered.newSessionModel(emptyMap(), recents))
+
+        // Recents beat the last session, which beats the server's newest.
+        val unconfigured = OpenCodeModelCatalog(models, defaultModel = newest)
+        assertEquals(other.ref, unconfigured.newSessionModel(emptyMap(), listOf("gone/model") + recents, lastSession = lastSession))
+        assertEquals(lastSession, unconfigured.newSessionModel(emptyMap(), emptyList(), lastSession = lastSession))
+        assertEquals(opus.ref, unconfigured.newSessionModel(mapOf(opus.id to "default"), emptyList(), lastSession = lastSession))
+        assertEquals(newest.ref, unconfigured.newSessionModel(emptyMap(), listOf("gone/model"), lastSession = OpenCodeModelRef("gone", "example")))
+        assertEquals(newest.ref, unconfigured.newSessionModel(emptyMap(), emptyList()))
+        assertNull(OpenCodeModelCatalog(emptyList(), defaultModel = null).newSessionModel(emptyMap(), recents))
+    }
+
+    /**
+     * The last session's model is the newest root session's that names one,
+     * archived sessions and subagents aside.
+     */
+    @Test
+    fun theLastSessionsModelIsTheNewestRootSessions() {
+        fun session(id: String, model: String?, seconds: Long, parent: String? = null, archived: Boolean = false) = OpenCodeSession(
+            id = id, serverTitle = id, projectID = "p", directory = "/p", updatedAt = Instant.ofEpochSecond(seconds),
+            model = model?.let { OpenCodeModelRef(it, "example") }, parentID = parent,
+            archivedMilliseconds = if (archived) 1 else null,
+        )
+        val sessions = listOf(
+            session("older", "opus", 10),
+            session("unnamed", null, 40),
+            session("subagent", "tiny", 50, parent = "older"),
+            session("archived", "gone", 60, archived = true),
+            session("newest", "sonnet", 30),
+        )
+        assertEquals(OpenCodeModelRef("sonnet", "example"), sessions.lastUsedModel)
+        assertNull(emptyList<OpenCodeSession>().lastUsedModel)
+    }
+
+    /**
+     * With no pick on this phone, a draft starts on the person's last
+     * session's model rather than the server's newest (often a free alpha).
+     */
+    @Test
+    fun aDraftWithNoRecentPicksStartsOnTheLastSessionsModel() = sessionTest { h ->
+        val newest = OpenCodeModel(modelID = "seaglass-alpha-free", providerID = "opencode", name = "Seaglass Alpha Free")
+        val opus = OpenCodeModel(modelID = "opus", providerID = "example", name = "Opus", variants = listOf("low", "high"))
+        val project = OpenCodeProject(id = "proj_1", name = "demo", directory = "/tmp/demo")
+        val state = h.state {
+            SessionFeature.State.draft(server = testServer, draftProject = project, projects = listOf(project), lastSessionModel = opus.ref("high"))
+        }
+        val store = h.store(state) {
+            this[OpenCodeClient] = this[OpenCodeClient].copy(
+                modelCatalog = { _, _ -> OpenCodeModelCatalog(models = listOf(newest, opus), defaultModel = newest) },
+            )
+        }
+
+        store.send(Action.ModelButtonTapped) {
+            it.copy(activePicker = SessionFeature.State.ActivePicker.model, isLoadingModels = true)
+        }
+        store.receive(Action.ModelsResponse::class) {
+            it.copy(
+                isLoadingModels = false,
+                models = listOf(newest, opus),
+                currentModel = opus.ref("high"),
+                automaticModel = opus.ref("high"),
+                agentSelection = it.agentSelection.copy(defaultModel = newest),
+            )
+        }
+        store.state.assertRemembersModelNames(listOf(newest, opus))
+    }
+
+    /** A `model` set in the config still comes first. */
+    @Test
+    fun aDraftStartsOnTheConfiguredModelBeforeRecentsAndTheLastSession() = sessionTest { h ->
+        val configured = OpenCodeModel(modelID = "configured", providerID = "example", name = "Configured")
+        val opus = OpenCodeModel(modelID = "opus", providerID = "example", name = "Opus")
+        val other = OpenCodeModel(modelID = "other", providerID = "example", name = "Other")
+        val project = OpenCodeProject(id = "proj_1", name = "demo", directory = "/tmp/demo")
+        val state = h.state {
+            SessionFeature.State.draft(server = testServer, draftProject = project, projects = listOf(project), lastSessionModel = other.ref)
+        }
+        state.recentModelIDs.set(listOf(opus.id))
+        val store = h.store(state) {
+            this[OpenCodeClient] = this[OpenCodeClient].copy(
+                modelCatalog = { _, _ ->
+                    OpenCodeModelCatalog(models = listOf(configured, opus, other), defaultModel = configured, configuredModel = configured.ref)
+                },
+            )
+        }
+
+        store.send(Action.ModelButtonTapped) {
+            it.copy(activePicker = SessionFeature.State.ActivePicker.model, isLoadingModels = true)
+        }
+        store.receive(Action.ModelsResponse::class) {
+            it.copy(
+                isLoadingModels = false,
+                models = listOf(configured, opus, other),
+                currentModel = configured.ref,
+                automaticModel = configured.ref,
+                agentSelection = it.agentSelection.copy(defaultModel = configured, configuredModel = configured.ref),
+            )
+        }
+        store.state.assertRemembersModelNames(listOf(configured, opus, other))
+    }
+
+    /** No pick and no session to go by: the server's default is all there is. */
+    @Test
+    fun aDraftWithNoRecentPicksOrSessionsStartsOnTheServersDefault() = sessionTest { h ->
+        val newest = OpenCodeModel(modelID = "seaglass-alpha-free", providerID = "opencode", name = "Seaglass Alpha Free")
+        val opus = OpenCodeModel(modelID = "opus", providerID = "example", name = "Opus")
+        val project = OpenCodeProject(id = "proj_1", name = "demo", directory = "/tmp/demo")
+        val state = h.state { SessionFeature.State.draft(server = testServer, draftProject = project, projects = listOf(project)) }
+        val store = h.store(state) {
+            this[OpenCodeClient] = this[OpenCodeClient].copy(
+                modelCatalog = { _, _ -> OpenCodeModelCatalog(models = listOf(newest, opus), defaultModel = newest) },
+            )
+        }
+
+        store.send(Action.ModelButtonTapped) {
+            it.copy(activePicker = SessionFeature.State.ActivePicker.model, isLoadingModels = true)
+        }
+        store.receive(Action.ModelsResponse::class) {
+            it.copy(
+                isLoadingModels = false,
+                models = listOf(newest, opus),
+                currentModel = newest.ref,
+                automaticModel = newest.ref,
+                agentSelection = it.agentSelection.copy(defaultModel = newest),
+            )
+        }
+        store.state.assertRemembersModelNames(listOf(newest, opus))
+    }
+
+    /**
+     * A config that couldn't be read names no model, so the server's newest
+     * never beats a recent pick.
+     */
+    @Test
+    fun aDraftWhoseConfigWasntReadStillStartsOnTheLastPick() = sessionTest { h ->
+        val newest = OpenCodeModel(modelID = "seaglass-alpha-free", providerID = "opencode", name = "Seaglass Alpha Free")
+        val opus = OpenCodeModel(modelID = "opus", providerID = "example", name = "Opus")
+        val project = OpenCodeProject(id = "proj_1", name = "demo", directory = "/tmp/demo")
+        val state = h.state { SessionFeature.State.draft(server = testServer, draftProject = project, projects = listOf(project)) }
+        state.recentModelIDs.set(listOf(opus.id))
+        val store = h.store(state) {
+            this[OpenCodeClient] = this[OpenCodeClient].copy(
+                // What `modelCatalog` returns when `/api/config` fails.
+                modelCatalog = { _, _ -> OpenCodeModelCatalog(models = listOf(newest, opus), defaultModel = newest, configuredModel = null) },
+            )
+        }
+
+        store.send(Action.ModelButtonTapped) {
+            it.copy(activePicker = SessionFeature.State.ActivePicker.model, isLoadingModels = true)
+        }
+        store.receive(Action.ModelsResponse::class) {
+            it.copy(
+                isLoadingModels = false,
+                models = listOf(newest, opus),
+                currentModel = opus.ref,
+                automaticModel = opus.ref,
+                agentSelection = it.agentSelection.copy(defaultModel = newest),
+            )
+        }
+        store.state.assertRemembersModelNames(listOf(newest, opus))
+    }
+
+    /**
+     * A cold server's first list can lack the provider of the usual model:
+     * the draft chooses again when the full list arrives, until it's picked.
+     */
+    @Test
+    fun aDraftChoosesAgainWhenTheCatalogGrowsUntilAPick() = sessionTest { h ->
+        val newest = OpenCodeModel(modelID = "seaglass-alpha-free", providerID = "opencode", name = "Seaglass Alpha Free")
+        val opus = OpenCodeModel(modelID = "opus", providerID = "example", name = "Opus")
+        val project = OpenCodeProject(id = "proj_1", name = "demo", directory = "/tmp/demo")
+        val state = h.state { SessionFeature.State.draft(server = testServer, draftProject = project, projects = listOf(project)) }
+        state.recentModelIDs.set(listOf(opus.id))
+        val catalogs = LockIsolated(
+            listOf(
+                OpenCodeModelCatalog(models = listOf(newest), defaultModel = newest),
+                OpenCodeModelCatalog(models = listOf(newest, opus), defaultModel = newest),
+                OpenCodeModelCatalog(models = listOf(newest, opus), defaultModel = newest),
+            ),
+        )
+        val store = h.store(state) {
+            this[OpenCodeClient] = this[OpenCodeClient].copy(
+                modelCatalog = { _, _ -> catalogs.withValue { it.drop(1) to it.first() } },
+            )
+        }
+
+        store.send(Action.ModelButtonTapped) {
+            it.copy(activePicker = SessionFeature.State.ActivePicker.model, isLoadingModels = true)
+        }
+        store.receive(Action.ModelsResponse::class) {
+            it.copy(
+                isLoadingModels = false,
+                models = listOf(newest),
+                currentModel = newest.ref,
+                automaticModel = newest.ref,
+                agentSelection = it.agentSelection.copy(defaultModel = newest),
+            )
+        }
+        store.state.assertRemembersModelNames(listOf(newest))
+        store.send(Action.ModelsChanged)
+        store.receive(Action.ModelsResponse::class) {
+            it.copy(models = listOf(newest, opus), currentModel = opus.ref, automaticModel = opus.ref)
+        }
+        store.state.assertRemembersModelNames(listOf(newest, opus))
+        store.send(Action.ModelPickedWithLevel(newest, null, ticked = false)) { it.copy(currentModel = newest.ref, activePicker = null) }
+        assertEquals(listOf(newest.id, opus.id), store.state.recentModelIDs.value)
+        store.send(Action.ModelsChanged)
+        store.receive(Action.ModelsResponse::class)
+        assertEquals(newest.ref, store.state.currentModel)
     }
 
     /** A model picked on the draft stays when the catalog is read again. */
@@ -595,6 +863,7 @@ class SessionFeatureTestsModelPicks {
                 isLoadingModels = false,
                 models = listOf(opus, other),
                 currentModel = opus.ref,
+                automaticModel = opus.ref,
                 agentSelection = it.agentSelection.copy(defaultModel = opus),
             )
         }

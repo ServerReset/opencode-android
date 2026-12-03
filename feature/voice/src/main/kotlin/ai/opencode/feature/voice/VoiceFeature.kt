@@ -354,6 +354,9 @@ class VoiceFeature : Reducer<VoiceFeature.State, VoiceFeature.Action> {
 
         /** Read by `create_session`: the level last picked for each model. */
         val modelVariants: Map<String, String> get() = shared(SharedKeys.modelVariants).value
+
+        /** Read by `create_session`: the picker's recent picks. */
+        val recentModelIDs: List<String> get() = shared(SharedKeys.recentModelIDs).value
         val transcripts: Map<String, VoiceTranscriptRecord> get() = shared(VoiceSharedKeys.voiceTranscripts).value
 
         /** Null on a draft, which has nothing to remember yet. */

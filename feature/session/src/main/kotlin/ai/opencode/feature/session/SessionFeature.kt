@@ -257,6 +257,16 @@ class SessionFeature : Reducer<SessionFeature.State, SessionFeature.Action> {
         val showsAllModels: Boolean = false,
         /** The composer's model. */
         val currentModel: OpenCodeModelRef? = null,
+        /**
+         * A draft's: the model of the person's last session on this server (Home's list), which it
+         * starts on when nothing better is known (`OpenCodeModelCatalog.newSessionModel`).
+         */
+        val lastSessionModel: OpenCodeModelRef? = null,
+        /**
+         * The model a draft chose by itself, while it's still the one shown: a later catalog read (a
+         * cold server's providers arriving) chooses again, and a pick replaces it for good.
+         */
+        val automaticModel: OpenCodeModelRef? = null,
         /** A model picked in this session that the server may not have yet. */
         val pendingModel: OpenCodeModelRef? = null,
         /** Picks still waiting in this family's other sessions. */
@@ -484,6 +494,7 @@ class SessionFeature : Reducer<SessionFeature.State, SessionFeature.Action> {
                 server: OpenCodeServer,
                 draftProject: OpenCodeProject?,
                 projects: List<OpenCodeProject>,
+                lastSessionModel: OpenCodeModelRef? = null,
                 navigationID: Int = 0,
                 visit: Int? = null,
             ): State = State(
@@ -493,6 +504,7 @@ class SessionFeature : Reducer<SessionFeature.State, SessionFeature.Action> {
                 session = null,
                 draftProject = draftProject,
                 projects = projects,
+                lastSessionModel = lastSessionModel,
                 items = emptyList(),
                 isLoading = false,
                 // A draft has no history to page; the flag stays true once created.

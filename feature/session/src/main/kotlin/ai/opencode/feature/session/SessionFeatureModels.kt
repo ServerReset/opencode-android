@@ -61,17 +61,25 @@ internal fun SessionFeature.reduceModelsAndFamily(state: State, action: Action):
             if (pending != null && next.models.isNotEmpty() && !SessionFeature.catalog(next.models, offers = pending)) {
                 next = next.copy(pendingModel = null, currentModel = next.session?.model ?: catalog.defaultModel?.ref)
             }
-            if (next.session == null && next.agentSelection.defaultModel != catalog.defaultModel) {
-                next = next.copy(agentSelection = next.agentSelection.copy(defaultModel = catalog.defaultModel))
+            if (next.session == null &&
+                (next.agentSelection.defaultModel != catalog.defaultModel || next.agentSelection.configuredModel != catalog.configuredModel)
+            ) {
+                next = next.copy(
+                    agentSelection = next.agentSelection.copy(defaultModel = catalog.defaultModel, configuredModel = catalog.configuredModel),
+                )
             }
             // Until the catalog lands a draft has no model, and a send leaves the choice to the server.
-            if (next.currentModel == null) {
-                val model = if (next.session == null) {
-                    next.draftDefaultModel
-                } else {
-                    catalog.defaultModel?.ref
+            // Until a pick replaces it, each later read chooses again: a cold server's first list can
+            // lack the providers that offer it.
+            if (next.session == null) {
+                val choosesAgain = next.currentModel == null ||
+                    (next.currentModel == next.automaticModel && catalog.models.isNotEmpty())
+                if (choosesAgain) {
+                    val model = next.draftDefaultModel
+                    next = next.copy(currentModel = model, automaticModel = model)
                 }
-                next = next.copy(currentModel = model)
+            } else if (next.currentModel == null) {
+                next = next.copy(currentModel = catalog.defaultModel?.ref)
             }
             Reduced(next)
         } else {
@@ -241,10 +249,15 @@ private fun SessionFeature.pickWithLevel(model: OpenCodeModel, explicitLevel: St
         val storedVariant = normalized ?: "default"
         if (next.modelVariants.value[model.id] != storedVariant) next.modelVariants.update { it + (model.id to storedVariant) }
     }
-    val updatedRecents = (listOf(model.id) + next.recentModelIDs.value.filter { it != model.id }).take(10)
-    if (next.recentModelIDs.value != updatedRecents) next.recentModelIDs.set(updatedRecents)
+    rememberPick(model.id, next)
     next = next.copy(activePicker = null)
     return next
+}
+
+/** A model the person chose ([OpenCodeModel.id]) leads `recentModelIDs`, which a new session starts on. */
+internal fun rememberPick(id: String, state: State) {
+    val updatedRecents = (listOf(id) + state.recentModelIDs.value.filter { it != id }).take(10)
+    if (state.recentModelIDs.value != updatedRecents) state.recentModelIDs.set(updatedRecents)
 }
 
 /** Scrubs or adjusts a model's remembered reasoning level in place. */

@@ -50,6 +50,7 @@ import ai.opencode.server.model.OpenCodeSession
 import ai.opencode.server.model.OpenCodeTranscriptItem
 import ai.opencode.server.model.SessionActivity
 import ai.opencode.server.model.SessionTitle
+import ai.opencode.server.model.lastUsedModel
 import ai.opencode.server.model.learningFirstPrompt
 import java.time.Instant
 import kotlin.time.Duration
@@ -1024,6 +1025,7 @@ fun HomeFeature.State.makeDraft(
         server = s.server,
         draftProject = directory?.let { OpenCodeProject.folder(it, projects) } ?: projects.firstOrNull(),
         projects = projects,
+        lastSessionModel = s.sessions.lastUsedModel,
         navigationID = transition.navID,
         visit = transition.visit,
     ).copy(outboxDraftID = outboxDraftID)

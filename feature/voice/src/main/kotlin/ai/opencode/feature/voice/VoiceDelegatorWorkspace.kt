@@ -21,6 +21,7 @@ import ai.opencode.server.model.OpenCodeSession
 import ai.opencode.server.model.OpenCodeTranscriptItem
 import ai.opencode.server.model.OpenCodeUploadEvent
 import ai.opencode.server.model.SessionActivity
+import ai.opencode.server.model.lastUsedModel
 import ai.opencode.server.moveToBackgroundBeforeSteer
 import ai.opencode.server.retry.RetryBudget
 import ai.opencode.server.sendPromptConfirming
@@ -123,11 +124,13 @@ class VoiceDelegatorWorkspace(
         val appLog: () -> List<String> = { emptyList() },
         /** The model picker's favorites (`OpenCodeModel.id`), listed first. */
         val favoriteModelIDs: Set<String> = emptySet(),
-        /**
-         * The picker's remembered level per model (`modelVariants`), applied to
-         * the server's default model when a session starts on it.
-         */
+        /** The picker's remembered level per model (`modelVariants`), applied to the model a new session starts on. */
         val modelVariants: Map<String, String> = emptyMap(),
+        /**
+         * The picker's recent picks (`recentModelIDs`), most recent first: a new
+         * session starts on the first when no model is configured.
+         */
+        val recentModelIDs: List<String> = emptyList(),
         /** How long a tool may take; tests shorten it. */
         val latency: Latency = Latency.standard,
     )
@@ -1112,8 +1115,9 @@ class VoiceDelegatorWorkspace(
 
     /**
      * The model a session this request creates starts with, as a typed new
-     * session's: the draft's on a draft, otherwise the server's default
-     * (`OpenCodeModelCatalog.newSessionModel`), or null to leave it to the server.
+     * session's: the draft's on a draft, otherwise the configured, last picked
+     * or last session's model (`OpenCodeModelCatalog.newSessionModel`), or null
+     * to leave it to the server.
      * `chosen` for the draft's, which the user sees on its model button, so
      * it must be applied; the default only adds a remembered level, read briefly.
      */
@@ -1122,7 +1126,9 @@ class VoiceDelegatorWorkspace(
         if (viewing == null && draft != null) return NewSessionModel(draft, chosen = true)
         val server = start.server
         val catalog = budget.optional(start.latency.optional) { client.modelCatalog(server, directory) } ?: return null
-        val model = catalog.newSessionModel(start.modelVariants) ?: return null
+        val model = catalog.newSessionModel(
+            start.modelVariants, start.recentModelIDs, lastSession = start.board()?.sessions?.lastUsedModel,
+        ) ?: return null
         return NewSessionModel(model, chosen = false)
     }
 

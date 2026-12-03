@@ -441,11 +441,11 @@ class SessionFeatureTestsAgentSelection {
             val store = h.store(h.modelDraft())
             if (agentsFirst) {
                 store.send(Action.AgentsResponse(Result.success(modelAgents))) { it.withPrimaryAgents(modelAgents).listed() }
-                store.send(Action.ModelsResponse(Result.success(catalog))) { it.catalogued().copy(currentModel = flash.ref("max")) }
+                store.send(Action.ModelsResponse(Result.success(catalog))) { it.catalogued().copy(currentModel = flash.ref("max"), automaticModel = flash.ref("max")) }
             } else {
-                store.send(Action.ModelsResponse(Result.success(catalog))) { it.catalogued().copy(currentModel = zen.ref) }
+                store.send(Action.ModelsResponse(Result.success(catalog))) { it.catalogued().copy(currentModel = zen.ref, automaticModel = zen.ref) }
                 store.send(Action.AgentsResponse(Result.success(modelAgents))) {
-                    it.copy(currentModel = flash.ref("max"), agentSelection = it.agentSelection.copy(primaryAgents = modelAgents)).listed()
+                    it.copy(currentModel = flash.ref("max"), automaticModel = flash.ref("max"), agentSelection = it.agentSelection.copy(primaryAgents = modelAgents)).listed()
                 }
             }
         }
@@ -456,21 +456,21 @@ class SessionFeatureTestsAgentSelection {
         val state = h.modelDraft().withPrimaryAgents(modelAgents)
         state.modelVariants.set(mapOf(flash.id to "high"))
         val store = h.store(state)
-        store.send(Action.ModelsResponse(Result.success(catalog))) { it.catalogued().copy(currentModel = flash.ref("high")) }
+        store.send(Action.ModelsResponse(Result.success(catalog))) { it.catalogued().copy(currentModel = flash.ref("high"), automaticModel = flash.ref("high")) }
     }
 
     /** A level the agent's model doesn't offer is dropped. */
     @Test fun anAgentsLevelTheModelDoesNotOfferIsDropped() = sessionTest { h ->
         val build = OpenCodeAutocompleteAgent(id = "build", name = "build", mode = "primary", model = opus.ref("max"))
         val store = h.store(h.modelDraft().withPrimaryAgents(listOf(build)))
-        store.send(Action.ModelsResponse(Result.success(catalog))) { it.catalogued().copy(currentModel = opus.ref) }
+        store.send(Action.ModelsResponse(Result.success(catalog))) { it.catalogued().copy(currentModel = opus.ref, automaticModel = opus.ref) }
     }
 
     /** An agent's model the server doesn't offer leaves the draft on the server's default. */
     @Test fun anAgentsModelTheServerDoesNotOfferFallsBackToTheDefault() = sessionTest { h ->
         val missing = OpenCodeAutocompleteAgent(id = "build", name = "build", mode = "primary", model = OpenCodeModelRef(id = "gone", providerID = "opencode"))
         val store = h.store(h.modelDraft().withPrimaryAgents(listOf(missing)))
-        store.send(Action.ModelsResponse(Result.success(catalog))) { it.catalogued().copy(currentModel = zen.ref) }
+        store.send(Action.ModelsResponse(Result.success(catalog))) { it.catalogued().copy(currentModel = zen.ref, automaticModel = zen.ref) }
     }
 
     /** Switching a draft's agent switches its model; a model picked by hand comes back with its agent. */
@@ -501,7 +501,7 @@ class SessionFeatureTestsAgentSelection {
         }
         store.send(Action.AgentsRequested)
         store.receive({ it is Action.AgentsResponse && it.result.isSuccess }, "agentsResponse.success") {
-            it.copy(currentModel = opus.ref, agentSelection = it.agentSelection.copy(primaryAgents = planFirst)).listed()
+            it.copy(currentModel = opus.ref, automaticModel = opus.ref, agentSelection = it.agentSelection.copy(primaryAgents = planFirst)).listed()
         }
     }
 }

@@ -366,6 +366,43 @@ internal data class ModelRefPayload(val ref: OpenCodeModelRef?) {
     }
 }
 
+/**
+ * One `GET /api/config` entry (`Config.Entry`), lowest priority first. Only a document's `model`
+ * is read; anything it can't read is no model.
+ */
+internal data class ConfigEntryPayload(val model: OpenCodeModelRef?) {
+    companion object {
+        fun decode(element: JsonElement): ConfigEntryPayload {
+            val model = try {
+                val entry = element.obj()
+                if (entry.opt("type") { it.str() } != "document") return ConfigEntryPayload(null)
+                when (val value = entry.opt("info") { it.obj() }?.get("model")) {
+                    is JsonObject -> OpenCodeModelRef(
+                        id = value.req("model") { it.str() },
+                        providerID = value.req("providerID") { it.str() },
+                        variant = value.opt("variant") { it.str() },
+                    )
+                    null -> null
+                    else -> parse(value.str())
+                }
+            } catch (_: RuntimeException) { null }
+            return ConfigEntryPayload(model)
+        }
+
+        /** `provider/model#variant`, as `Config.ModelSelection` spells it. */
+        fun parse(text: String): OpenCodeModelRef? {
+            val path = text.substringBefore('#')
+            val slash = path.indexOf('/')
+            if (slash < 0) return null
+            val providerID = path.substring(0, slash)
+            val id = path.substring(slash + 1)
+            if (providerID.isEmpty() || id.isEmpty()) return null
+            val variant = if ('#' in text) text.substringAfter('#').ifEmpty { null } else null
+            return OpenCodeModelRef(id, providerID, variant)
+        }
+    }
+}
+
 @Serializable
 internal data class TokensPayload(val input: Double, val output: Double, val reasoning: Double, val cache: Cache) {
     @Serializable

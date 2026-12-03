@@ -191,18 +191,41 @@ object ModelVariant {
     }.map { it.value }
 }
 
-data class OpenCodeModelCatalog(val models: List<OpenCodeModel>, val defaultModel: OpenCodeModel?) {
+data class OpenCodeModelCatalog(
+    val models: List<OpenCodeModel>,
+    /** `GET /api/model/default`: the configured `model`, else the server's newest available model. */
+    val defaultModel: OpenCodeModel?,
+    /** The `model` the person's OpenCode config sets (`GET /api/config`), if any. */
+    val configuredModel: OpenCodeModelRef? = null,
+) {
     /**
-     * The model a new session starts on: the server's default (`model` in the person's OpenCode
-     * config), at the level last picked for it, since the default carries no variant. Null when the
-     * server names none.
+     * The model a new session starts on, as the TUI picks it: the `model` the person's OpenCode
+     * config sets, else the most recent pick this catalog still offers ([recents],
+     * [OpenCodeModel.id]), else the model of their last session here ([lastSession], standing in
+     * for the recents the phone can't read from their computer), else the server's default (its
+     * newest model). Each at the level last picked for it; a configured model or the last
+     * session's without one takes its own variant. Null when the server names none.
      */
-    fun newSessionModel(levels: Map<String, String>): OpenCodeModelRef? {
+    fun newSessionModel(levels: Map<String, String>, recents: List<String>, lastSession: OpenCodeModelRef? = null): OpenCodeModelRef? {
+        offered(configuredModel, levels)?.let { return it }
+        recents.firstNotNullOfOrNull { id -> models.firstOrNull { it.id == id } }?.let { return it.ref(it.savedLevel(levels)) }
+        offered(lastSession, levels)?.let { return it }
         val named = defaultModel ?: return null
         val model = models.model(named.ref) ?: named
         return model.ref(model.savedLevel(levels))
     }
+
+    /** [ref]'s model while the catalog offers it. A level picked by hand, the default included, wins over the ref's own variant. */
+    private fun offered(ref: OpenCodeModelRef?, levels: Map<String, String>): OpenCodeModelRef? {
+        val model = ref?.let(models::model) ?: return null
+        val own = ref.variant?.takeIf { it in model.variants }
+        return model.ref(if (levels[model.id] == null) own else model.savedLevel(levels))
+    }
 }
+
+/** The model of the root session last updated, archived ones aside: what the person last worked with on this server. */
+val List<OpenCodeSession>.lastUsedModel: OpenCodeModelRef?
+    get() = filter { it.parentID == null && !it.isArchived && it.model != null }.maxByOrNull { it.updatedAt }?.model
 
 /**
  * The level last picked for this model (`modelVariants`, by [OpenCodeModel.id]), while the model

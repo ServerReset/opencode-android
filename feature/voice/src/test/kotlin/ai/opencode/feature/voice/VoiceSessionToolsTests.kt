@@ -488,6 +488,8 @@ class VoiceModelToolsTests {
         favorites: Set<String> = emptySet(),
         defaultModel: OpenCodeModel? = null,
         levels: Map<String, String> = emptyMap(),
+        recents: List<String> = emptyList(),
+        homeSessions: List<OpenCodeSession> = emptyList(),
     ): VoiceDelegatorWorkspace {
         val catalog = OpenCodeModelCatalog(models = catalog.models, defaultModel = defaultModel)
         val sessions = listOf(fable, docs)
@@ -517,8 +519,19 @@ class VoiceModelToolsTests {
                 viewingModel = viewingModel,
                 transcriptDelta = emptyList(),
                 explained = emptySet(),
+                board = {
+                    if (homeSessions.isEmpty()) {
+                        null
+                    } else {
+                        VoiceSessionBoard(
+                            serverID = server.persistenceID, sessions = homeSessions, busyIDs = emptySet(), attentionIDs = emptySet(),
+                            unreadIDs = emptySet(), pinnedIDs = emptyList(), attentionDirectories = emptySet(), isLive = true,
+                        )
+                    }
+                },
                 favoriteModelIDs = favorites,
                 modelVariants = levels,
+                recentModelIDs = recents,
             ),
             effects = VoiceDelegatorWorkspace.Effects(
                 open = {},
@@ -677,8 +690,9 @@ class VoiceModelToolsTests {
     }
 
     @Test fun aSessionCreatedFromASessionStartsOnTheServersDefaultModel() = runBlocking {
-        // Not the newest session's model (Fable's GPT-5.4 High): the server's
-        // default, at the level last picked for it.
+        // Not the viewed session's model (Fable's GPT-5.4 High): with nothing
+        // picked and no Home list to go by, the server's default, at the level
+        // last picked for it.
         val calls = Calls()
         val opus = catalog.models[2]
         val create = """{"directory":"/Users/kit/website"}"""
@@ -697,6 +711,19 @@ class VoiceModelToolsTests {
         // A server that names no default picks the model itself.
         obj(workspace(calls, viewing = docs), "create_session", create)
         assertEquals(3, calls.switched.value.size)
+
+        // Nothing configured: the last model picked beats the server's newest.
+        val sonnet = catalog.models[3]
+        obj(workspace(calls, viewing = docs, defaultModel = opus, recents = listOf(sonnet.id)), "create_session", create)
+        assertEquals("ses_new anthropic/claude-sonnet-4-6 -", calls.switched.value.last())
+
+        // No pick on the phone: the last session's model beats the server's newest.
+        val last = OpenCodeSession(
+            id = "ses_last", serverTitle = "Last", projectID = "ios", directory = "/Users/kit/opencode-ios", updatedAt = Instant.now(),
+            model = sonnet.ref,
+        )
+        obj(workspace(calls, viewing = docs, defaultModel = opus, homeSessions = listOf(last)), "create_session", create)
+        assertEquals("ses_new anthropic/claude-sonnet-4-6 -", calls.switched.value.last())
     }
 
     @Test fun aDraftWhoseModelHasntLoadedStartsOnTheServersDefault() = runBlocking {

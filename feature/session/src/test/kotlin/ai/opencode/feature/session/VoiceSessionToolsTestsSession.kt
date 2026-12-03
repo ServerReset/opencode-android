@@ -37,6 +37,7 @@ class VoiceSessionToolsTestsSession {
         store.receive(modelSwitched, "voice.presented.delegate.modelSwitched")
         assertEquals(opus, store.state.currentModel)
         assertEquals("A visit to a subagent and back keeps it", opus, store.state.session?.model)
+        assertEquals("A switch asked for aloud is a pick a new session starts on", listOf("anthropic/claude-opus-4-6"), store.state.recentModelIDs.value)
 
         // On a draft, the call's first request creates its session with it.
         val project = OpenCodeProject(id = "p", name = "project", directory = "/project")

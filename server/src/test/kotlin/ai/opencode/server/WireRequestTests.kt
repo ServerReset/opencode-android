@@ -11,6 +11,8 @@ import ai.opencode.server.model.FileReadTarget
 import ai.opencode.server.model.OpenCodeDelivery
 import ai.opencode.server.model.OpenCodeOutgoingAttachment
 import ai.opencode.server.model.OpenCodeJob
+import ai.opencode.server.model.OpenCodeModelCatalog
+import ai.opencode.server.model.OpenCodeModelRef
 import ai.opencode.server.model.OpenCodeShell
 import ai.opencode.server.model.OpenCodeShellOutputPage
 import ai.opencode.server.testing.WireFixture
@@ -486,6 +488,7 @@ class WireRequestTests {
                     200,
                     """{"data":{"id":"gpt-5.4","modelID":"gpt-5.4","providerID":"openai","name":"GPT-5.4","enabled":true,"status":"active"}}""",
                 )
+                "GET" to "/api/config" -> Reply.Json(200, "[]")
                 else -> Reply.Json(404, "{}")
             }
         }
@@ -493,7 +496,8 @@ class WireRequestTests {
             val catalog = OpenCodeClient.liveValue.modelCatalog(fixture.server, "/work/cold-boot")
             assertEquals(listOf("gpt-5.4"), catalog.models.map { it.modelID })
             assertEquals("gpt-5.4", catalog.defaultModel?.modelID)
-            assertEquals(listOf("GET /api/model", "GET /api/model/default"), fixture.requests.map { it.route }.sorted())
+            assertNull("No config sets `model`: the default is the server's fallback", catalog.configuredModel)
+            assertEquals(listOf("GET /api/config", "GET /api/model", "GET /api/model/default"), fixture.requests.map { it.route }.sorted())
             assertTrue(fixture.requests.all { it.queryValue("location[directory]") == "/work/cold-boot" })
             assertTrue(fixture.requests.all { it.timeoutInterval == LOCATION_BOOT_TIMEOUT.inWholeMilliseconds / 1000.0 })
         }
@@ -525,11 +529,11 @@ class WireRequestTests {
         withFixture(fixture) {
             val held = launch(Dispatchers.Default) { OpenCodeClient.liveValue.modelCatalog(fixture.server, "/work/held") }
             for (attempt in 0 until 500) {
-                if (fixture.requests.size >= 2) break
+                if (fixture.requests.size >= 3) break
                 delay(10)
             }
             held.cancel()
-            assertEquals(setOf("GET /api/model", "GET /api/model/default"), fixture.requests.map { it.route }.toSet())
+            assertEquals(setOf("GET /api/config", "GET /api/model", "GET /api/model/default"), fixture.requests.map { it.route }.toSet())
         }
 
         val failing = WireFixture { request ->
@@ -543,7 +547,48 @@ class WireRequestTests {
             val catalog = OpenCodeClient.liveValue.modelCatalog(failing.server, "/work/no-default")
             assertEquals(listOf("gpt-5.4"), catalog.models.map { it.modelID })
             assertNull(catalog.defaultModel)
+            assertNull(catalog.configuredModel)
         }
+    }
+
+    /**
+     * The highest-priority document naming `model` is the configured one, in
+     * either spelling; an unread config names none (the server's default is
+     * its newest model unless a config sets one).
+     */
+    @Test fun modelCatalogReadsTheConfiguredModel() = runBlocking {
+        val model = """{"id":"gpt-5.4","modelID":"gpt-5.4","providerID":"openai","name":"GPT-5.4","enabled":true,"status":"active"}"""
+        suspend fun catalog(config: Reply): OpenCodeModelCatalog {
+            val fixture = WireFixture { request ->
+                when (request.route) {
+                    "GET /api/model" -> Reply.Json(200, """{"data":[$model]}""")
+                    "GET /api/model/default" -> Reply.Json(200, """{"data":$model}""")
+                    "GET /api/config" -> config
+                    else -> Reply.Json(404, "{}")
+                }
+            }
+            return withFixture(fixture) { OpenCodeClient.liveValue.modelCatalog(fixture.server, "/work/configured") }
+        }
+
+        val explicit = catalog(
+            Reply.Json(
+                200,
+                """
+                [{"type":"document","info":{"model":"openai/gpt-4.1"}},
+                 {"type":"directory","path":"/home/kit/.opencode"},
+                 {"type":"document","path":"/home/kit/.config/opencode/opencode.json","info":{"model":{"providerID":"anthropic","model":"claude-opus-5-5","variant":"max"}}},
+                 {"type":"document","info":{}}]
+                """.trimIndent(),
+            ),
+        )
+        assertEquals(OpenCodeModelRef("claude-opus-5-5", "anthropic", "max"), explicit.configuredModel)
+
+        val short = catalog(Reply.Json(200, """[{"type":"document","info":{"model":"openai/gpt-5.4#high"}}]"""))
+        assertEquals(OpenCodeModelRef("gpt-5.4", "openai", "high"), short.configuredModel)
+
+        val unread = catalog(Reply.Json(404, "{}"))
+        assertNull(unread.configuredModel)
+        assertEquals("gpt-5.4", unread.defaultModel?.modelID)
     }
 
     /**
