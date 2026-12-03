@@ -123,7 +123,6 @@ internal suspend fun requestModelCatalog(server: OpenCodeServer, directory: Stri
                 request<DataPayload<ModelInfoPayload?>>("/api/model/default", query = query, timeout = LOCATION_BOOT_TIMEOUT, server = server)
             } catch (_: OpenCodeClientError) { null }
         }
-        // Tells a `model` someone set from the server's own fallback (its newest model).
         val configPayload = async {
             try {
                 request<List<JsonElement>>("/api/config", query = query, timeout = LOCATION_BOOT_TIMEOUT, server = server)
@@ -132,7 +131,6 @@ internal suspend fun requestModelCatalog(server: OpenCodeServer, directory: Stri
         }
         val payload = request<DataPayload<List<ModelInfoPayload>>>("/api/model", query = query, timeout = LOCATION_BOOT_TIMEOUT, server = server)
         val models = payload.data.filter { it.enabled && it.status == "active" }.map { it.model }
-        // An unread config names no model, so the server's newest never beats the person's own picks.
         val configuredModel = configPayload.await()?.lastOrNull { it.model != null }?.model
         OpenCodeModelCatalog(models, defaultPayload.await()?.data?.model, configuredModel)
     }

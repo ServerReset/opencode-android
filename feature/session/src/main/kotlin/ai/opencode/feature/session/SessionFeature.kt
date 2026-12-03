@@ -257,15 +257,9 @@ class SessionFeature : Reducer<SessionFeature.State, SessionFeature.Action> {
         val showsAllModels: Boolean = false,
         /** The composer's model. */
         val currentModel: OpenCodeModelRef? = null,
-        /**
-         * A draft's: the model of the person's last session on this server (Home's list), which it
-         * starts on when nothing better is known (`OpenCodeModelCatalog.newSessionModel`).
-         */
+        /** A draft's: the model of the last root session on this server. */
         val lastSessionModel: OpenCodeModelRef? = null,
-        /**
-         * The model a draft chose by itself, while it's still the one shown: a later catalog read (a
-         * cold server's providers arriving) chooses again, and a pick replaces it for good.
-         */
+        /** The model a draft chose by itself, while it's still shown. */
         val automaticModel: OpenCodeModelRef? = null,
         /** A model picked in this session that the server may not have yet. */
         val pendingModel: OpenCodeModelRef? = null,

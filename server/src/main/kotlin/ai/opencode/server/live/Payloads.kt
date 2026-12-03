@@ -366,10 +366,7 @@ internal data class ModelRefPayload(val ref: OpenCodeModelRef?) {
     }
 }
 
-/**
- * One `GET /api/config` entry (`Config.Entry`), lowest priority first. Only a document's `model`
- * is read; anything it can't read is no model.
- */
+/** One `GET /api/config` entry (`Config.Entry`): a document's `model`, if it can be read. */
 internal data class ConfigEntryPayload(val model: OpenCodeModelRef?) {
     companion object {
         fun decode(element: JsonElement): ConfigEntryPayload {

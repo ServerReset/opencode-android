@@ -68,9 +68,7 @@ internal fun SessionFeature.reduceModelsAndFamily(state: State, action: Action):
                     agentSelection = next.agentSelection.copy(defaultModel = catalog.defaultModel, configuredModel = catalog.configuredModel),
                 )
             }
-            // Until the catalog lands a draft has no model, and a send leaves the choice to the server.
-            // Until a pick replaces it, each later read chooses again: a cold server's first list can
-            // lack the providers that offer it.
+            // Until picked, a draft chooses again on each read: a cold server's first list can lack providers.
             if (next.session == null) {
                 val choosesAgain = next.currentModel == null ||
                     (next.currentModel == next.automaticModel && catalog.models.isNotEmpty())

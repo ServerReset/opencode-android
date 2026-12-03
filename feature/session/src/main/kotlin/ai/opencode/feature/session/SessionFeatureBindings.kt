@@ -256,8 +256,7 @@ private fun SessionFeature.reduceVoice(state: State, action: PresentationAction<
             Reduced(state, Effect.send(Action.Delegate(SessionFeature.Delegate.OpenDraft(delegate.directory))))
 
         // The delegator already saved it on the server (a draft keeps it for its first send); only
-        // the model button follows, and a pick waiting for the next send gives way to it. Asked for
-        // aloud, it's a pick like one from the picker: a new session starts on it.
+        // the model button follows, and a pick waiting for the next send gives way to it.
         is VoiceFeature.DelegateAction.ModelSwitched -> {
             rememberPick("${delegate.model.providerID}/${delegate.model.id}", state)
             val sessionID = delegate.sessionID

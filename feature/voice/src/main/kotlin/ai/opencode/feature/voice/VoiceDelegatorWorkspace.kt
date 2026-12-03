@@ -126,10 +126,7 @@ class VoiceDelegatorWorkspace(
         val favoriteModelIDs: Set<String> = emptySet(),
         /** The picker's remembered level per model (`modelVariants`), applied to the model a new session starts on. */
         val modelVariants: Map<String, String> = emptyMap(),
-        /**
-         * The picker's recent picks (`recentModelIDs`), most recent first: a new
-         * session starts on the first when no model is configured.
-         */
+        /** The picker's recent picks (`recentModelIDs`), most recent first. */
         val recentModelIDs: List<String> = emptyList(),
         /** How long a tool may take; tests shorten it. */
         val latency: Latency = Latency.standard,

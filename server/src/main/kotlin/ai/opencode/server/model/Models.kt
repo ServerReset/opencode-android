@@ -199,12 +199,8 @@ data class OpenCodeModelCatalog(
     val configuredModel: OpenCodeModelRef? = null,
 ) {
     /**
-     * The model a new session starts on, as the TUI picks it: the `model` the person's OpenCode
-     * config sets, else the most recent pick this catalog still offers ([recents],
-     * [OpenCodeModel.id]), else the model of their last session here ([lastSession], standing in
-     * for the recents the phone can't read from their computer), else the server's default (its
-     * newest model). Each at the level last picked for it; a configured model or the last
-     * session's without one takes its own variant. Null when the server names none.
+     * The model a new session starts on: the configured one, else the most recent pick still
+     * offered, else [lastSession]'s, else the server's default; each at the level last picked for it.
      */
     fun newSessionModel(levels: Map<String, String>, recents: List<String>, lastSession: OpenCodeModelRef? = null): OpenCodeModelRef? {
         offered(configuredModel, levels)?.let { return it }
@@ -215,7 +211,7 @@ data class OpenCodeModelCatalog(
         return model.ref(model.savedLevel(levels))
     }
 
-    /** [ref]'s model while the catalog offers it. A level picked by hand, the default included, wins over the ref's own variant. */
+    /** [ref]'s model while the catalog offers it; a level picked by hand wins over its variant. */
     private fun offered(ref: OpenCodeModelRef?, levels: Map<String, String>): OpenCodeModelRef? {
         val model = ref?.let(models::model) ?: return null
         val own = ref.variant?.takeIf { it in model.variants }
@@ -223,7 +219,7 @@ data class OpenCodeModelCatalog(
     }
 }
 
-/** The model of the root session last updated, archived ones aside: what the person last worked with on this server. */
+/** The model of the root session last updated, archived ones aside. */
 val List<OpenCodeSession>.lastUsedModel: OpenCodeModelRef?
     get() = filter { it.parentID == null && !it.isArchived && it.model != null }.maxByOrNull { it.updatedAt }?.model
 
