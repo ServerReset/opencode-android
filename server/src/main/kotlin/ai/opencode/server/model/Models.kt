@@ -199,15 +199,13 @@ data class OpenCodeModelCatalog(
     val configuredModel: OpenCodeModelRef? = null,
 ) {
     /**
-     * The model a new session starts on: the configured one, else the most recent pick still
-     * offered, else [lastSession]'s, else the server's default; each at the level last picked for it.
+     * The model a new session starts on, as the TUI and desktop pick it: the configured one, else
+     * the most recent pick still offered, else the first listed; each at the level last picked for it.
      */
-    fun newSessionModel(levels: Map<String, String>, recents: List<String>, lastSession: OpenCodeModelRef? = null): OpenCodeModelRef? {
+    fun newSessionModel(levels: Map<String, String>, recents: List<String>): OpenCodeModelRef? {
         offered(configuredModel, levels)?.let { return it }
         recents.firstNotNullOfOrNull { id -> models.firstOrNull { it.id == id } }?.let { return it.ref(it.savedLevel(levels)) }
-        offered(lastSession, levels)?.let { return it }
-        val named = defaultModel ?: return null
-        val model = models.model(named.ref) ?: named
+        val model = models.firstOrNull() ?: defaultModel ?: return null
         return model.ref(model.savedLevel(levels))
     }
 
@@ -218,10 +216,6 @@ data class OpenCodeModelCatalog(
         return model.ref(if (levels[model.id] == null) own else model.savedLevel(levels))
     }
 }
-
-/** The model of the root session last updated, archived ones aside. */
-val List<OpenCodeSession>.lastUsedModel: OpenCodeModelRef?
-    get() = filter { it.parentID == null && !it.isArchived && it.model != null }.maxByOrNull { it.updatedAt }?.model
 
 /**
  * The level last picked for this model (`modelVariants`, by [OpenCodeModel.id]), while the model

@@ -260,8 +260,7 @@ private val State.draftModelAgent: OpenCodeAutocompleteAgent?
 
 /**
  * A draft's model until a hand pick: its agent's model when the server offers it, else the
- * configured, last picked or last session's model, else the server's default
- * (`OpenCodeModelCatalog.newSessionModel`). The level last picked for the model wins over the agent's.
+ * configured or last picked model, else the first listed (`OpenCodeModelCatalog.newSessionModel`). The level last picked for the model wins over the agent's.
  */
 internal val State.draftDefaultModel: OpenCodeModelRef?
     get() {
@@ -275,7 +274,7 @@ internal val State.draftDefaultModel: OpenCodeModelRef?
             }
         }
         return OpenCodeModelCatalog(models, agentSelection.defaultModel, agentSelection.configuredModel)
-            .newSessionModel(levels, recentModelIDs.value, lastSessionModel)
+            .newSessionModel(levels, recentModelIDs.value)
     }
 
 /** A draft's agent pick: the model picked by hand for the last agent is kept for it, and the new agent's comes back. */

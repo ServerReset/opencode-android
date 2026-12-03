@@ -21,7 +21,6 @@ import ai.opencode.server.model.OpenCodeSession
 import ai.opencode.server.model.OpenCodeTranscriptItem
 import ai.opencode.server.model.OpenCodeUploadEvent
 import ai.opencode.server.model.SessionActivity
-import ai.opencode.server.model.lastUsedModel
 import ai.opencode.server.moveToBackgroundBeforeSteer
 import ai.opencode.server.retry.RetryBudget
 import ai.opencode.server.sendPromptConfirming
@@ -1113,7 +1112,7 @@ class VoiceDelegatorWorkspace(
     /**
      * The model a session this request creates starts with, as a typed new
      * session's: the draft's on a draft, otherwise the configured, last picked
-     * or last session's model (`OpenCodeModelCatalog.newSessionModel`), or null
+     * or first listed model (`OpenCodeModelCatalog.newSessionModel`), or null
      * to leave it to the server.
      * `chosen` for the draft's, which the user sees on its model button, so
      * it must be applied; the default only adds a remembered level, read briefly.
@@ -1123,9 +1122,7 @@ class VoiceDelegatorWorkspace(
         if (viewing == null && draft != null) return NewSessionModel(draft, chosen = true)
         val server = start.server
         val catalog = budget.optional(start.latency.optional) { client.modelCatalog(server, directory) } ?: return null
-        val model = catalog.newSessionModel(
-            start.modelVariants, start.recentModelIDs, lastSession = start.board()?.sessions?.lastUsedModel,
-        ) ?: return null
+        val model = catalog.newSessionModel(start.modelVariants, start.recentModelIDs) ?: return null
         return NewSessionModel(model, chosen = false)
     }
 

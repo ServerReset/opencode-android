@@ -63,7 +63,7 @@ class ModelDisplayNameTests {
         val initial = h.state { State.draft(server = server, draftProject = null, projects = emptyList()) }
         val store = h.store(initial)
         store.send(Action.ModelsResponse(Result.success(OpenCodeModelCatalog(models = listOf(named), defaultModel = null)))) {
-            it.copy(models = listOf(named))
+            it.copy(models = listOf(named), currentModel = named.ref, automaticModel = named.ref)
         }
         store.state.assertRemembersModelNames(listOf(named))
         // A serialization round trip proves the label cache has no in-memory-only

@@ -98,7 +98,7 @@ class NewSessionDraftTests {
         ) {
             it.detail { d ->
                 d.copy(
-                    isLoadingModels = false, models = listOf(laptopModel), currentModel = laptopModel.ref("high"), automaticModel = laptopModel.ref("high"),
+                    isLoadingModels = false, models = listOf(laptopModel), currentModel = laptopModel.ref, automaticModel = laptopModel.ref,
                     agentSelection = d.agentSelection.copy(defaultModel = laptopModel),
                 )
             }
@@ -149,7 +149,7 @@ class NewSessionDraftTests {
         ) {
             it.detail { d ->
                 d.copy(
-                    isLoadingModels = false, models = listOf(studioModel), currentModel = studioModel.ref("high"), automaticModel = studioModel.ref("high"),
+                    isLoadingModels = false, models = listOf(studioModel), currentModel = studioModel.ref, automaticModel = studioModel.ref,
                     agentSelection = d.agentSelection.copy(defaultModel = studioModel),
                 )
             }

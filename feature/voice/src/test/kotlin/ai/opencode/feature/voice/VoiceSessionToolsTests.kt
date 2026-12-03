@@ -489,7 +489,6 @@ class VoiceModelToolsTests {
         defaultModel: OpenCodeModel? = null,
         levels: Map<String, String> = emptyMap(),
         recents: List<String> = emptyList(),
-        homeSessions: List<OpenCodeSession> = emptyList(),
     ): VoiceDelegatorWorkspace {
         val catalog = OpenCodeModelCatalog(models = catalog.models, defaultModel = defaultModel)
         val sessions = listOf(fable, docs)
@@ -519,16 +518,6 @@ class VoiceModelToolsTests {
                 viewingModel = viewingModel,
                 transcriptDelta = emptyList(),
                 explained = emptySet(),
-                board = {
-                    if (homeSessions.isEmpty()) {
-                        null
-                    } else {
-                        VoiceSessionBoard(
-                            serverID = server.persistenceID, sessions = homeSessions, busyIDs = emptySet(), attentionIDs = emptySet(),
-                            unreadIDs = emptySet(), pinnedIDs = emptyList(), attentionDirectories = emptySet(), isLive = true,
-                        )
-                    }
-                },
                 favoriteModelIDs = favorites,
                 modelVariants = levels,
                 recentModelIDs = recents,
@@ -689,47 +678,36 @@ class VoiceModelToolsTests {
         assertEquals(listOf("ses_new openai/gpt-5.5 low"), calls.switched.value)
     }
 
-    @Test fun aSessionCreatedFromASessionStartsOnTheServersDefaultModel() = runBlocking {
-        // Not the viewed session's model (Fable's GPT-5.4 High): with nothing
-        // picked and no Home list to go by, the server's default, at the level
-        // last picked for it.
+    @Test fun aSessionCreatedFromASessionStartsOnTheFirstListedModel() = runBlocking {
+        // Not the viewed session's model (Fable's GPT-5.4 High) nor the server's
+        // default: with nothing configured or picked, the first listed model, at
+        // the level last picked for it.
         val calls = Calls()
+        val gpt = catalog.models[0]
         val opus = catalog.models[2]
         val create = """{"directory":"/Users/kit/website"}"""
-        obj(workspace(calls, viewing = docs, defaultModel = opus, levels = mapOf(opus.id to "max")), "create_session", create)
-        assertEquals(listOf("ses_new anthropic/claude-opus-4-6 max"), calls.switched.value)
+        obj(workspace(calls, viewing = docs, defaultModel = opus, levels = mapOf(gpt.id to "high")), "create_session", create)
+        assertEquals(listOf("ses_new openai/gpt-5.4 high"), calls.switched.value)
 
         // Nothing remembered for it: the model's own default level.
         obj(workspace(calls, viewing = docs, defaultModel = opus), "create_session", create)
-        assertEquals("ses_new anthropic/claude-opus-4-6 -", calls.switched.value.last())
+        assertEquals("ses_new openai/gpt-5.4 -", calls.switched.value.last())
 
         // A draft model left over from before the call moved to a session is not used.
-        val gpt = OpenCodeModelRef(id = "gpt-5.5", providerID = "openai", variant = "xhigh")
-        obj(workspace(calls, viewing = docs, draftModel = gpt, defaultModel = opus), "create_session", create)
-        assertEquals("ses_new anthropic/claude-opus-4-6 -", calls.switched.value.last())
+        val leftover = OpenCodeModelRef(id = "gpt-5.5", providerID = "openai", variant = "xhigh")
+        obj(workspace(calls, viewing = docs, draftModel = leftover), "create_session", create)
+        assertEquals("ses_new openai/gpt-5.4 -", calls.switched.value.last())
 
-        // A server that names no default picks the model itself.
-        obj(workspace(calls, viewing = docs), "create_session", create)
-        assertEquals(3, calls.switched.value.size)
-
-        // Nothing configured: the last model picked beats the server's newest.
+        // The last model picked beats the first listed.
         val sonnet = catalog.models[3]
-        obj(workspace(calls, viewing = docs, defaultModel = opus, recents = listOf(sonnet.id)), "create_session", create)
-        assertEquals("ses_new anthropic/claude-sonnet-4-6 -", calls.switched.value.last())
-
-        // No pick on the phone: the last session's model beats the server's newest.
-        val last = OpenCodeSession(
-            id = "ses_last", serverTitle = "Last", projectID = "ios", directory = "/Users/kit/opencode-ios", updatedAt = Instant.now(),
-            model = sonnet.ref,
-        )
-        obj(workspace(calls, viewing = docs, defaultModel = opus, homeSessions = listOf(last)), "create_session", create)
+        obj(workspace(calls, viewing = docs, recents = listOf(sonnet.id)), "create_session", create)
         assertEquals("ses_new anthropic/claude-sonnet-4-6 -", calls.switched.value.last())
     }
 
-    @Test fun aDraftWhoseModelHasntLoadedStartsOnTheServersDefault() = runBlocking {
+    @Test fun aDraftWhoseModelHasntLoadedStartsOnTheFirstListedModel() = runBlocking {
         val calls = Calls()
-        val opus = catalog.models[2]
-        obj(workspace(calls, viewing = null, defaultModel = opus, levels = mapOf(opus.id to "max")), "create_session", """{"directory":"/Users/kit/opencode-ios"}""")
-        assertEquals(listOf("ses_new anthropic/claude-opus-4-6 max"), calls.switched.value)
+        val gpt = catalog.models[0]
+        obj(workspace(calls, viewing = null, levels = mapOf(gpt.id to "high")), "create_session", """{"directory":"/Users/kit/opencode-ios"}""")
+        assertEquals(listOf("ses_new openai/gpt-5.4 high"), calls.switched.value)
     }
 }
