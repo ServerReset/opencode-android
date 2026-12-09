@@ -43,7 +43,7 @@ class DriveClient(
     }
 
     /** A session's newest rows, plus anything the agent is blocked on. */
-    suspend fun sessionDetail(server: OpenCodeServer, session: OpenCodeSession, messageLimit: Int = 24): DriveSessionDetail {
+    suspend fun sessionDetail(server: OpenCodeServer, session: OpenCodeSession, messageLimit: Int = 10): DriveSessionDetail {
         val items = client.transcript(server, session.id, messageLimit * 2)
         val pending = pendingRequests(server, session)
         val permission = pending.permissions.firstOrNull()?.toDrivePermission()
