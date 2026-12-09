@@ -82,6 +82,11 @@ Pair the phone app with your computer as usual; the car picks that server up.
 On the watch, open **Server settings** and enter the same server address and
 credentials.
 
+If Android Auto doesn't list the app, enable Android Auto's developer mode
+(tap **Version** in its settings ten times), then allow development/unknown
+sources in its developer options. The car app only appears while the phone is
+connected to a head unit or the Desktop Head Unit.
+
 ## Testing
 
 - `feature/drive` has JVM tests for relative times, running-root detection and

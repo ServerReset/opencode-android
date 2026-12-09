@@ -1,6 +1,7 @@
 package ai.opencode.feature.drive
 
 import ai.opencode.server.model.OpenCodeSession
+import ai.opencode.server.model.OpenCodeTranscriptItem
 import ai.opencode.server.model.SessionActivity
 import java.time.Duration
 import java.time.Instant
@@ -78,32 +79,32 @@ const val DRIVE_MESSAGE_LIMIT = 180
  * on the car screen. Tool calls keep their name and a one-line detail; reasoning and
  * housekeeping rows are dropped.
  */
-fun recentDriveMessages(items: List<ai.opencode.server.model.OpenCodeTranscriptItem>, limit: Int = 24): List<DriveMessage> {
+fun recentDriveMessages(items: List<OpenCodeTranscriptItem>, limit: Int = 24): List<DriveMessage> {
     if (limit <= 0) return emptyList()
     return items.asSequence().mapNotNull(::driveMessage).toList().takeLast(limit).reversed()
 }
 
-private fun driveMessage(item: ai.opencode.server.model.OpenCodeTranscriptItem): DriveMessage? = when (item) {
-    is ai.opencode.server.model.OpenCodeTranscriptItem.UserText ->
+private fun driveMessage(item: OpenCodeTranscriptItem): DriveMessage? = when (item) {
+    is OpenCodeTranscriptItem.UserText ->
         item.text.driveText()?.let { DriveMessage(item.id, DriveSpeaker.You, it) }
 
-    is ai.opencode.server.model.OpenCodeTranscriptItem.AssistantMarkdown ->
+    is OpenCodeTranscriptItem.AssistantMarkdown ->
         item.text.driveText()?.let { DriveMessage(item.id, DriveSpeaker.Assistant, it) }
 
-    is ai.opencode.server.model.OpenCodeTranscriptItem.Tool -> {
+    is OpenCodeTranscriptItem.Tool -> {
         val call = item.call
         val detail = call.subtitle ?: call.error?.trimmedDrive() ?: call.output.lastOrNull()?.trimmedDrive()
         val text = listOfNotNull(call.displayName, detail).joinToString(" · ")
         DriveMessage(item.id, DriveSpeaker.Tool, text.driveText() ?: call.displayName)
     }
 
-    is ai.opencode.server.model.OpenCodeTranscriptItem.Notice ->
+    is OpenCodeTranscriptItem.Notice ->
         item.text.driveText()?.let { DriveMessage(item.id, DriveSpeaker.System, it) }
 
-    is ai.opencode.server.model.OpenCodeTranscriptItem.RunError ->
+    is OpenCodeTranscriptItem.RunError ->
         item.error.message.driveText()?.let { DriveMessage(item.id, DriveSpeaker.System, "Run failed: $it") }
 
-    is ai.opencode.server.model.OpenCodeTranscriptItem.Compaction ->
+    is OpenCodeTranscriptItem.Compaction ->
         DriveMessage(item.id, DriveSpeaker.System, "Context compacted")
 
     else -> null
