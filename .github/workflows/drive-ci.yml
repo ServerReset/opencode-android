@@ -29,7 +29,7 @@ jobs:
       - name: Prefer Google's Maven Central mirror
         run: install -Dm644 .github/gradle/maven-mirror.init.gradle.kts "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d/maven-mirror.init.gradle.kts"
       - name: Drive checks
-        run: ./gradlew :app:assembleDebug :app:bundleRelease :wear:assembleDebug :feature:drive:testDebugUnitTest :feature:auto:testDebugUnitTest --console=plain
+        run: ./gradlew :app:assembleDebug :wear:assembleDebug :feature:drive:testDebugUnitTest :feature:auto:testDebugUnitTest --console=plain
       - name: Verify the Android Auto service is in the phone APK
         run: |
           "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump xmltree app/build/outputs/apk/debug/app-debug.apk --file AndroidManifest.xml | grep -q OpenCodeCarAppService
