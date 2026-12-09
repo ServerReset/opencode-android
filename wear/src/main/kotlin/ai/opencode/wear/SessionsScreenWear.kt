@@ -88,6 +88,13 @@ fun SessionsScreen(navController: NavHostController) {
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
+            item {
+                Button(
+                    onClick = { refresh += 1 },
+                    label = { Text("Refresh") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             if (loading) item { Text("Loading…") }
             error?.let { message ->
                 item {
