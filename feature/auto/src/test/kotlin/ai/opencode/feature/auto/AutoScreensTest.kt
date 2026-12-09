@@ -22,14 +22,14 @@ class AutoScreensTest {
     @Test
     fun sessionsWithoutAServerAskToConnect() {
         val screen = SessionsScreen(carContext())
-        val templates = ScreenController(screen).moveToState(Lifecycle.State.RESUMED).templatesReturned
-        assertTrue(templates.last() is MessageTemplate)
+        ScreenController(screen).moveToState(Lifecycle.State.RESUMED)
+        assertTrue(screen.onGetTemplate() is MessageTemplate)
     }
 
     @Test
     fun replyScreenIsAVoiceSearch() {
         val screen = ReplyScreen(carContext(), onReply = {})
-        val templates = ScreenController(screen).moveToState(Lifecycle.State.RESUMED).templatesReturned
-        assertTrue(templates.last() is SearchTemplate)
+        ScreenController(screen).moveToState(Lifecycle.State.RESUMED)
+        assertTrue(screen.onGetTemplate() is SearchTemplate)
     }
 }
