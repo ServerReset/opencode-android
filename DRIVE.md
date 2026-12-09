@@ -81,6 +81,8 @@ adb install -r wear/build/outputs/apk/debug/wear-debug.apk   # on the watch
 
 The fork uses the application id `ai.opencode.drive` (debug:
 `ai.opencode.drive.debug`), so it installs beside the official OpenCode app.
+Debug builds are signed with the machine's debug key: uninstall the previous
+debug build before installing one built elsewhere.
 Pair the phone app with your computer as usual; the car picks that server up.
 On the watch, open **Server settings** and enter the same server address and
 credentials.
