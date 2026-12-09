@@ -3,10 +3,15 @@
 
     <uses-feature android:name="android.hardware.type.watch" />
 
+    <!-- resolveActivity for the speech recognizer, on Android 11+ package visibility. -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+    </queries>
+
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- Spoken replies go through the watch's speech recognizer. -->
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <application
         android:name=".WearApplication"
