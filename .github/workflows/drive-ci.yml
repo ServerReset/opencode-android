@@ -1,0 +1,30 @@
+name: Drive CI
+
+# Fork-only: builds the Android Auto and Wear modules on a GitHub-hosted
+# runner. The upstream CI uses the organization's Blacksmith runner, which a
+# fork does not have.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev, drive/auto-wear]
+
+permissions:
+  contents: read
+
+jobs:
+  drive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - name: Install the SDK platform and build tools
+        run: yes | sdkmanager "platforms;android-37.0" "build-tools;37.0.0" > /dev/null
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Drive checks
+        run: ./gradlew :feature:drive:testDebugUnitTest :feature:auto:testDebugUnitTest :wear:assembleDebug --console=plain
