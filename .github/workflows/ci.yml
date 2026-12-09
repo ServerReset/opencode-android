@@ -18,7 +18,9 @@ permissions:
 
 jobs:
   check:
-    runs-on: blacksmith-8vcpu-ubuntu-2404
+    # Upstream uses its own Blacksmith runner; a fork has no such runner, so it
+    # runs on a GitHub-hosted one.
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
       OC_VERSION_CODE: ${{ github.run_number }}

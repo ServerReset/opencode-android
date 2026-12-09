@@ -1,5 +1,8 @@
 # OpenCode for Android
 
+> **This fork adds driving surfaces:** an Android Auto / Automotive interface in the
+> phone app and a Wear OS companion app. See [DRIVE.md](DRIVE.md).
+
 The OpenCode app for Android, in Kotlin with Jetpack Compose and Material 3
 Expressive. The iOS app is the spec: same features, flows, copy and server contract, with
 Android-native visuals. Contributor and agent rules are in [AGENTS.md](AGENTS.md); parity with

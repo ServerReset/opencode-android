@@ -30,5 +30,8 @@ include(
     ":feature:voice",
     ":feature:media",
     ":feature:system",
+    ":feature:drive",
+    ":feature:auto",
+    ":wear",
     ":devtools",
 )

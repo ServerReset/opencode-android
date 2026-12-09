@@ -1,0 +1,16 @@
+plugins {
+    id("opencode.android.feature")
+}
+
+android {
+    namespace = "ai.opencode.feature.auto"
+}
+
+dependencies {
+    implementation(project(":feature:drive"))
+    implementation(libs.androidx.car.app)
+    implementation(libs.androidx.car.app.projected)
+    testImplementation(libs.androidx.car.app.testing)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.junit)
+}
