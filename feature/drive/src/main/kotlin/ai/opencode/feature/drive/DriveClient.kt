@@ -42,6 +42,10 @@ class DriveClient(
         )
     }
 
+    /** Sessions whose title matches [query], newest first. */
+    suspend fun search(server: OpenCodeServer, query: String, limit: Int = 20): List<DriveSession> =
+        client.searchSessions(server, query, limit).map { it.toDriveSession(busyRoots = emptySet(), project = null) }
+
     /** A session's newest rows, plus anything the agent is blocked on. */
     suspend fun sessionDetail(server: OpenCodeServer, session: OpenCodeSession, messageLimit: Int = 10): DriveSessionDetail {
         val items = client.transcript(server, session.id, messageLimit * 2)

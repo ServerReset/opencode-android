@@ -6,7 +6,11 @@
     <string name="auto_sessions_loading">Loading sessions…</string>
     <string name="auto_sessions_empty">No sessions yet. Start one in the OpenCode app.</string>
     <string name="auto_sessions_load_more">Load more sessions</string>
+    <string name="auto_sessions_search">Search sessions</string>
     <string name="auto_sessions_error">Couldn’t load sessions: %1$s</string>
+    <string name="auto_search_hint">Search sessions</string>
+    <string name="auto_search_empty">No matching sessions.</string>
+    <string name="auto_search_error">Couldn’t search: %1$s</string>
 
     <string name="auto_no_server">Connect to a computer in the OpenCode app first.</string>
     <string name="auto_retry">Retry</string>
@@ -18,6 +22,7 @@
     <string name="auto_session_error">Couldn’t load messages: %1$s</string>
     <string name="auto_session_working">Working…</string>
     <string name="auto_session_idle">Idle</string>
+    <string name="auto_session_refresh">Updates paused · Tap to refresh</string>
 
     <string name="auto_reply">Reply</string>
     <string name="auto_stop">Stop</string>

@@ -1,0 +1,83 @@
+package ai.opencode.feature.auto
+
+import ai.opencode.feature.drive.DriveClient
+import ai.opencode.feature.drive.DriveSession
+import ai.opencode.server.OpenCodeClientError
+import androidx.car.app.CarContext
+import androidx.car.app.model.Action
+import androidx.car.app.model.ItemList
+import androidx.car.app.model.Row
+import androidx.car.app.model.SearchTemplate
+import androidx.car.app.model.Template
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/** Find a session by the words in its title, by voice or keyboard, and open it. */
+class SearchSessionsScreen(carContext: CarContext) : AutoScreen(carContext) {
+    private val drive = DriveClient()
+    private var results: List<DriveSession> = emptyList()
+    private var error: String? = null
+    private var searchJob: Job? = null
+
+    private val callback = object : SearchTemplate.SearchCallback {
+        override fun onSearchTextChanged(searchText: String) {
+            searchJob?.cancel()
+            searchJob = scope.launch {
+                delay(300)
+                search(searchText)
+            }
+        }
+
+        override fun onSearchSubmitted(searchText: String) {
+            searchJob?.cancel()
+            searchJob = scope.launch { search(searchText) }
+        }
+    }
+
+    private suspend fun search(query: String) {
+        val server = AutoServers.saved() ?: return
+        if (query.isBlank()) {
+            results = emptyList()
+            error = null
+            invalidateIfVisible()
+            return
+        }
+        try {
+            results = drive.search(server, query)
+            error = null
+        } catch (failure: CancellationException) {
+            throw failure
+        } catch (failure: OpenCodeClientError) {
+            error = failure.message
+        } catch (failure: Exception) {
+            error = failure.message
+        }
+        invalidateIfVisible()
+    }
+
+    override fun onGetTemplate(): Template {
+        val list = ItemList.Builder()
+        if (results.isEmpty()) {
+            val empty = error?.let { carContext.getString(R.string.auto_search_error, it) }
+                ?: carContext.getString(R.string.auto_search_empty)
+            list.setNoItemsMessage(empty)
+        }
+        for (session in results) {
+            list.addItem(
+                Row.Builder()
+                    .setTitle(session.title)
+                    .addText(session.subtitle())
+                    .setOnClickListener { push(SessionScreen(carContext, session.id)) }
+                    .build(),
+            )
+        }
+        return SearchTemplate.Builder(callback)
+            .setSearchHint(carContext.getString(R.string.auto_search_hint))
+            .setShowKeyboardByDefault(false)
+            .setHeaderAction(Action.BACK)
+            .setItemList(list.build())
+            .build()
+    }
+}

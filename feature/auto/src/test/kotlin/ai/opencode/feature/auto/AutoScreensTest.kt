@@ -51,6 +51,13 @@ class AutoScreensTest {
     }
 
     @Test
+    fun sessionSearchIsAVoiceSearch() {
+        val screen = SearchSessionsScreen(carContext())
+        ScreenController(screen).moveToState(Lifecycle.State.RESUMED)
+        assertTrue(screen.onGetTemplate() is SearchTemplate)
+    }
+
+    @Test
     fun sessionsListShowsTheServersSessions() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val server = OpenCodeServer(url = "http://127.0.0.1:4096", username = "", password = "")

@@ -104,6 +104,12 @@ class SessionsScreen(carContext: CarContext) : AutoScreen(carContext) {
     @Suppress("DEPRECATION")
     private fun sessionsTemplate(): Template {
         val list = ItemList.Builder()
+        list.addItem(
+            Row.Builder()
+                .setTitle(carContext.getString(R.string.auto_sessions_search))
+                .setOnClickListener { push(SearchSessionsScreen(carContext)) }
+                .build(),
+        )
         if (sessions.isEmpty()) list.setNoItemsMessage(carContext.getString(R.string.auto_sessions_empty))
         for (session in sessions) {
             list.addItem(
