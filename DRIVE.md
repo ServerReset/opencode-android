@@ -15,9 +15,9 @@ same `:server` client.
 
 | Screen | What it does |
 |---|---|
-| Sessions | Every root session on the computer, newest first, with Working/Idle and the project. Scroll to the end for **Load more sessions**. |
-| Session | The newest messages, newest first. A permission the agent is blocked on becomes **Approve once** / **Reject**. |
-| Reply | The car's voice input (or the keyboard while parked). The text is sent as a steering prompt, so a running agent gets it immediately. |
+| Sessions | Every root session on the computer, newest first, with Working/Idle and the project. Scroll to the end for **Load more sessions**, or tap **Search sessions** and say a name. |
+| Session | The newest messages, newest first. A permission the agent is blocked on becomes **Approve once** / **Reject**. After three auto-refreshes it offers a **Tap to refresh** row. |
+| Reply | One-tap instructions (Continue, Fix what failed and continue, What’s the status?, Run the tests) or **Speak a reply** through the car's voice input. |
 | Stop | Interrupts the run (`POST /api/session/:id/interrupt`). |
 
 The car app runs inside the phone app's process, so it uses the server the
@@ -99,9 +99,10 @@ allowlist. A sideloaded fork is denied on a retail head unit even with
 developer mode's **Unknown sources** on - the host logs
 `CAR.VALIDATOR: Package DENIED; failed all other checks`. It does run on a
 **developer head unit**: the Desktop Head Unit (`extras;google;auto` in the
-SDK), an AAWireless dongle in developer mode, or an Android Automotive OS
-developer image. Publishing through Play (an internal test track is enough)
-is the supported way onto a retail car - see [PLAY.md](PLAY.md).
+SDK), an AAWireless dongle in developer mode (the toggle lives in the AAWireless
+app while the dongle is connected), or an Android Automotive OS developer image.
+Publishing through Play (an internal test track is enough) is the supported way
+onto a retail car - see [PLAY.md](PLAY.md).
 
 ## Test with the Desktop Head Unit
 
