@@ -37,8 +37,15 @@ class AutoScreensTest {
     }
 
     @Test
-    fun replyScreenIsAVoiceSearch() {
+    fun replyScreenOffersQuickReplies() {
         val screen = ReplyScreen(carContext(), onReply = {})
+        ScreenController(screen).moveToState(Lifecycle.State.RESUMED)
+        assertTrue(screen.onGetTemplate() is ListTemplate)
+    }
+
+    @Test
+    fun voiceReplyIsAVoiceSearch() {
+        val screen = VoiceReplyScreen(carContext())
         ScreenController(screen).moveToState(Lifecycle.State.RESUMED)
         assertTrue(screen.onGetTemplate() is SearchTemplate)
     }

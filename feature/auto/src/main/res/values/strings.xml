@@ -36,6 +36,11 @@
     <string name="auto_send_failed">Couldn’t send: %1$s</string>
     <string name="auto_reply_hint">Speak or type your reply</string>
     <string name="auto_reply_title">Reply</string>
+    <string name="auto_reply_speak">Speak a reply</string>
+    <string name="auto_reply_quick_continue">Continue</string>
+    <string name="auto_reply_quick_fix">Fix what failed and continue</string>
+    <string name="auto_reply_quick_status">What’s the status?</string>
+    <string name="auto_reply_quick_tests">Run the tests</string>
 
     <string name="auto_message_you">You</string>
     <string name="auto_message_assistant">Assistant</string>
