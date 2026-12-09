@@ -92,6 +92,25 @@ If Android Auto doesn't list the app, enable Android Auto's developer mode
 sources in its developer options. The car app only appears while the phone is
 connected to a head unit or the Desktop Head Unit.
 
+## Why a retail head unit may still hide it
+
+Android Auto validates every Car App Library app against a server-side
+allowlist. A sideloaded fork is denied on a retail head unit even with
+developer mode's **Unknown sources** on - the host logs
+`CAR.VALIDATOR: Package DENIED; failed all other checks`. It does run on a
+**developer head unit**: the Desktop Head Unit (`extras;google;auto` in the
+SDK), an AAWireless dongle in developer mode, or an Android Automotive OS
+developer image. Publishing through Play (an internal test track is enough)
+is the supported way onto a retail car.
+
+## Test with the Desktop Head Unit
+
+1. Enable Android Auto developer mode and start the **head unit server**
+   (overflow menu).
+2. `adb forward tcp:5277 tcp:5277` from the machine running the DHU.
+3. Run `desktop-head-unit` from `$ANDROID_HOME/extras/google/auto`.
+
+
 ## Testing
 
 - `feature/drive` has JVM tests for relative times, running-root detection and
