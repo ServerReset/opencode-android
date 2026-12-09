@@ -69,6 +69,9 @@ Needs JDK 17 and an Android SDK with platform 37 (same as upstream).
 The phone APK is `app/build/outputs/apk/debug/app-debug.apk`; the watch APK is
 `wear/build/outputs/apk/debug/wear-debug.apk`.
 
+Prebuilt debug APKs are attached to the fork's release:
+<https://github.com/ServerReset/opencode-android/releases/tag/drive-v0.1.0>.
+
 ## Install
 
 ```sh
