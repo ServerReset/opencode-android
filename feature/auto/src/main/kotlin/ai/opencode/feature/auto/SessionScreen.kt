@@ -129,6 +129,7 @@ class SessionScreen(
                 }
             } finally {
                 ticker = null
+                if (running) invalidateIfVisible()
             }
         }
     }
@@ -241,6 +242,17 @@ class SessionScreen(
                     .setTitle(carContext.getString(R.string.auto_reject))
                     .addText(pending.title)
                     .setOnClickListener { answer(OpenCodePermissionReply.Reject) }
+                    .build(),
+            )
+        }
+        if (running && autoRefreshes >= MAX_AUTO_REFRESHES) {
+            list.addItem(
+                Row.Builder()
+                    .setTitle(carContext.getString(R.string.auto_session_refresh))
+                    .setOnClickListener {
+                        autoRefreshes = 0
+                        load(silent = true)
+                    }
                     .build(),
             )
         }
