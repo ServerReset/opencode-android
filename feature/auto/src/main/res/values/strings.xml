@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auto_app_name">OpenCode Drive</string>
+
+    <string name="auto_sessions_title">Sessions</string>
+    <string name="auto_sessions_loading">Loading sessions…</string>
+    <string name="auto_sessions_empty">No sessions yet. Start one in the OpenCode app.</string>
+    <string name="auto_sessions_load_more">Load more sessions</string>
+    <string name="auto_sessions_error">Couldn’t load sessions: %1$s</string>
+
+    <string name="auto_no_server">Connect to a computer in the OpenCode app first.</string>
+    <string name="auto_retry">Retry</string>
+    <string name="auto_refresh">Refresh</string>
+
+    <string name="auto_session_title">Session</string>
+    <string name="auto_session_loading">Loading messages…</string>
+    <string name="auto_session_empty">No messages yet.</string>
+    <string name="auto_session_error">Couldn’t load messages: %1$s</string>
+    <string name="auto_session_working">Working…</string>
+    <string name="auto_session_idle">Idle</string>
+
+    <string name="auto_reply">Reply</string>
+    <string name="auto_stop">Stop</string>
+    <string name="auto_stopped">Stopped the run.</string>
+    <string name="auto_stop_failed">Couldn’t stop: %1$s</string>
+
+    <string name="auto_approve">Approve once</string>
+    <string name="auto_reject">Reject</string>
+    <string name="auto_permission_approved">Approved. The agent is continuing.</string>
+    <string name="auto_permission_rejected">Rejected.</string>
+    <string name="auto_permission_failed">Couldn’t answer: %1$s</string>
+    <string name="auto_pending_form">The agent asked a question. Answer it in the OpenCode app.</string>
+
+    <string name="auto_sending">Sending your reply…</string>
+    <string name="auto_sent">Reply sent.</string>
+    <string name="auto_send_failed">Couldn’t send: %1$s</string>
+    <string name="auto_reply_hint">Speak or type your reply</string>
+    <string name="auto_reply_title">Reply</string>
+
+    <string name="auto_message_you">You</string>
+    <string name="auto_message_assistant">Assistant</string>
+    <string name="auto_message_tool">Tool</string>
+    <string name="auto_message_system">System</string>
+</resources>
