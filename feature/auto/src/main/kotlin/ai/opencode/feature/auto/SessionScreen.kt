@@ -72,6 +72,7 @@ class SessionScreen(
         if (loading) return
         loading = true
         if (!silent) {
+            autoRefreshes = 0
             state = State.Loading
             invalidateIfVisible()
         }
