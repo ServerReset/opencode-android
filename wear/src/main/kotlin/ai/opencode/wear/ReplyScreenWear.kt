@@ -99,6 +99,16 @@ fun ReplyScreen(navController: NavHostController, sessionID: String) {
             item {
                 ListHeader { Text(text = "Reply", textAlign = TextAlign.Center) }
             }
+            if (server == null) {
+                item { Text(text = "Set up your OpenCode server first.", textAlign = TextAlign.Center) }
+                item {
+                    Button(
+                        onClick = { navController.navigate(WearRoutes.SETTINGS) },
+                        label = { Text("Set up server") },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
             item {
                 Button(
                     onClick = ::speak,

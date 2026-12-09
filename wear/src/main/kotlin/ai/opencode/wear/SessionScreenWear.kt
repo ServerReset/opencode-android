@@ -106,6 +106,16 @@ fun SessionScreen(navController: NavHostController, sessionID: String) {
             item {
                 Text(text = if (detail?.isActive == true) "Working…" else "Idle", textAlign = TextAlign.Center)
             }
+            if (server == null) {
+                item { Text(text = "Set up your OpenCode server to begin.", textAlign = TextAlign.Center) }
+                item {
+                    Button(
+                        onClick = { navController.navigate(WearRoutes.SETTINGS) },
+                        label = { Text("Set up server") },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
             notice?.let { text ->
                 item { Text(text = text, textAlign = TextAlign.Center) }
             }
