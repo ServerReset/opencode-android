@@ -101,7 +101,7 @@ developer mode's **Unknown sources** on - the host logs
 **developer head unit**: the Desktop Head Unit (`extras;google;auto` in the
 SDK), an AAWireless dongle in developer mode, or an Android Automotive OS
 developer image. Publishing through Play (an internal test track is enough)
-is the supported way onto a retail car.
+is the supported way onto a retail car - see [PLAY.md](PLAY.md).
 
 ## Test with the Desktop Head Unit
 

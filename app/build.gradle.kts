@@ -10,6 +10,10 @@ val appLanguages = listOf(
     "sv", "tg", "th", "tk", "tr", "uk", "uz", "vi", "zh-rCN", "zh-rTW",
 )
 
+// Play upload signing: the keystore lives outside the repo and is passed by environment.
+// Without it the release bundle stays unsigned, as upstream's is.
+val driveUploadStoreFile = providers.environmentVariable("DRIVE_UPLOAD_STORE_FILE").orNull
+
 android {
     namespace = "ai.opencode.app"
     defaultConfig {
@@ -22,7 +26,17 @@ android {
             ?: ("0.1.0" + (providers.environmentVariable("OC_VERSION_SUFFIX").orNull?.let { "-$it" } ?: ""))
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
-    // The release bundle is built unsigned; release.yml signs it with the Play upload key.
+    // The release bundle is signed with the Play upload key when DRIVE_UPLOAD_* is set.
+    if (driveUploadStoreFile != null) {
+        signingConfigs {
+            create("driveUpload") {
+                storeFile = file(driveUploadStoreFile)
+                storePassword = providers.environmentVariable("DRIVE_UPLOAD_STORE_PASSWORD").orNull
+                keyAlias = providers.environmentVariable("DRIVE_UPLOAD_KEY_ALIAS").orNull ?: "drive-upload"
+                keyPassword = providers.environmentVariable("DRIVE_UPLOAD_KEY_PASSWORD").orNull
+            }
+        }
+    }
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
@@ -34,6 +48,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (driveUploadStoreFile != null) signingConfig = signingConfigs.getByName("driveUpload")
         }
         create("benchmark") {
             initWith(getByName("release"))
