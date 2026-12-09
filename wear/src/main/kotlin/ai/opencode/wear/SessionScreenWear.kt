@@ -19,7 +19,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
@@ -37,7 +36,6 @@ import kotlinx.coroutines.launch
 /** One session on the wrist: what it last said, what it is blocked on, and reply/stop. */
 @Composable
 fun SessionScreen(navController: NavHostController, sessionID: String) {
-    val context = LocalContext.current
     val drive = remember { DriveClient() }
     val scope = rememberCoroutineScope()
     val server = rememberWearServer()
