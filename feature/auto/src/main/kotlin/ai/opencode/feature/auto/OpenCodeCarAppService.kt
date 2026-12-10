@@ -15,9 +15,9 @@ class OpenCodeCarAppService : CarAppService() {
     override fun createHostValidator(): HostValidator {
         // A debug build is installed by hand next to a car host that may be a preview build.
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) return HostValidator.ALLOW_ALL_HOSTS_VALIDATOR
-        // The library's sample list holds the Android Auto and Automotive template hosts.
+        // The library's sample list holds the Android Auto host.
         return HostValidator.Builder(applicationContext)
-            .addAllowedHosts(androidx.car.app.R.array.hosts_allowlist_sample)
+            .addAllowedHosts(R.array.auto_hosts_allowlist)
             .build()
     }
 

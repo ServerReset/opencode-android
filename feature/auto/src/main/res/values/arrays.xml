@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The Android Auto host, as the Car App Library's own sample allowlist lists it:
+         SHA-256 of the host certificate, then the package. -->
+    <string-array name="auto_hosts_allowlist" translatable="false">
+        <item>fdb00c43dbde8b51cb312aa81d3b5fa17713adb94b28f598d77f8eb89daceedf,com.google.android.projection.gearhead</item>
+    </string-array>
+</resources>
