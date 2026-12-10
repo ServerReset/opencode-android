@@ -86,8 +86,8 @@ An install signed with a different key (an older debug build, or one from
 another machine) has to be uninstalled once; after that every stable-signed
 build updates in place.
 
-Prebuilt APKs are attached to the fork's release:
-<https://github.com/ServerReset/opencode-android/releases/tag/drive-v0.1.0>.
+Prebuilt APKs are attached to the fork's latest release:
+<https://github.com/ServerReset/opencode-android/releases/latest>.
 
 Pair the phone app with your computer as usual; the car picks that server up.
 
