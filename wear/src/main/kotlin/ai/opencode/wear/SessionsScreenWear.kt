@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
@@ -78,40 +79,49 @@ fun SessionsScreen(navController: NavHostController) {
         ) {
             item {
                 ListHeader {
-                    Text(text = "OpenCode Drive", textAlign = TextAlign.Center)
+                    Text(text = stringResource(R.string.wear_app_name), textAlign = TextAlign.Center)
                 }
             }
             item {
                 Button(
                     onClick = { navController.navigate(WearRoutes.SETTINGS) },
-                    label = { Text(if (server == null) "Set up server" else "Server settings") },
+                    label = {
+                        Text(
+                            if (server == null) stringResource(R.string.wear_set_up_server)
+                            else stringResource(R.string.wear_settings),
+                        )
+                    },
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
             item {
                 Button(
                     onClick = { refresh += 1 },
-                    label = { Text("Refresh") },
+                    label = { Text(stringResource(R.string.wear_refresh)) },
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-            if (loading) item { Text("Loading…") }
+            if (loading) item { Text(stringResource(R.string.wear_loading)) }
             error?.let { message ->
                 item {
                     Text(
-                        text = "Couldn’t load: $message",
+                        text = stringResource(R.string.wear_error, message),
                         color = MaterialTheme.colorScheme.error,
                         textAlign = TextAlign.Center,
                     )
                 }
                 item {
-                    Button(onClick = { refresh += 1 }, label = { Text("Retry") }, modifier = Modifier.fillMaxWidth())
+                    Button(
+                        onClick = { refresh += 1 },
+                        label = { Text(stringResource(R.string.wear_retry)) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
             if (!loading && error == null && sessions.isEmpty()) {
                 item {
                     Text(
-                        text = if (server == null) "Set up your OpenCode server to begin." else "No sessions yet. Start one in the OpenCode app.",
+                        text = stringResource(if (server == null) R.string.wear_no_server else R.string.wear_sessions_empty),
                         textAlign = TextAlign.Center,
                     )
                 }
