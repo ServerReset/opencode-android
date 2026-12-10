@@ -100,6 +100,9 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
     // TestIsolationGuard, WireFixture and the network block (see AGENTS.md "Tests").
     testImplementation(testFixtures(project(":server")))
+    androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.media3.session)
     // AppWideWorkTests: real window stores, whose sends need Android's main looper.
     testImplementation(libs.robolectric)
     constraints {
