@@ -2,4 +2,5 @@
 <!-- Android Auto: a template app drawn by the host, not a media or navigation app. -->
 <automotiveApp>
     <uses name="template" />
+    <uses name="media" />
 </automotiveApp>
