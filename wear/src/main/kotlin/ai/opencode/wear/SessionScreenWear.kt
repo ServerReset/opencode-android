@@ -2,6 +2,7 @@ package ai.opencode.wear
 
 import ai.opencode.feature.drive.DriveClient
 import ai.opencode.feature.drive.DriveSessionDetail
+import ai.opencode.feature.drive.DriveSpeaker
 import ai.opencode.server.model.OpenCodePermissionReply
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
@@ -36,6 +39,7 @@ import kotlinx.coroutines.launch
 /** One session on the wrist: what it last said, what it is blocked on, and reply/stop. */
 @Composable
 fun SessionScreen(navController: NavHostController, sessionID: String) {
+    val resources = LocalResources.current
     val drive = remember { DriveClient() }
     val scope = rememberCoroutineScope()
     val server = rememberWearServer()
@@ -44,6 +48,8 @@ fun SessionScreen(navController: NavHostController, sessionID: String) {
     var notice by remember { mutableStateOf<String?>(null) }
     var confirmStop by remember { mutableStateOf(false) }
     var refresh by remember { mutableIntStateOf(0) }
+    val title = detail?.session?.title ?: stringResource(R.string.wear_session_title)
+    val status = stringResource(if (detail?.isActive == true) R.string.wear_working else R.string.wear_idle)
 
     LaunchedEffect(sessionID, refresh, server) {
         if (server == null) return@LaunchedEffect
@@ -65,9 +71,11 @@ fun SessionScreen(navController: NavHostController, sessionID: String) {
         scope.launch {
             try {
                 drive.answerPermission(server, sessionID, permission.id, reply)
-                notice = if (reply == OpenCodePermissionReply.Reject) "Rejected." else "Approved."
+                notice = resources.getString(
+                    if (reply == OpenCodePermissionReply.Reject) R.string.wear_rejected else R.string.wear_approved,
+                )
             } catch (failure: Exception) {
-                notice = "Couldn’t answer: ${failure.message}"
+                notice = resources.getString(R.string.wear_answer_failed, failure.message)
             }
             refresh += 1
         }
@@ -78,9 +86,9 @@ fun SessionScreen(navController: NavHostController, sessionID: String) {
         scope.launch {
             try {
                 drive.stop(server, sessionID)
-                notice = "Stopped."
+                notice = resources.getString(R.string.wear_stopped)
             } catch (failure: Exception) {
-                notice = "Couldn’t stop: ${failure.message}"
+                notice = resources.getString(R.string.wear_stop_failed, failure.message)
             }
             confirmStop = false
             refresh += 1
@@ -97,21 +105,18 @@ fun SessionScreen(navController: NavHostController, sessionID: String) {
         ) {
             item {
                 ListHeader {
-                    Text(
-                        text = detail?.session?.title ?: "Session",
-                        textAlign = TextAlign.Center,
-                    )
+                    Text(text = title, textAlign = TextAlign.Center)
                 }
             }
             item {
-                Text(text = if (detail?.isActive == true) "Working…" else "Idle", textAlign = TextAlign.Center)
+                Text(text = status, textAlign = TextAlign.Center)
             }
             if (server == null) {
-                item { Text(text = "Set up your OpenCode server to begin.", textAlign = TextAlign.Center) }
+                item { Text(text = stringResource(R.string.wear_no_server), textAlign = TextAlign.Center) }
                 item {
                     Button(
                         onClick = { navController.navigate(WearRoutes.SETTINGS) },
-                        label = { Text("Set up server") },
+                        label = { Text(stringResource(R.string.wear_set_up_server)) },
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -122,7 +127,7 @@ fun SessionScreen(navController: NavHostController, sessionID: String) {
             error?.let { text ->
                 item {
                     Text(
-                        text = "Couldn’t load: $text",
+                        text = stringResource(R.string.wear_error, text),
                         color = MaterialTheme.colorScheme.error,
                         textAlign = TextAlign.Center,
                     )
@@ -135,37 +140,41 @@ fun SessionScreen(navController: NavHostController, sessionID: String) {
                 item {
                     Button(
                         onClick = { answer(OpenCodePermissionReply.Once) },
-                        label = { Text("Approve once") },
+                        label = { Text(stringResource(R.string.wear_approve)) },
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
                 item {
                     Button(
                         onClick = { answer(OpenCodePermissionReply.Reject) },
-                        label = { Text("Reject") },
+                        label = { Text(stringResource(R.string.wear_reject)) },
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
             if (detail?.hasPendingForm == true) {
-                item { Text(text = "The agent asked a question. Answer it in the OpenCode app.", textAlign = TextAlign.Center) }
+                item { Text(text = stringResource(R.string.wear_pending_form), textAlign = TextAlign.Center) }
             }
             item {
                 Button(
                     onClick = { navController.navigate(WearRoutes.reply(sessionID)) },
-                    label = { Text("Reply") },
+                    label = { Text(stringResource(R.string.wear_reply)) },
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
             item {
                 Button(
                     onClick = { if (confirmStop) stop() else confirmStop = true },
-                    label = { Text(if (confirmStop) "Tap again to stop" else "Stop run") },
+                    label = {
+                        Text(
+                            stringResource(if (confirmStop) R.string.wear_stop_confirm else R.string.wear_stop),
+                        )
+                    },
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
             if (detail?.messages.isNullOrEmpty()) {
-                item { Text(text = "No messages yet.", textAlign = TextAlign.Center) }
+                item { Text(text = stringResource(R.string.wear_no_messages), textAlign = TextAlign.Center) }
             }
             items(detail?.messages.orEmpty(), key = { it.id }) { message ->
                 Card(modifier = Modifier.fillMaxWidth()) {
@@ -173,7 +182,7 @@ fun SessionScreen(navController: NavHostController, sessionID: String) {
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        Text(text = message.speaker.label, style = MaterialTheme.typography.labelMedium)
+                        Text(text = speakerLabel(message.speaker), style = MaterialTheme.typography.labelMedium)
                         Text(text = message.text, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
@@ -181,3 +190,13 @@ fun SessionScreen(navController: NavHostController, sessionID: String) {
         }
     }
 }
+
+@Composable
+private fun speakerLabel(speaker: DriveSpeaker): String = stringResource(
+    when (speaker) {
+        DriveSpeaker.You -> R.string.wear_message_you
+        DriveSpeaker.Assistant -> R.string.wear_message_assistant
+        DriveSpeaker.Tool -> R.string.wear_message_tool
+        DriveSpeaker.System -> R.string.wear_message_system
+    },
+)

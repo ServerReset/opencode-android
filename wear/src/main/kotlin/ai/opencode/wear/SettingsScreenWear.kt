@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,8 +18,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -37,6 +39,7 @@ import androidx.wear.compose.material3.Text
 @Composable
 fun SettingsScreen(navController: NavHostController) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val existing = remember { WearConfig.server(context) }
     var url by remember { mutableStateOf(existing?.url.orEmpty()) }
     var username by remember { mutableStateOf(existing?.username.orEmpty()) }
@@ -46,7 +49,7 @@ fun SettingsScreen(navController: NavHostController) {
     fun save() {
         val address = url.trim()
         if (!address.startsWith("http://") && !address.startsWith("https://")) {
-            message = "Enter an http:// or https:// address."
+            message = resources.getString(R.string.wear_settings_invalid)
             return
         }
         WearConfig.save(
@@ -58,7 +61,6 @@ fun SettingsScreen(navController: NavHostController) {
                 name = existing?.name,
             ),
         )
-        message = "Saved."
         navController.popBackStack()
     }
 
@@ -71,24 +73,34 @@ fun SettingsScreen(navController: NavHostController) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             item {
-                ListHeader { Text(text = "Server", textAlign = TextAlign.Center) }
+                ListHeader { Text(text = stringResource(R.string.wear_settings_title), textAlign = TextAlign.Center) }
             }
             existing?.let { server ->
-                item { Text(text = "Connected to ${server.displayName}", textAlign = TextAlign.Center) }
+                item {
+                    Text(
+                        text = stringResource(R.string.wear_settings_connected, server.displayName),
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
             item {
-                WearField(label = "Server URL", value = url, onValueChange = { url = it })
+                WearField(label = stringResource(R.string.wear_settings_url), value = url, onValueChange = { url = it })
             }
             item {
-                WearField(label = "Username", value = username, onValueChange = { username = it })
+                WearField(label = stringResource(R.string.wear_settings_username), value = username, onValueChange = { username = it })
             }
             item {
-                WearField(label = "Password", value = password, onValueChange = { password = it }, isPassword = true)
+                WearField(
+                    label = stringResource(R.string.wear_settings_password),
+                    value = password,
+                    onValueChange = { password = it },
+                    isPassword = true,
+                )
             }
             item {
                 Button(
                     onClick = ::save,
-                    label = { Text("Save") },
+                    label = { Text(stringResource(R.string.wear_settings_save)) },
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -102,7 +114,7 @@ fun SettingsScreen(navController: NavHostController) {
                             WearConfig.clear(context)
                             navController.popBackStack()
                         },
-                        label = { Text("Disconnect") },
+                        label = { Text(stringResource(R.string.wear_settings_disconnect)) },
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }

@@ -7,6 +7,7 @@ import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,6 +24,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -41,6 +44,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun ReplyScreen(navController: NavHostController, sessionID: String) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val drive = remember { DriveClient() }
     val scope = rememberCoroutineScope()
     val server = rememberWearServer()
@@ -48,12 +52,18 @@ fun ReplyScreen(navController: NavHostController, sessionID: String) {
     var sending by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var noVoice by remember { mutableStateOf(false) }
+    val suggestions = listOf(
+        stringResource(R.string.wear_quick_continue),
+        stringResource(R.string.wear_quick_fix),
+        stringResource(R.string.wear_quick_status),
+        stringResource(R.string.wear_quick_tests),
+    )
 
     fun send(text: String) {
         val trimmed = text.trim()
         if (trimmed.isEmpty() || sending) return
         if (server == null) {
-            error = "No server set up."
+            error = resources.getString(R.string.wear_no_server)
             return
         }
         sending = true
@@ -63,7 +73,7 @@ fun ReplyScreen(navController: NavHostController, sessionID: String) {
                 drive.send(server, sessionID, trimmed)
                 navController.popBackStack()
             } catch (failure: Exception) {
-                error = "Couldn’t send: ${failure.message}"
+                error = resources.getString(R.string.wear_send_failed, failure.message)
                 sending = false
             }
         }
@@ -79,7 +89,7 @@ fun ReplyScreen(navController: NavHostController, sessionID: String) {
     fun speak() {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_PROMPT, "Reply to the session")
+            putExtra(RecognizerIntent.EXTRA_PROMPT, resources.getString(R.string.wear_reply_hint))
         }
         if (intent.resolveActivity(context.packageManager) == null) {
             noVoice = true
@@ -97,14 +107,14 @@ fun ReplyScreen(navController: NavHostController, sessionID: String) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             item {
-                ListHeader { Text(text = "Reply", textAlign = TextAlign.Center) }
+                ListHeader { Text(text = stringResource(R.string.wear_reply_title), textAlign = TextAlign.Center) }
             }
             if (server == null) {
-                item { Text(text = "Set up your OpenCode server first.", textAlign = TextAlign.Center) }
+                item { Text(text = stringResource(R.string.wear_no_server), textAlign = TextAlign.Center) }
                 item {
                     Button(
                         onClick = { navController.navigate(WearRoutes.SETTINGS) },
-                        label = { Text("Set up server") },
+                        label = { Text(stringResource(R.string.wear_set_up_server)) },
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -112,14 +122,14 @@ fun ReplyScreen(navController: NavHostController, sessionID: String) {
             item {
                 Button(
                     onClick = ::speak,
-                    label = { Text("Speak") },
+                    label = { Text(stringResource(R.string.wear_speak)) },
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
             if (noVoice) {
                 item {
                     Text(
-                        text = "No voice input on this watch. Type a reply or pick one below.",
+                        text = stringResource(R.string.wear_no_voice),
                         textAlign = TextAlign.Center,
                     )
                 }
@@ -130,7 +140,7 @@ fun ReplyScreen(navController: NavHostController, sessionID: String) {
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Text(text = "Your reply", style = MaterialTheme.typography.labelMedium)
+                        Text(text = stringResource(R.string.wear_your_reply), style = MaterialTheme.typography.labelMedium)
                         BasicTextField(
                             value = draft,
                             onValueChange = { draft = it },
@@ -138,10 +148,10 @@ fun ReplyScreen(navController: NavHostController, sessionID: String) {
                             textStyle = TextStyle(color = MaterialTheme.colorScheme.onSurface),
                             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                             decorationBox = { field ->
-                                androidx.compose.foundation.layout.Box {
+                                Box {
                                     if (draft.isEmpty()) {
                                         Text(
-                                            text = "Speak or type your reply",
+                                            text = stringResource(R.string.wear_reply_hint),
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     }
@@ -155,7 +165,7 @@ fun ReplyScreen(navController: NavHostController, sessionID: String) {
             item {
                 Button(
                     onClick = { send(draft) },
-                    label = { Text(if (sending) "Sending…" else "Send") },
+                    label = { Text(stringResource(if (sending) R.string.wear_sending else R.string.wear_send)) },
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -168,7 +178,7 @@ fun ReplyScreen(navController: NavHostController, sessionID: String) {
                     )
                 }
             }
-            for (suggestion in listOf("Continue", "Fix what failed and continue", "What’s the status?", "Run the tests")) {
+            for (suggestion in suggestions) {
                 item(key = suggestion) {
                     CompactButton(
                         onClick = { send(suggestion) },
