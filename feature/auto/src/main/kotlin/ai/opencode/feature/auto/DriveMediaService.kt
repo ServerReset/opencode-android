@@ -84,8 +84,9 @@ class DriveMediaService : MediaLibraryService() {
                             val id = DriveMediaItems.sessionID(parentId).orEmpty()
                             lastSessionID = id
                             val session = drive.session(server, id)
-                            listOf(DriveMediaItems.stop(id)) +
-                                drive.sessionDetail(server, session).messages.map { DriveMediaItems.message(id, it) }
+                            val detail = drive.sessionDetail(server, session)
+                            SessionReplyNotifications.notify(this@DriveMediaService, session, detail.messages)
+                            listOf(DriveMediaItems.stop(id)) + detail.messages.map { DriveMediaItems.message(id, it) }
                         }
                         else -> emptyList()
                     }

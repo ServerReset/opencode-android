@@ -24,7 +24,8 @@
     <string name="auto_session_idle">Idle</string>
     <string name="auto_session_refresh">Updates paused · Tap to refresh</string>
 
-    <string name="auto_reply">Reply</string>
+    <string name="auto_respond">Respond</string>
+    <string name="auto_quick_replies">Quick replies</string>
     <string name="auto_stop">Stop</string>
     <string name="auto_stopped">Stopped the run.</string>
     <string name="auto_stop_failed">Couldn’t stop: %1$s</string>
@@ -41,6 +42,8 @@
     <string name="auto_send_failed">Couldn’t send: %1$s</string>
     <string name="auto_reply_hint">Speak or type your reply</string>
     <string name="auto_reply_title">Reply</string>
+    <string name="auto_reply_channel">Session replies</string>
+    <string name="auto_reply_channel_description">Reply to an OpenCode session or stop its run</string>
     <string name="auto_reply_speak">Speak a reply</string>
     <string name="auto_reply_quick_continue">Continue</string>
     <string name="auto_reply_quick_fix">Fix what failed and continue</string>

@@ -40,31 +40,39 @@ class DriveModelsTest {
     }
 
     @Test
-    fun newestMessagesComeFirstAndKeepTheirSpeaker() {
+    fun newestRepliesComeFirstAndOnlyTheAgentSpeaks() {
         val items = listOf(
             OpenCodeTranscriptItem.UserText("u1", "Run the tests"),
             OpenCodeTranscriptItem.AssistantMarkdown("a1", "Running them now."),
             OpenCodeTranscriptItem.Reasoning("r1", "hidden thought"),
+            OpenCodeTranscriptItem.Tool(
+                "t1",
+                ai.opencode.server.model.OpenCodeToolCall(
+                    callID = "t1",
+                    name = "shell",
+                    status = ai.opencode.server.model.OpenCodeToolCall.Status.Completed,
+                    input = ai.opencode.server.model.OpenCodeJSONValue.Null,
+                    output = listOf("ok"),
+                    metadata = emptyMap(),
+                ),
+            ),
         )
         assertEquals(
-            listOf(
-                DriveMessage("a1", DriveSpeaker.Assistant, "Running them now."),
-                DriveMessage("u1", DriveSpeaker.You, "Run the tests"),
-            ),
-            recentDriveMessages(items),
+            listOf(DriveMessage("a1", DriveSpeaker.Assistant, "Running them now.")),
+            recentAssistantMessages(items),
         )
     }
 
     @Test
     fun longMessagesAreCutToTheRowLimit() {
-        val message = recentDriveMessages(listOf(OpenCodeTranscriptItem.AssistantMarkdown("a1", "x".repeat(500)))).single()
+        val message = recentAssistantMessages(listOf(OpenCodeTranscriptItem.AssistantMarkdown("a1", "x".repeat(500)))).single()
         assertEquals(DRIVE_MESSAGE_LIMIT, message.text.length)
         assertEquals("…", message.text.last().toString())
     }
 
     @Test
     fun emptyRowsAreDropped() {
-        assertNull(recentDriveMessages(listOf(OpenCodeTranscriptItem.UserText("u1", "   "))).firstOrNull())
+        assertNull(recentAssistantMessages(listOf(OpenCodeTranscriptItem.AssistantMarkdown("a1", "   "))).firstOrNull())
     }
 
     @Test

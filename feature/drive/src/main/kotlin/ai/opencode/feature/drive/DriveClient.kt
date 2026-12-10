@@ -53,7 +53,7 @@ class DriveClient(
         val permission = pending.permissions.firstOrNull()?.toDrivePermission()
         return DriveSessionDetail(
             session = session.toDriveSession(busyRoots = emptySet(), project = null),
-            messages = recentDriveMessages(items, messageLimit),
+            messages = recentAssistantMessages(items, messageLimit),
             isActive = isActive(server, session.id),
             permission = permission,
             hasPendingForm = pending.forms.isNotEmpty(),
