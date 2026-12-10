@@ -11,6 +11,10 @@ import ai.opencode.server.model.OpenCodePermissionRequest
 import ai.opencode.server.model.OpenCodeSession
 import ai.opencode.server.model.OpenCodeSessionPageRequest
 import ai.opencode.server.sendPromptConfirming
+import kotlinx.coroutines.withTimeoutOrNull
+
+/** How long a session screen waits for the permission read before showing the chat without it. */
+private const val PERMISSION_WAIT_MS = 3_000L
 
 /**
  * The few server calls the driving surfaces need, over the same [OpenCodeClient] the phone
@@ -49,7 +53,9 @@ class DriveClient(
     /** A session's newest rows, plus anything the agent is blocked on. */
     suspend fun sessionDetail(server: OpenCodeServer, session: OpenCodeSession, messageLimit: Int = 10): DriveSessionDetail {
         val items = client.transcript(server, session.id, messageLimit * 2)
-        val pending = pendingRequests(server, session)
+        // The permission endpoint can long-poll for a minute; the chat shouldn't wait for it.
+        val pending = withTimeoutOrNull(PERMISSION_WAIT_MS) { pendingRequests(server, session) }
+            ?: OpenCodePendingRequests(emptyList())
         val permission = pending.permissions.firstOrNull()?.toDrivePermission()
         return DriveSessionDetail(
             session = session.toDriveSession(busyRoots = emptySet(), project = null),
