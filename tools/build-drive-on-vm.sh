@@ -5,4 +5,4 @@ set -eu
 VM="${VM:-vm}"
 DEST="${DEST:-opencode-drive}"
 rsync -a --delete --exclude '.git' --exclude 'build' --exclude '.gradle' "$(dirname "$0")/../" "$VM:$DEST/"
-ssh "$VM" "cd ~/$DEST && ANDROID_HOME=\$HOME/Android/Sdk ./gradlew :app:assembleDebug :wear:assembleDebug :feature:drive:testDebugUnitTest --console=plain"
+ssh "$VM" "cd ~/$DEST && ANDROID_HOME=\$HOME/Android/Sdk ./gradlew :app:assembleDebug :feature:drive:testDebugUnitTest --console=plain"

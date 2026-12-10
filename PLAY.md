@@ -43,15 +43,8 @@ tested.
 6. Open the opt-in link on the phone, install OpenCode Drive from Play, and
    open Android Auto. Android Auto now sees a Play-installed template app.
 
-## Wear OS
-
-`ai.opencode.drive.wear` is a separate application id, so it is a second Play
-listing (or keep sideloading it with `adb install`). It is a normal Wear OS app
-and does not need Android Auto's allowlist.
-
 ## Keeping versions straight
 
 - `ai.opencode.drive` - Play/release phone app.
 - `ai.opencode.drive.debug` - sideloaded debug phone app (installs beside the
-  Play one, different signing key).
-- `ai.opencode.drive.wear` - Wear OS app.
+  Play one when a different signing key is used).

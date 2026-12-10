@@ -32,6 +32,5 @@ include(
     ":feature:system",
     ":feature:drive",
     ":feature:auto",
-    ":wear",
     ":devtools",
 )
