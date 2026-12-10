@@ -193,11 +193,6 @@ class SessionScreen(
         }
     }
 
-    private fun openReply() {
-        if (session == null) return
-        push(ReplyScreen(carContext, onReply = ::sendReply))
-    }
-
     override fun onGetTemplate(): Template = when (val current = state) {
         State.Loading -> messageTemplate(carContext.getString(R.string.auto_session_loading), back = true)
         State.NoServer -> messageTemplate(
@@ -229,6 +224,12 @@ class SessionScreen(
                     .build(),
             )
         }
+        list.addItem(
+            Row.Builder()
+                .setTitle(carContext.getString(R.string.auto_quick_replies))
+                .setOnClickListener { push(ReplyScreen(carContext, onReply = ::sendReply)) }
+                .build(),
+        )
         permission?.let { pending ->
             list.addItem(
                 Row.Builder()
@@ -280,8 +281,8 @@ class SessionScreen(
         val strip = ActionStrip.Builder()
             .addAction(
                 Action.Builder()
-                    .setTitle(carContext.getString(R.string.auto_reply))
-                    .setOnClickListener { openReply() }
+                    .setTitle(carContext.getString(R.string.auto_respond))
+                    .setOnClickListener { push(VoiceReplyScreen(carContext)) }
                     .build(),
             )
         if (running) {

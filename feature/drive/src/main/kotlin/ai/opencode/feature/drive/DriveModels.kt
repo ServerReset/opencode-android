@@ -75,37 +75,18 @@ data class DriveSessionDetail(
 const val DRIVE_MESSAGE_LIMIT = 180
 
 /**
- * The newest [limit] meaningful rows, newest first, so the latest reply is the first thing
- * on the car screen. Tool calls keep their name and a one-line detail; reasoning and
- * housekeeping rows are dropped.
+ * The newest [limit] assistant replies, newest first, so the latest reply is the first thing
+ * on the car screen. Tool calls, user prompts and housekeeping rows are left out: the car
+ * chat is the agent's side of the conversation.
  */
-fun recentDriveMessages(items: List<OpenCodeTranscriptItem>, limit: Int = 24): List<DriveMessage> {
+fun recentAssistantMessages(items: List<OpenCodeTranscriptItem>, limit: Int = 24): List<DriveMessage> {
     if (limit <= 0) return emptyList()
-    return items.asSequence().mapNotNull(::driveMessage).toList().takeLast(limit).reversed()
+    return items.asSequence().mapNotNull(::assistantMessage).toList().takeLast(limit).reversed()
 }
 
-private fun driveMessage(item: OpenCodeTranscriptItem): DriveMessage? = when (item) {
-    is OpenCodeTranscriptItem.UserText ->
-        item.text.driveText()?.let { DriveMessage(item.id, DriveSpeaker.You, it) }
-
+private fun assistantMessage(item: OpenCodeTranscriptItem): DriveMessage? = when (item) {
     is OpenCodeTranscriptItem.AssistantMarkdown ->
         item.text.driveText()?.let { DriveMessage(item.id, DriveSpeaker.Assistant, it) }
-
-    is OpenCodeTranscriptItem.Tool -> {
-        val call = item.call
-        val detail = call.subtitle ?: call.error?.trimmedDrive() ?: call.output.lastOrNull()?.trimmedDrive()
-        val text = listOfNotNull(call.displayName, detail).joinToString(" · ")
-        DriveMessage(item.id, DriveSpeaker.Tool, text.driveText() ?: call.displayName)
-    }
-
-    is OpenCodeTranscriptItem.Notice ->
-        item.text.driveText()?.let { DriveMessage(item.id, DriveSpeaker.System, it) }
-
-    is OpenCodeTranscriptItem.RunError ->
-        item.error.message.driveText()?.let { DriveMessage(item.id, DriveSpeaker.System, "Run failed: $it") }
-
-    is OpenCodeTranscriptItem.Compaction ->
-        DriveMessage(item.id, DriveSpeaker.System, "Context compacted")
 
     else -> null
 }
