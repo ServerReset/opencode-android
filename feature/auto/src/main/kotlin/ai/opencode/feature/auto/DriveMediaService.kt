@@ -84,7 +84,8 @@ class DriveMediaService : MediaLibraryService() {
                             val id = DriveMediaItems.sessionID(parentId).orEmpty()
                             lastSessionID = id
                             val session = drive.session(server, id)
-                            drive.sessionDetail(server, session).messages.map { DriveMediaItems.message(id, it) }
+                            listOf(DriveMediaItems.stop(id)) +
+                                drive.sessionDetail(server, session).messages.map { DriveMediaItems.message(id, it) }
                         }
                         else -> emptyList()
                     }
@@ -124,6 +125,7 @@ class DriveMediaService : MediaLibraryService() {
             for (item in mediaItems) {
                 val id = item.mediaId
                 DriveMediaItems.replyText(id)?.let(::sendReply)
+                DriveMediaItems.stopSessionID(id)?.let(::stopRun)
                 DriveMediaItems.sessionID(id)?.let { lastSessionID = it }
             }
             return Futures.immediateFuture(mutableListOf())
@@ -135,6 +137,13 @@ class DriveMediaService : MediaLibraryService() {
         scope.launch {
             val server: OpenCodeServer = AutoServers.saved() ?: return@launch
             runCatching { drive.send(server, sessionID, text) }
+        }
+    }
+
+    private fun stopRun(sessionID: String) {
+        scope.launch {
+            val server: OpenCodeServer = AutoServers.saved() ?: return@launch
+            runCatching { drive.stop(server, sessionID) }
         }
     }
 }
