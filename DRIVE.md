@@ -115,12 +115,17 @@ onto a retail car - see [PLAY.md](PLAY.md).
 ## Testing
 
 - `feature/drive` has JVM tests for relative times, running-root detection and
-  the message flattening.
+  the message flattening; `feature/auto` has Robolectric tests for the car
+  templates (sessions, session list, reply menu, voice search, session search).
+- `:feature:drive:lintDebug`, `:feature:auto:lintDebug` and `:wear:lintDebug`
+  report no issues.
 - The Android Auto service is declared in the merged manifest of the phone app;
   check it with
   `adb shell dumpsys package ai.opencode.drive.debug | grep -i car`.
-- The Wear APK is a normal Wear OS app: install it on a watch or a Wear
-  emulator and open it from the launcher.
+- The car UI was run in the Desktop Head Unit against a live server: sessions,
+  a session's messages, quick replies and the voice reply screen.
+- The Wear APK was run on a Wear emulator against a live server: sessions, a
+  session's messages, the reply screen and its voice intent.
 
 ## License
 
