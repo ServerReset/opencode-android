@@ -1,8 +1,8 @@
 name: Drive CI
 
-# Fork-only: builds the Android Auto and Wear modules on a GitHub-hosted
-# runner. The upstream CI uses the organization's Blacksmith runner, which a
-# fork does not have.
+# Fork-only: builds the Android Auto module on a GitHub-hosted runner. The
+# upstream CI uses the organization's Blacksmith runner, which a fork does not
+# have.
 
 on:
   workflow_dispatch:
