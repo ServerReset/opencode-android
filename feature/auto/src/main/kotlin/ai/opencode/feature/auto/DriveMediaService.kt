@@ -1,17 +1,13 @@
 package ai.opencode.feature.auto
 
 import ai.opencode.feature.drive.DriveClient
-import ai.opencode.feature.drive.DriveMessage
-import ai.opencode.feature.drive.DriveSession
 import ai.opencode.server.OpenCodeServer
-import ai.opencode.server.model.OpenCodeSession
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
-import androidx.media3.session.MediaSessionService
+import androidx.media3.session.SessionError
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -64,7 +60,7 @@ class DriveMediaService : MediaLibraryService() {
             browser: MediaSession.ControllerInfo,
             params: LibraryParams?,
         ): ListenableFuture<LibraryResult<MediaItem>> =
-            Futures.immediateFuture(LibraryResult.ofItem(rootItem(), params))
+            Futures.immediateFuture(LibraryResult.ofItem(DriveMediaItems.root(), params))
 
         override fun onGetChildren(
             session: MediaLibrarySession,
@@ -79,22 +75,22 @@ class DriveMediaService : MediaLibraryService() {
                 try {
                     val server = AutoServers.saved()
                     if (server == null) {
-                        result.set(LibraryResult.ofError(LibraryResult.RESULT_ERROR_INVALID_STATE))
+                        result.set(LibraryResult.ofError(SessionError.ERROR_INVALID_STATE))
                         return@launch
                     }
                     val items = when {
-                        parentId == ROOT_ID -> drive.sessions(server).sessions.map { it.toMediaItem() }
-                        parentId.startsWith(SESSION_PREFIX) -> {
-                            val id = parentId.removePrefix(SESSION_PREFIX)
+                        parentId == DriveMediaItems.ROOT_ID -> drive.sessions(server).sessions.map(DriveMediaItems::session)
+                        DriveMediaItems.sessionID(parentId) != null -> {
+                            val id = DriveMediaItems.sessionID(parentId).orEmpty()
                             lastSessionID = id
                             val session = drive.session(server, id)
-                            drive.sessionDetail(server, session).messages.map { it.toMediaItem(id) }
+                            drive.sessionDetail(server, session).messages.map { DriveMediaItems.message(id, it) }
                         }
                         else -> emptyList()
                     }
                     result.set(LibraryResult.ofItemList(ImmutableList.copyOf(items), params))
                 } catch (failure: Exception) {
-                    result.set(LibraryResult.ofError(LibraryResult.RESULT_ERROR_UNKNOWN))
+                    result.set(LibraryResult.ofError(SessionError.ERROR_UNKNOWN))
                 }
             }
             return result
@@ -116,7 +112,7 @@ class DriveMediaService : MediaLibraryService() {
             pageSize: Int,
             params: LibraryParams?,
         ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
-            val items = if (lastSessionID != null && query.isNotBlank()) listOf(replyItem(query)) else emptyList()
+            val items = if (lastSessionID != null && query.isNotBlank()) listOf(DriveMediaItems.reply(query)) else emptyList()
             return Futures.immediateFuture(LibraryResult.ofItemList(ImmutableList.copyOf(items), params))
         }
 
@@ -127,10 +123,8 @@ class DriveMediaService : MediaLibraryService() {
         ): ListenableFuture<MutableList<MediaItem>> {
             for (item in mediaItems) {
                 val id = item.mediaId
-                when {
-                    id.startsWith(REPLY_PREFIX) -> sendReply(id.removePrefix(REPLY_PREFIX))
-                    id.startsWith(SESSION_PREFIX) -> lastSessionID = id.removePrefix(SESSION_PREFIX)
-                }
+                DriveMediaItems.replyText(id)?.let(::sendReply)
+                DriveMediaItems.sessionID(id)?.let { lastSessionID = it }
             }
             return Futures.immediateFuture(mutableListOf())
         }
@@ -142,62 +136,5 @@ class DriveMediaService : MediaLibraryService() {
             val server: OpenCodeServer = AutoServers.saved() ?: return@launch
             runCatching { drive.send(server, sessionID, text) }
         }
-    }
-
-    private fun rootItem(): MediaItem = MediaItem.Builder()
-        .setMediaId(ROOT_ID)
-        .setMediaMetadata(
-            MediaMetadata.Builder()
-                .setTitle("OpenCode Drive")
-                .setIsBrowsable(true)
-                .setIsPlayable(false)
-                .setMediaType(MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
-                .build(),
-        )
-        .build()
-
-    private fun DriveSession.toMediaItem(): MediaItem = MediaItem.Builder()
-        .setMediaId("$SESSION_PREFIX$id")
-        .setMediaMetadata(
-            MediaMetadata.Builder()
-                .setTitle(title)
-                .setArtist(subtitle())
-                .setIsBrowsable(true)
-                .setIsPlayable(false)
-                .setMediaType(MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
-                .build(),
-        )
-        .build()
-
-    private fun DriveMessage.toMediaItem(sessionID: String): MediaItem = MediaItem.Builder()
-        .setMediaId("$MESSAGE_PREFIX$sessionID/$id")
-        .setMediaMetadata(
-            MediaMetadata.Builder()
-                .setTitle(speaker.label)
-                .setArtist(text)
-                .setIsBrowsable(false)
-                .setIsPlayable(false)
-                .setMediaType(MediaMetadata.MEDIA_TYPE_MIXED)
-                .build(),
-        )
-        .build()
-
-    private fun replyItem(query: String): MediaItem = MediaItem.Builder()
-        .setMediaId("$REPLY_PREFIX$query")
-        .setMediaMetadata(
-            MediaMetadata.Builder()
-                .setTitle("Send: $query")
-                .setIsBrowsable(false)
-                .setIsPlayable(true)
-                .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
-                .build(),
-        )
-        .build()
-
-    private companion object {
-        const val ROOT_ID = "root"
-        const val SESSION_PREFIX = "session/"
-        const val MESSAGE_PREFIX = "message/"
-        const val REPLY_PREFIX = "reply/"
     }
 }
