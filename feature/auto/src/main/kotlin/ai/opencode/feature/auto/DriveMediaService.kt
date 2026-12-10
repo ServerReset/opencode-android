@@ -107,7 +107,6 @@ class DriveMediaService : MediaLibraryService() {
             params: LibraryParams?,
         ): ListenableFuture<LibraryResult<Void>> =
             Futures.immediateFuture(LibraryResult.ofVoid(params))
-        }
 
         override fun onGetSearchResult(
             session: MediaLibrarySession,

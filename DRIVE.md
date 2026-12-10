@@ -131,6 +131,9 @@ allowlist entry.
   `adb shell dumpsys package ai.opencode.drive.debug | grep -i car`.
 - The car UI was run in the Desktop Head Unit against a live server: sessions,
   a session's messages, quick replies and the voice reply screen.
+- The media surface is in the phone APK (`DriveMediaService` in the merged
+  manifest); checking it in Android Auto's launcher needs the phone unlocked or
+  the car connected.
 
 ## License
 
