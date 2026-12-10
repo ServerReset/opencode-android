@@ -5,6 +5,14 @@ that adds an **Android Auto / Automotive** interface to the phone app
 (`:feature:auto`). It talks to the same self-hosted OpenCode server as the phone
 app, through the same `:server` client.
 
+There are two car surfaces in the same APK:
+
+- the **template app** (`OpenCodeCarAppService`) - the full session browser,
+  shown on a developer head unit or a Play-installed build;
+- the **media browser** (`DriveMediaService`) - what a retail head unit shows,
+  because media apps are allowed where sideloaded template apps are not (this
+  is how DroidDeck appears in Android Auto).
+
 ## What you can do from the car
 
 | Screen | What it does |
@@ -13,6 +21,11 @@ app, through the same `:server` client.
 | Session | The newest messages, newest first. A permission the agent is blocked on becomes **Approve once** / **Reject**. After three auto-refreshes it offers a **Tap to refresh** row. |
 | Reply | One-tap instructions (Continue, Fix what failed and continue, What's the status?, Run the tests) or **Speak a reply** through the car's voice input. |
 | Stop | Interrupts the run (`POST /api/session/:id/interrupt`). |
+
+The media browser shows the same sessions under the car's media app: the root
+lists sessions, a session lists its recent messages, and the car's voice search
+sends the spoken text as a steering reply to the last session opened (the
+`Send: …` result row does it when tapped).
 
 The car app runs inside the phone app's process, so it uses the server the
 phone is already paired with - no second login in the car. A debug build allows
@@ -94,6 +107,11 @@ SDK), an AAWireless dongle in developer mode (the toggle lives in the AAWireless
 app while the dongle is connected), or an Android Automotive OS developer image.
 Publishing through Play (an internal test track is enough) is the supported way
 onto a retail car - see [PLAY.md](PLAY.md).
+
+The media browser is the retail-unit workaround: Android Auto lists media apps
+when **Unknown sources** is on, and `DriveMediaService` is one. It is a smaller
+UI than the template app (a browse tree and voice search), but it needs no
+allowlist entry.
 
 ## Test with the Desktop Head Unit
 
