@@ -51,4 +51,11 @@ class DriveMediaItemsTest {
         assertEquals(true, item.mediaMetadata.isPlayable)
         assertNull(DriveMediaItems.replyText(DriveMediaItems.ROOT_ID))
     }
+
+    @Test
+    fun stopItemNamesItsSession() {
+        val item = DriveMediaItems.stop("ses_1")
+        assertEquals("ses_1", DriveMediaItems.stopSessionID(item.mediaId))
+        assertNull(DriveMediaItems.stopSessionID(DriveMediaItems.ROOT_ID))
+    }
 }
