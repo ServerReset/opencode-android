@@ -8,7 +8,6 @@ This fork adds driving surfaces on top of upstream:
 
 - `:feature:drive` - shared session/message models and the `DriveClient`.
 - `:feature:auto` - the Android Auto / Automotive Car App Library service.
-- `:wear` - the Wear OS app.
 
 `settings.gradle.kts` is intentionally extended with those modules (the "never
 edit" rule below is upstream's). The fork-only `.github/workflows/drive-ci.yml`

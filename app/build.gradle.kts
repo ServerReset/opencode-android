@@ -10,8 +10,10 @@ val appLanguages = listOf(
     "sv", "tg", "th", "tk", "tr", "uk", "uz", "vi", "zh-rCN", "zh-rTW",
 )
 
-// Play upload signing: the keystore lives outside the repo and is passed by environment.
-// Without it the release bundle stays unsigned, as upstream's is.
+// Stable signing: the keystore lives outside the repo and is passed by environment.
+// With it, debug APKs and the Play upload bundle share one key, so a new build
+// installs over the last one. Without it, debug uses the machine's debug key and
+// the release bundle stays unsigned, as upstream's is.
 val driveUploadStoreFile = providers.environmentVariable("DRIVE_UPLOAD_STORE_FILE").orNull
 
 android {
@@ -26,7 +28,7 @@ android {
             ?: ("0.1.0" + (providers.environmentVariable("OC_VERSION_SUFFIX").orNull?.let { "-$it" } ?: ""))
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
-    // The release bundle is signed with the Play upload key when DRIVE_UPLOAD_* is set.
+    // Both the debug APK and the release bundle are signed with the stable key when DRIVE_UPLOAD_* is set.
     if (driveUploadStoreFile != null) {
         signingConfigs {
             create("driveUpload") {
@@ -40,6 +42,7 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
+            if (driveUploadStoreFile != null) signingConfig = signingConfigs.getByName("driveUpload")
         }
         release {
             // R8 is what makes Compose fast in release: it strips the debug-only paths, inlines
