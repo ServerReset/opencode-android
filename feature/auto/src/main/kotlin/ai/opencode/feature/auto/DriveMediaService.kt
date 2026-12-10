@@ -41,7 +41,6 @@ class DriveMediaService : MediaLibraryService() {
     private lateinit var player: ExoPlayer
     private var librarySession: MediaLibrarySession? = null
     private var lastSessionID: String? = null
-    private var lastQuery: String = ""
 
     override fun onCreate() {
         super.onCreate()
@@ -106,9 +105,8 @@ class DriveMediaService : MediaLibraryService() {
             browser: MediaSession.ControllerInfo,
             query: String,
             params: LibraryParams?,
-        ): ListenableFuture<LibraryResult<Void>> {
-            lastQuery = query
-            return Futures.immediateFuture(LibraryResult.ofVoid(params))
+        ): ListenableFuture<LibraryResult<Void>> =
+            Futures.immediateFuture(LibraryResult.ofVoid(params))
         }
 
         override fun onGetSearchResult(
