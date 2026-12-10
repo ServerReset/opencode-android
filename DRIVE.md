@@ -124,7 +124,11 @@ allowlist entry.
 
 - `feature/drive` has JVM tests for relative times, running-root detection and
   the message flattening; `feature/auto` has Robolectric tests for the car
-  templates (sessions, session list, reply menu, voice search, session search).
+  templates (sessions, session list, reply menu, voice search, session search)
+  and JVM tests for the media tree ids.
+- `:app:connectedDebugAndroidTest` binds `DriveMediaService` like Android Auto
+  does and walks root → session → Stop run + messages → voice search (needs a
+  connected device).
 - `:feature:drive:lintDebug` and `:feature:auto:lintDebug` report no issues.
 - The Android Auto service is declared in the merged manifest of the phone app;
   check it with
