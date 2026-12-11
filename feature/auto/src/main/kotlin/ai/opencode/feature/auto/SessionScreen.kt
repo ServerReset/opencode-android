@@ -226,6 +226,12 @@ class SessionScreen(
         }
         list.addItem(
             Row.Builder()
+                .setTitle(carContext.getString(R.string.auto_speak_reply))
+                .setOnClickListener { push(VoiceReplyScreen(carContext)) }
+                .build(),
+        )
+        list.addItem(
+            Row.Builder()
                 .setTitle(carContext.getString(R.string.auto_quick_replies))
                 .setOnClickListener { push(ReplyScreen(carContext, onReply = ::sendReply)) }
                 .build(),

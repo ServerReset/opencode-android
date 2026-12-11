@@ -27,6 +27,7 @@
     <string name="auto_session_refresh">Updates paused · Tap to refresh</string>
 
     <string name="auto_respond">Respond</string>
+    <string name="auto_speak_reply">Speak a reply</string>
     <string name="auto_quick_replies">Quick replies</string>
     <string name="auto_stop">Stop</string>
     <string name="auto_stopped">Stopped the run.</string>
