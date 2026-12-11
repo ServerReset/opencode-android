@@ -3,6 +3,7 @@ package ai.opencode.feature.auto
 import ai.opencode.feature.drive.DriveClient
 import ai.opencode.server.OpenCodeServer
 import androidx.media3.common.MediaItem
+import androidx.media3.datasource.RawResourceDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
@@ -31,6 +32,7 @@ import kotlinx.coroutines.launch
  * The template UI in [OpenCodeCarAppService] is the full experience on a developer head unit
  * or a Play-installed build; this one works on a retail unit.
  */
+@androidx.media3.common.util.UnstableApi
 class DriveMediaService : MediaLibraryService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val drive = DriveClient()
@@ -123,15 +125,33 @@ class DriveMediaService : MediaLibraryService() {
             controller: MediaSession.ControllerInfo,
             mediaItems: MutableList<MediaItem>,
         ): ListenableFuture<MutableList<MediaItem>> {
+            val playable = mutableListOf<MediaItem>()
             for (item in mediaItems) {
                 val id = item.mediaId
-                DriveMediaItems.replyText(id)?.let(::sendReply)
-                DriveMediaItems.stopSessionID(id)?.let(::stopRun)
-                DriveMediaItems.sessionID(id)?.let { lastSessionID = it }
+                val reply = DriveMediaItems.replyText(id)
+                val stopSession = DriveMediaItems.stopSessionID(id)
+                val session = DriveMediaItems.sessionID(id)
+                when {
+                    reply != null -> sendReply(reply)
+                    stopSession != null -> stopRun(stopSession)
+                    session != null -> {
+                        lastSessionID = session
+                        continue
+                    }
+                    else -> {
+                        // The car's assistant hands the spoken words over as a media item.
+                        val query = item.mediaMetadata.title?.toString()?.trim().orEmpty().ifEmpty { id.trim() }
+                        if (query.isNotEmpty()) sendReply(query)
+                    }
+                }
+                // Silence keeps the media UI from waiting on playback that will never start.
+                playable += item.buildUpon().setUri(silenceUri).build()
             }
-            return Futures.immediateFuture(mutableListOf())
+            return Futures.immediateFuture(playable)
         }
     }
+
+    private val silenceUri by lazy { RawResourceDataSource.buildRawResourceUri(R.raw.silence) }
 
     private fun sendReply(text: String) {
         val sessionID = lastSessionID ?: return

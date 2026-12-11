@@ -23,9 +23,9 @@ android {
         // CI stamps builds so testers can tell them apart: the version code (each build installs
         // over the last), the release's version (OC_VERSION_NAME) for releases, else the short
         // commit SHA in the name.
-        versionCode = providers.environmentVariable("OC_VERSION_CODE").orNull?.toIntOrNull() ?: 4
+        versionCode = providers.environmentVariable("OC_VERSION_CODE").orNull?.toIntOrNull() ?: 5
         versionName = providers.environmentVariable("OC_VERSION_NAME").orNull
-            ?: ("0.3.1" + (providers.environmentVariable("OC_VERSION_SUFFIX").orNull?.let { "-$it" } ?: ""))
+            ?: ("0.3.2" + (providers.environmentVariable("OC_VERSION_SUFFIX").orNull?.let { "-$it" } ?: ""))
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     // Both the debug APK and the release bundle are signed with the stable key when DRIVE_UPLOAD_* is set.

@@ -10,6 +10,8 @@
     <string name="auto_sessions_error">Couldn’t load sessions: %1$s</string>
     <string name="auto_search_hint">Search sessions</string>
     <string name="auto_search_empty">No matching sessions.</string>
+    <string name="auto_search_prompt">Say or type a session name.</string>
+    <string name="auto_search_timeout">Search timed out. Try again.</string>
     <string name="auto_search_error">Couldn’t search: %1$s</string>
 
     <string name="auto_no_server">Connect to a computer in the OpenCode app first.</string>

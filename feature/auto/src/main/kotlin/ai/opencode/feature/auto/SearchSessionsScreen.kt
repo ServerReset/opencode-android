@@ -13,12 +13,18 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+
+/** How long a search may take before the car says so instead of spinning. */
+private const val SEARCH_TIMEOUT_MS = 6_000L
 
 /** Find a session by the words in its title, by voice or keyboard, and open it. */
 class SearchSessionsScreen(carContext: CarContext) : AutoScreen(carContext) {
     private val drive = DriveClient()
     private var results: List<DriveSession> = emptyList()
     private var error: String? = null
+    private var query: String = ""
+    private var searching: Boolean = false
     private var searchJob: Job? = null
 
     private val callback = object : SearchTemplate.SearchCallback {
@@ -36,32 +42,58 @@ class SearchSessionsScreen(carContext: CarContext) : AutoScreen(carContext) {
         }
     }
 
-    private suspend fun search(query: String) {
-        val server = AutoServers.saved() ?: return
-        if (query.isBlank()) {
+    private suspend fun search(text: String) {
+        query = text
+        val server = AutoServers.saved()
+        if (server == null) {
+            error = carContext.getString(R.string.auto_no_server)
+            results = emptyList()
+            invalidateIfVisible()
+            return
+        }
+        if (text.isBlank()) {
             results = emptyList()
             error = null
             invalidateIfVisible()
             return
         }
+        searching = true
+        error = null
+        invalidateIfVisible()
         try {
-            results = drive.search(server, query)
-            error = null
+            val found = withTimeoutOrNull(SEARCH_TIMEOUT_MS) { drive.search(server, text) }
+            if (found == null) {
+                results = emptyList()
+                error = carContext.getString(R.string.auto_search_timeout)
+            } else {
+                results = found
+            }
         } catch (failure: CancellationException) {
             throw failure
         } catch (failure: OpenCodeClientError) {
+            results = emptyList()
             error = failure.message
         } catch (failure: Exception) {
+            results = emptyList()
             error = failure.message
+        } finally {
+            searching = false
+            invalidateIfVisible()
         }
-        invalidateIfVisible()
     }
 
     override fun onGetTemplate(): Template {
+        val template = SearchTemplate.Builder(callback)
+            .setSearchHint(carContext.getString(R.string.auto_search_hint))
+            .setShowKeyboardByDefault(false)
+            .setHeaderAction(Action.BACK)
+        if (searching) return template.setLoading(true).build()
+
         val list = ItemList.Builder()
         if (results.isEmpty()) {
             val empty = error?.let { carContext.getString(R.string.auto_search_error, it) }
-                ?: carContext.getString(R.string.auto_search_empty)
+                ?: if (query.isBlank()) carContext.getString(R.string.auto_search_prompt)
+                else carContext.getString(R.string.auto_search_empty)
             list.setNoItemsMessage(empty)
         }
         for (session in results) {
@@ -73,11 +105,6 @@ class SearchSessionsScreen(carContext: CarContext) : AutoScreen(carContext) {
                     .build(),
             )
         }
-        return SearchTemplate.Builder(callback)
-            .setSearchHint(carContext.getString(R.string.auto_search_hint))
-            .setShowKeyboardByDefault(false)
-            .setHeaderAction(Action.BACK)
-            .setItemList(list.build())
-            .build()
+        return template.setItemList(list.build()).build()
     }
 }
