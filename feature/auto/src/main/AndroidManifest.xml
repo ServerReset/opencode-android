@@ -71,6 +71,21 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- Quick Settings entry to the car UI. -->
+        <service
+            android:name=".CarModeTileService"
+            android:exported="true"
+            android:icon="@drawable/car_mode"
+            android:label="@string/auto_car_mode"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+                android:value="false" />
+        </service>
+
         <receiver
             android:name=".SessionReplyReceiver"
             android:exported="false" />
