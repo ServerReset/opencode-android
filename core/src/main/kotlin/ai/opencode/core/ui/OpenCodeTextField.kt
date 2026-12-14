@@ -77,14 +77,16 @@ fun OpenCodeTextField(
 ) {
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val colors = OpenCodeTextFieldDefaults.colors()
+    val resolvedTextStyle = remember(textStyle, colors) { textStyle.copy(color = colors.text) }
+    val cursor = remember(isError, colors) { SolidColor(if (isError) colors.error else colors.cursor) }
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier.fieldErrorSemantics(isError, supportingText, stringResource(R.string.core_text_field_invalid_input_description)),
         enabled = enabled,
         readOnly = readOnly,
-        textStyle = textStyle.copy(color = colors.text),
-        cursorBrush = SolidColor(if (isError) colors.error else colors.cursor),
+        textStyle = resolvedTextStyle,
+        cursorBrush = cursor,
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
         visualTransformation = visualTransformation,
@@ -136,14 +138,16 @@ fun OpenCodeTextField(
 ) {
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val colors = OpenCodeTextFieldDefaults.colors()
+    val resolvedTextStyle = remember(textStyle, colors) { textStyle.copy(color = colors.text) }
+    val cursor = remember(isError, colors) { SolidColor(if (isError) colors.error else colors.cursor) }
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier.fieldErrorSemantics(isError, supportingText, stringResource(R.string.core_text_field_invalid_input_description)),
         enabled = enabled,
         readOnly = readOnly,
-        textStyle = textStyle.copy(color = colors.text),
-        cursorBrush = SolidColor(if (isError) colors.error else colors.cursor),
+        textStyle = resolvedTextStyle,
+        cursorBrush = cursor,
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
         visualTransformation = visualTransformation,
@@ -254,30 +258,32 @@ object OpenCodeTextFieldDefaults {
         @Composable @ReadOnlyComposable get() = OpenCodeTextStyles.footnote.copy(fontWeight = FontWeight.Medium)
 
     @Composable
-    @ReadOnlyComposable
     fun colors(): OpenCodeTextFieldColors {
         val colors = OpenCodeTheme.colors
         val scheme = MaterialTheme.colorScheme
-        // Light: the page's own white with the desktop's soft lift. Dark: a step up from the sheet.
-        val container = if (colors.isDark) {
-            lerp(scheme.surfaceContainerLow, scheme.surfaceContainerHigh, 0.5f)
-        } else {
-            scheme.surfaceContainerLowest
+        // Every field and every keystroke asks for these; the theme objects only change with the theme.
+        return remember(colors, scheme) {
+            // Light: the page's own white with the desktop's soft lift. Dark: a step up from the sheet.
+            val container = if (colors.isDark) {
+                lerp(scheme.surfaceContainerLow, scheme.surfaceContainerHigh, 0.5f)
+            } else {
+                scheme.surfaceContainerLowest
+            }
+            val border = if (colors.strongBorders) colors.tertiaryText else scheme.outline
+            val shadow = if (colors.isDark) Color.Transparent else Color.Black.copy(alpha = 0.25f)
+            OpenCodeTextFieldColors(
+                container = container,
+                border = border,
+                focusedBorder = colors.focusRing,
+                error = scheme.error,
+                text = colors.text,
+                label = colors.secondaryText,
+                placeholder = colors.tertiaryText,
+                icon = colors.tertiaryText,
+                cursor = scheme.primary,
+                shadow = shadow,
+            )
         }
-        val border = if (colors.strongBorders) colors.tertiaryText else scheme.outline
-        val shadow = if (colors.isDark) Color.Transparent else Color.Black.copy(alpha = 0.25f)
-        return OpenCodeTextFieldColors(
-            container = container,
-            border = border,
-            focusedBorder = colors.focusRing,
-            error = scheme.error,
-            text = colors.text,
-            label = colors.secondaryText,
-            placeholder = colors.tertiaryText,
-            icon = colors.tertiaryText,
-            cursor = scheme.primary,
-            shadow = shadow,
-        )
     }
 }
 
