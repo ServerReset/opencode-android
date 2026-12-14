@@ -1,7 +1,8 @@
 # OpenCode for Android
 
 > **This fork adds a driving surface:** an Android Auto / Automotive interface in
-> the phone app. See [DRIVE.md](DRIVE.md).
+> the phone app. See [DRIVE.md](DRIVE.md). General improvements staged for
+> upstream are in [UPSTREAM.md](UPSTREAM.md).
 
 The OpenCode app for Android, in Kotlin with Jetpack Compose and Material 3
 Expressive. The iOS app is the spec: same features, flows, copy and server contract, with
