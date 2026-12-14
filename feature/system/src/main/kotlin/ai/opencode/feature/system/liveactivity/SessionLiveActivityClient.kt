@@ -7,6 +7,7 @@ import ai.opencode.core.dependencies.dependency
 import ai.opencode.core.log.AppLog
 import ai.opencode.core.strings.localized
 import ai.opencode.feature.system.R
+import ai.opencode.feature.system.notifications.SessionAttentionNotifications
 import ai.opencode.feature.system.liveactivity.SessionActivityAttributes.ContentState.Phase
 import ai.opencode.server.OpenCodeLiveContentEvent
 import ai.opencode.server.model.OpenCodeToolCall
@@ -87,8 +88,7 @@ object SessionLiveActivity {
             run.isWorking -> next.copy(phase = Phase.working, step = run.step)
             else -> when (run.outcome) {
                 Outcome.failed -> next.copy(phase = Phase.failed, step = null)
-                // Stopped from the app: nothing left to follow.
-                Outcome.interrupted -> null
+                Outcome.interrupted -> next.copy(phase = Phase.stopped, step = null)
                 Outcome.done, null -> next.copy(phase = Phase.done, step = null, preview = run.preview)
             }
         }
@@ -262,6 +262,8 @@ class LiveSessionActivity internal constructor(private val system: LiveUpdateTra
     private var content: Content? = null
     /** Swiped away, couldn't start, or already ended: not asked again for this run. */
     private var isDeclined = false
+    /** The phase the attention notification last had, so a heartbeat doesn't post it again. */
+    private var attentionPhase: Phase? = null
     private var pendingEnd: Job? = null
 
     init {
@@ -288,6 +290,13 @@ class LiveSessionActivity internal constructor(private val system: LiveUpdateTra
                 if (attributes != null && (attributes != this.attributes || content.startedAt != this.content?.startedAt)) {
                     endEverything()
                     this.attributes = attributes
+                }
+                val phase = content.phase
+                if (phase != attentionPhase) {
+                    attentionPhase = phase
+                    if (phase != Phase.working) {
+                        this.attributes?.let { SessionAttentionNotifications.notify(context, it, content) }
+                    }
                 }
                 show(content)
             }
@@ -376,6 +385,7 @@ class LiveSessionActivity internal constructor(private val system: LiveUpdateTra
         attributes = null
         content = null
         isDeclined = false
+        attentionPhase = null
         system.endAll()
     }
 

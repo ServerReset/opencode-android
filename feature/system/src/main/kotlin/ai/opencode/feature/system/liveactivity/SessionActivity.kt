@@ -28,10 +28,11 @@ data class SessionActivityAttributes(
             needsInput("needsInput"),
             done("done"),
             failed("failed"),
+            stopped("stopped"),
             ;
 
-            /** Done or Failed: the run is over and the activity soon goes. */
-            val isSettled: Boolean get() = this == done || this == failed
+            /** Done, Failed or Stopped: the run is over and the activity soon goes. */
+            val isSettled: Boolean get() = this == done || this == failed || this == stopped
         }
     }
 

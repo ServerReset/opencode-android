@@ -116,6 +116,10 @@
         <receiver
             android:name=".notifications.PushActionReceiver"
             android:exported="false" />
+        <!-- A local session notification's reply box or stop button. -->
+        <receiver
+            android:name=".notifications.SessionAttentionReceiver"
+            android:exported="false" />
         <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
         <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
 
