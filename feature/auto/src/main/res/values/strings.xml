@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="auto_app_name">OpenCode Drive</string>
+    <string name="auto_app_name">OpenCode</string>
 
     <string name="auto_sessions_title">Sessions</string>
     <string name="auto_sessions_loading">Loading sessions…</string>

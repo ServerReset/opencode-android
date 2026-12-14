@@ -20,7 +20,7 @@ internal object DriveMediaItems {
         .setMediaId(ROOT_ID)
         .setMediaMetadata(
             MediaMetadata.Builder()
-                .setTitle("OpenCode Drive")
+                .setTitle("OpenCode")
                 .setIsBrowsable(true)
                 .setIsPlayable(false)
                 .setMediaType(MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
