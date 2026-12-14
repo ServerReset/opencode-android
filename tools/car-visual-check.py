@@ -27,8 +27,9 @@ BASELINE = ROOT / "feature/auto/screenshots/car-home-1920x720.png"
 CROP_TOP = 48
 
 
-def capture() -> Image.Image:
-    png = subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, check=True).stdout
+def capture(serial: str | None = None) -> Image.Image:
+    command = ["adb"] + (["-s", serial] if serial else []) + ["exec-out", "screencap", "-p"]
+    png = subprocess.run(command, capture_output=True, check=True).stdout
     return Image.open(BytesIO(png)).convert("RGB")
 
 
@@ -36,10 +37,11 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("screenshot", nargs="?", help="PNG to check; omitted captures from adb")
     parser.add_argument("--threshold", type=float, default=3.0, help="percent mean difference allowed")
+    parser.add_argument("--serial", help="adb device serial for the capture")
     args = parser.parse_args()
 
     baseline = Image.open(BASELINE).convert("RGB")
-    image = Image.open(args.screenshot).convert("RGB") if args.screenshot else capture()
+    image = Image.open(args.screenshot).convert("RGB") if args.screenshot else capture(args.serial)
     baseline = baseline.crop((0, CROP_TOP, baseline.width, baseline.height))
     image = image.crop((0, CROP_TOP, image.width, image.height))
     if image.size != baseline.size:
