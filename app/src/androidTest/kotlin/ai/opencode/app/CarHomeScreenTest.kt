@@ -8,6 +8,8 @@ import ai.opencode.server.OpenCodeClient
 import ai.opencode.server.OpenCodeServer
 import ai.opencode.server.model.OpenCodeHomeSnapshot
 import ai.opencode.server.model.OpenCodePendingRequests
+import ai.opencode.server.model.OpenCodePermissionReply
+import ai.opencode.server.model.OpenCodePermissionRequest
 import ai.opencode.server.model.OpenCodeSession
 import ai.opencode.server.model.OpenCodeTranscriptItem
 import androidx.activity.ComponentActivity
@@ -44,7 +46,10 @@ class CarHomeScreenTest {
         updatedAt = Instant.parse("2026-12-08T12:00:00Z"),
     )
 
-    private fun drive(): DriveClient = DriveClient(
+    private fun drive(
+        pending: OpenCodePendingRequests = OpenCodePendingRequests(emptyList()),
+        onPermission: (OpenCodePermissionReply) -> Unit = {},
+    ): DriveClient = DriveClient(
         OpenCodeClient.testValue.copy(
             homeSnapshot = {
                 OpenCodeHomeSnapshot(
@@ -56,22 +61,26 @@ class CarHomeScreenTest {
             getSession = { _, _ -> session },
             transcript = { _, _, _ -> listOf(OpenCodeTranscriptItem.AssistantMarkdown("m1", "Running the tests")) },
             isSessionActive = { _, _ -> false },
-            familyPendingRequests = { _, _, _ -> OpenCodePendingRequests(emptyList()) },
+            familyPendingRequests = { _, _, _ -> pending },
             sendDeliveredPrompt = { _, _, text, _ ->
                 sent += text
                 "msg_1"
             },
+            replyPermission = { _, _, _, reply, _ -> onPermission(reply) },
         ),
     )
 
-    private fun setContent(voice: CarVoiceInput = CarVoiceInput { onResult ->
-        onResult("run the tests")
-        true
-    }) {
+    private fun setContent(
+        voice: CarVoiceInput = CarVoiceInput { onResult ->
+            onResult("run the tests")
+            true
+        },
+        client: DriveClient = drive(),
+    ) {
         compose.setContent {
             OpenCodeAppTheme {
                 CarHomeScreen(
-                    drive = drive(),
+                    drive = client,
                     initialServer = OpenCodeServer(url = "http://127.0.0.1:4096", username = "", password = ""),
                     voice = voice,
                 )
@@ -112,6 +121,31 @@ class CarHomeScreenTest {
         compose.onNodeWithTag("car-composer").assertIsDisplayed()
         compose.onNodeWithTag("car-composer").performTextInput("hello")
         compose.onNodeWithText("Send").assertIsDisplayed()
+    }
+
+    @Test
+    fun aPendingPermissionCanBeApproved() {
+        val replies = CopyOnWriteArrayList<OpenCodePermissionReply>()
+        setContent(
+            client = drive(
+                pending = OpenCodePendingRequests(
+                    listOf(
+                        OpenCodePermissionRequest(
+                            id = "perm_1",
+                            sessionID = "ses_1",
+                            action = "bash",
+                            resources = listOf("rm -rf /tmp/x"),
+                        ),
+                    ),
+                ),
+                onPermission = { replies += it },
+            ),
+        )
+        openFirstSession()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Approval needed").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Approve").click()
+        compose.waitUntil(5_000) { replies.isNotEmpty() }
+        assertEquals(OpenCodePermissionReply.Once, replies.first())
     }
 
     @Test
