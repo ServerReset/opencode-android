@@ -39,6 +39,25 @@
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />
 
+        <!-- The app's own car UI (not the template host). -->
+        <activity
+            android:name=".CarHomeActivity"
+            android:exported="true"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|uiMode"
+            android:launchMode="singleTask"
+            android:screenOrientation="landscape"
+            android:theme="@android:style/Theme.Material.NoActionBar"
+            tools:ignore="DiscouragedApi">
+            <intent-filter>
+                <action android:name="ai.opencode.feature.auto.CAR_HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <!-- Parked-only on Automotive OS: the custom UI has no driving restrictions. -->
+            <meta-data
+                android:name="distractionOptimized"
+                android:value="false" />
+        </activity>
+
         <receiver
             android:name=".SessionReplyReceiver"
             android:exported="false" />

@@ -55,7 +55,7 @@ class DriveClient(
     /** A session's newest rows, plus anything the agent is blocked on. The three reads run together. */
     suspend fun sessionDetail(server: OpenCodeServer, session: OpenCodeSession, messageLimit: Int = 10): DriveSessionDetail =
         coroutineScope {
-            val items = async { client.transcript(server, session.id, messageLimit * 2) }
+            val items = async { client.transcript(server, session.id, messageLimit * 8) }
             // The permission endpoint can long-poll for a minute; the chat shouldn't wait for it.
             val pending = async {
                 withTimeoutOrNull(PERMISSION_WAIT_MS) { pendingRequests(server, session) }

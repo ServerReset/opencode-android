@@ -8,6 +8,7 @@ android {
 
 dependencies {
     implementation(project(":feature:drive"))
+    implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.car.app)
     implementation(libs.androidx.car.app.projected)
     implementation(libs.media3.session)
