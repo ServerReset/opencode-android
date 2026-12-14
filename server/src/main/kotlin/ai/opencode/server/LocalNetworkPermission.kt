@@ -20,6 +20,9 @@ class LocalNetworkPermission(private val isGranted: () -> Boolean, val openSetti
     private val lock = Any()
     private var requester: (suspend () -> Boolean)? = null
 
+    /** Whether the Nearby devices permission is on. */
+    fun hasAccess(): Boolean = isGranted()
+
     /** [server] has a local network address and access is off. */
     fun blocks(server: OpenCodeServer): Boolean =
         !isGranted() && server.candidateURLs.any { ConnectionRoute.of(it) == ConnectionRoute.LocalNetwork }
