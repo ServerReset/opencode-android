@@ -1,5 +1,6 @@
 package ai.opencode.feature.auto
 
+import ai.opencode.core.log.AppLog
 import android.content.Context
 
 /** What the car says about driving restrictions. */
@@ -35,28 +36,53 @@ class CarRestrictions private constructor(
 
     companion object {
         private const val CAR_CLASS = "android.car.Car"
-        private const val UX_RESTRICTIONS_SERVICE = "car_ux_restrictions"
+        private const val UX_MANAGER_CLASS = "android.car.drivingstate.CarUxRestrictionsManager"
+
+        /** The manager's getCarManager name has changed across releases; the class lookup is tried first. */
+        private val UX_SERVICE_NAMES = listOf("car_ux_restriction", "car_ux_restrictions", "car_uxrestriction", "uxrestriction", "ux_restriction")
 
         fun unavailable(): CarRestrictions = CarRestrictions({ null })
 
         fun from(context: Context): CarRestrictions = try {
             val carClass = Class.forName(CAR_CLASS)
             val car = carClass.getMethod("createCar", Context::class.java).invoke(null, context)
-            carClass.getMethod("connect").invoke(car)
-            val manager = carClass.getMethod("getCarManager", String::class.java).invoke(car, UX_RESTRICTIONS_SERVICE)
+            // createCar may already have connected it; connecting again throws.
+            runCatching { carClass.getMethod("connect").invoke(car) }
+            val managerClass = runCatching { Class.forName(UX_MANAGER_CLASS) }.getOrNull()
+            val manager = managerClass?.let { type ->
+                runCatching { carClass.getMethod("getCarManager", Class::class.java).invoke(car, type) }.getOrNull()
+            } ?: UX_SERVICE_NAMES.firstNotNullOfOrNull { name ->
+                runCatching { carClass.getMethod("getCarManager", String::class.java).invoke(car, name) }.getOrNull()
+            }
             val current = manager?.javaClass?.getMethod("getCurrentCarUxRestrictions")
+            var reported = false
+            var reportedAnswer = false
+            var lastAnswer: Boolean? = null
             CarRestrictions(
                 read = {
-                    runCatching {
+                    val answer = runCatching {
                         val restrictions = current?.invoke(manager)
                         restrictions?.javaClass
                             ?.getMethod("isRequiresDistractionOptimization")
                             ?.invoke(restrictions) as? Boolean
+                    }.onFailure { failure ->
+                        if (!reported) {
+                            reported = true
+                            AppLog.app.notice { "Car restriction read failed: ${failure::class.java.simpleName}" }
+                        }
                     }.getOrNull()
+                    if (!reportedAnswer || answer != lastAnswer) {
+                        reportedAnswer = true
+                        lastAnswer = answer
+                        AppLog.app.notice { "Car restriction answer=$answer" }
+                    }
+                    answer
                 },
                 release = { runCatching { carClass.getMethod("disconnect").invoke(car) } },
             )
-        } catch (_: Throwable) {
+        } catch (failure: Throwable) {
+            val cause = (failure as? java.lang.reflect.InvocationTargetException)?.targetException ?: failure
+            AppLog.app.notice { "Car restrictions unavailable: ${cause::class.java.simpleName} ${cause.message}" }
             unavailable()
         }
     }

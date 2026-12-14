@@ -66,13 +66,20 @@ class OpenCodeApplication : Application(), Configuration.Provider, SingletonImag
 
     private fun syncCarLauncher() {
         val alias = ComponentName(this, "ai.opencode.feature.auto.CarHomeLauncher")
-        val wanted = if (packageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)) {
+        val automotive = packageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)
+        val wanted = if (automotive) {
             PackageManager.COMPONENT_ENABLED_STATE_ENABLED
         } else {
             PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
         }
-        if (packageManager.getComponentEnabledSetting(alias) == wanted) return
-        runCatching { packageManager.setComponentEnabledSetting(alias, wanted, PackageManager.DONT_KILL_APP) }
+        val current = packageManager.getComponentEnabledSetting(alias)
+        if (current == wanted) return
+        val failure = runCatching {
+            packageManager.setComponentEnabledSetting(alias, wanted, PackageManager.DONT_KILL_APP)
+        }.exceptionOrNull()
+        AppLog.app.notice {
+            "Car launcher alias automotive=$automotive current=$current wanted=$wanted failure=${failure?.javaClass?.simpleName ?: "none"}"
+        }
     }
 
     /**

@@ -61,8 +61,25 @@ adb shell am start -n ai.opencode.drive.debug/ai.opencode.feature.auto.CarHomeAc
 On Automotive OS the activity declares itself parked-only
 (`distractionOptimized=false`) and gets a launcher entry through the
 `CarHomeLauncher` activity alias, which `OpenCodeApplication` enables only on an
-automotive device (phones keep one OpenCode icon). A production driving UI would
-also read `CarUxRestrictions` instead of the manual Parked toggle.
+automotive device (phones keep one OpenCode icon). It follows the car's UX
+restrictions when it can (`CarUxRestrictionsManager`, reached by reflection
+because `android.car` isn't in the standard SDK); a manual Parked/Driving choice
+overrides the car, and on a phone the manual toggle is the only source.
+
+## Visual check
+
+`feature/auto/screenshots/car-home-1920x720.png` is the baseline of the car UI
+(1920x720, no server paired, Driving default). With the phone at that size
+(`wm size 1920x720`, `wm density 240`) and `CarHomeActivity` open:
+
+```sh
+python3 tools/car-visual-check.py          # captures from adb
+python3 tools/car-visual-check.py shot.png  # or checks a file
+# mean difference 0.000% (threshold 3.0%)
+```
+
+It crops the status bar (the clock changes) and fails above 3% mean channel
+difference. Needs Pillow.
 
 ## Layout
 
