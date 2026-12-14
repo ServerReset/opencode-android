@@ -13,6 +13,8 @@ import ai.opencode.server.EventBatcherHooks
 import ai.opencode.server.retry.AppPhase
 import ai.opencode.server.retry.AppPhases
 import android.app.Activity
+import android.content.ComponentName
+import android.content.pm.PackageManager
 import android.app.Application
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -61,6 +63,17 @@ class OpenCodeApplication : Application(), Configuration.Provider, SingletonImag
             .build()
 
     private var started = false
+
+    private fun syncCarLauncher() {
+        val alias = ComponentName(this, "ai.opencode.feature.auto.CarHomeLauncher")
+        val wanted = if (packageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)) {
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+        } else {
+            PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+        }
+        if (packageManager.getComponentEnabledSetting(alias) == wanted) return
+        runCatching { packageManager.setComponentEnabledSetting(alias, wanted, PackageManager.DONT_KILL_APP) }
+    }
 
     /**
      * Bounded image caches. Coil's defaults can take a quarter of the heap and 2% of free
@@ -147,6 +160,8 @@ class OpenCodeApplication : Application(), Configuration.Provider, SingletonImag
         AppDependencies.install(this)
         // Open in New Window (tablet multi-instance windows).
         SceneWindows.install()
+        // The Automotive OS launcher entry exists only on a car.
+        syncCarLauncher()
         // The haptics diagnostics trace's `dictating=`/`call=`.
         AudioSessionHaptics.isCallActive = { SceneWindows.all.any { it.isResolved && it.store.state.hasLiveCall } }
         AudioSessionHaptics.isDictating = { SceneWindows.all.any { it.isResolved && it.store.state.home?.dictationActivity != null } }

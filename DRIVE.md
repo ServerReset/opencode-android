@@ -57,8 +57,10 @@ adb shell am start -n ai.opencode.drive.debug/ai.opencode.feature.auto.CarHomeAc
 ```
 
 On Automotive OS the activity declares itself parked-only
-(`distractionOptimized=false`); a production driving UI would also read
-`CarUxRestrictions` instead of the manual Parked toggle.
+(`distractionOptimized=false`) and gets a launcher entry through the
+`CarHomeLauncher` activity alias, which `OpenCodeApplication` enables only on an
+automotive device (phones keep one OpenCode icon). A production driving UI would
+also read `CarUxRestrictions` instead of the manual Parked toggle.
 
 ## Layout
 
@@ -166,6 +168,9 @@ allowlist entry.
   keyboard, rail width and type caps. The UI was exercised on the Pixel at a 1920x720
   car window: two panes, live sessions, agent-only messages, Parked → Keyboard →
   typed text, and the Speak button opening the speech recognizer.
+- `CarHomeScreenTest` (Compose instrumentation) covers selecting a session, the
+  Parked → Keyboard composer, and a fake voice result sending a prompt - 3/3 on the
+  Bloo17 emulator.
 
 ## License
 
