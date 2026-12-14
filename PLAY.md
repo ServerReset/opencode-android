@@ -1,4 +1,4 @@
-# Getting OpenCode Drive onto a retail head unit
+# Getting OpenCode onto a retail head unit
 
 Android Auto validates Car App Library apps against a server-side allowlist.
 A sideloaded APK is denied even with developer mode's **Unknown sources** on
@@ -31,7 +31,7 @@ tested.
 
 1. Create a Play Console developer account for the Google account that owns
    `ServerReset` (one-time registration fee).
-2. **Create app**: name "OpenCode Drive", default language English, app
+2. **Create app**: name "OpenCode", default language English, app
    (not game), free.
 3. **App content**: fill in privacy policy, data safety, and the rest of the
    declarations. The app connects to a server the user runs; there is no
@@ -40,7 +40,7 @@ tested.
    `app-release.aab` from the build above. Let Play App Signing handle the app
    signing key (the uploaded bundle uses the upload key).
 5. Add your Google account under **Testers**, save, and copy the opt-in link.
-6. Open the opt-in link on the phone, install OpenCode Drive from Play, and
+6. Open the opt-in link on the phone, install OpenCode from Play, and
    open Android Auto. Android Auto now sees a Play-installed template app.
 
 ## Keeping versions straight

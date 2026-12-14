@@ -2,7 +2,7 @@
 
 <!-- tallow -->
 
-## Fork additions: OpenCode Drive
+## Fork additions: Android Auto
 
 This fork adds driving surfaces on top of upstream:
 

@@ -1,4 +1,4 @@
-# OpenCode Drive
+# OpenCode for Android: Android Auto
 
 A fork of [OpenCode for Android](https://github.com/anomalyco/opencode-android)
 that adds an **Android Auto / Automotive** interface to the phone app
