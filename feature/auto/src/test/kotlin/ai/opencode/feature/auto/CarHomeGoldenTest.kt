@@ -33,8 +33,21 @@ class CarHomeGoldenTest {
     @get:Rule
     val compose = createComposeRule()
 
+    private class FakeRestrictions(private val value: CarRestriction) : CarRestrictions {
+        override val isAvailable = true
+        override fun restriction() = value
+    }
+
     @Test
-    fun carHomeMatchesItsGolden() {
+    fun carHomeMatchesItsGolden() = capture(CarRestrictions.unavailable(), "car-home-golden.png")
+
+    @Test
+    fun carDrivenDrivingMatchesItsGolden() = capture(FakeRestrictions(CarRestriction.Driving), "car-home-driving-golden.png")
+
+    @Test
+    fun carDrivenParkedMatchesItsGolden() = capture(FakeRestrictions(CarRestriction.Parked), "car-home-parked-golden.png")
+
+    private fun capture(restrictions: CarRestrictions, name: String) {
         compose.setContent {
             OpenCodeAppTheme {
                 CarHomeScreen(
@@ -42,12 +55,13 @@ class CarHomeGoldenTest {
                     initialServer = null,
                     voice = CarVoiceInput { true },
                     speaker = CarSpeaker {},
+                    restrictions = restrictions,
                 )
             }
         }
         compose.waitForIdle()
         val actual = compose.onRoot().captureToImage().asAndroidBitmap()
-        val goldenFile = File("src/test/resources/car-home-golden.png")
+        val goldenFile = File("src/test/resources/$name")
         val record = System.getProperty("car.golden.record") == "true" || !goldenFile.exists()
         if (record) {
             goldenFile.parentFile?.mkdirs()
