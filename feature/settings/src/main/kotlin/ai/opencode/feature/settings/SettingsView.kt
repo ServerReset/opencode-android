@@ -1,5 +1,7 @@
 package ai.opencode.feature.settings
 
+import android.content.Intent
+
 import ai.opencode.core.R as CoreR
 import ai.opencode.core.experiments.ExperimentalFeature
 import ai.opencode.core.experiments.key
@@ -57,6 +59,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
@@ -247,6 +250,7 @@ fun SettingsPageScaffold(
 private fun SettingsRootPage(store: SettingsStore) {
     val voiceModeEnabled by remember { shared(SharedKeys.voiceModeEnabled).flow }.collectAsState()
     val developerMode by remember { shared(SharedKeys.developerMode).flow }.collectAsState()
+    val context = LocalContext.current
     val hideModels by remember { shared(ExperimentalFeature.hideModels.key).flow }.collectAsState()
     val notificationPermission by store.observe { it.notifications.permission }
     val returnFocus = rememberSettingsReturnFocus(store, page = null)
@@ -289,6 +293,14 @@ private fun SettingsRootPage(store: SettingsStore) {
                     SettingsRow(stringResource(R.string.settings_notifications_title), "bell.badge.fill", SettingsTint.Red, modifier = returnFocus.on(SettingsPage.Notifications)) {
                         push(SettingsPage.Notifications)
                     }
+                }
+                SettingsDivider(inset = true)
+                SettingsRow(stringResource(R.string.settings_car_mode_title), "car", SettingsTint.Green) {
+                    context.startActivity(
+                        Intent()
+                            .setClassName(context, "ai.opencode.feature.auto.CarHomeActivity")
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
                 }
             }
             settingsSection(key = "whats-new") {
