@@ -91,9 +91,9 @@ fun CarHomeScreen(
     initialServer: OpenCodeServer? = remember { AutoServers.saved() },
     voice: CarVoiceInput = rememberCarVoiceInput(),
     speaker: CarSpeaker = rememberCarSpeaker(),
+    restrictions: CarRestrictions = rememberCarRestrictions(),
 ) {
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
     val resources = LocalResources.current
     var server by remember { mutableStateOf(initialServer) }
 
@@ -106,7 +106,6 @@ fun CarHomeScreen(
     var openingSession by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
-    val restrictions = remember { CarRestrictions.from(context) }
     var autoParked by remember { mutableStateOf<Boolean?>(null) }
     var manualParked by remember { mutableStateOf<Boolean?>(null) }
     val isParked = carParked(autoParked, manualParked)
@@ -253,9 +252,6 @@ fun CarHomeScreen(
 
     // The car's restrictions, when this is an Automotive OS device; otherwise this stays Unknown
     // and the manual toggle is the only source.
-    DisposableEffect(restrictions) {
-        onDispose { restrictions.close() }
-    }
     LaunchedEffect(restrictions) {
         if (!restrictions.isAvailable) return@LaunchedEffect
         while (true) {
@@ -399,6 +395,16 @@ private fun rememberCarSpeaker(): CarSpeaker {
             }
         }
     }
+}
+
+@Composable
+private fun rememberCarRestrictions(): CarRestrictions {
+    val context = LocalContext.current
+    val restrictions = remember(context) { CarRestrictions.from(context) }
+    DisposableEffect(restrictions) {
+        onDispose { restrictions.close() }
+    }
+    return restrictions
 }
 
 /** How the car UI starts voice input; the UI test supplies a fake. */
