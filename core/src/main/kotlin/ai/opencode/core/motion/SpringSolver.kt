@@ -91,7 +91,14 @@ class SpringSolver(
         omega == other.omega && zeta == other.zeta &&
         positionEpsilon == other.positionEpsilon && velocityEpsilon == other.velocityEpsilon
 
-    override fun hashCode(): Int = listOf(value, velocity, target, omega, zeta).hashCode()
+    override fun hashCode(): Int {
+        var result = value.hashCode()
+        result = 31 * result + velocity.hashCode()
+        result = 31 * result + target.hashCode()
+        result = 31 * result + omega.hashCode()
+        result = 31 * result + zeta.hashCode()
+        return result
+    }
 
     override fun toString(): String = "SpringSolver(value=$value, velocity=$velocity, target=$target, ω=$omega, ζ=$zeta)"
 
