@@ -21,18 +21,38 @@ fun carRestriction(requiresDistractionOptimization: Boolean?): CarRestriction = 
 fun carParked(auto: Boolean?, manual: Boolean?): Boolean = manual ?: auto ?: false
 
 /**
- * A best-effort read of the car's UX restrictions. Automotive OS has
- * `android.car.Car` and `CarUxRestrictionsManager`, but they are not in the standard SDK this
- * app builds against, so they are reached by reflection; on a phone, or if anything is missing,
- * the probe answers Unknown and the UI keeps its manual Parked toggle.
+ * The car's UX restrictions. [from] returns a live probe on Automotive OS and an [unavailable]
+ * one everywhere else (or when the platform classes can't be reached).
  */
-class CarRestrictions private constructor(
+interface CarRestrictions : AutoCloseable {
+    /** Whether this device has a UX restrictions manager at all (false on phones). */
+    val isAvailable: Boolean
+
+    fun restriction(): CarRestriction
+
+    override fun close() {}
+
+    companion object {
+        fun unavailable(): CarRestrictions = object : CarRestrictions {
+            override val isAvailable = false
+            override fun restriction() = CarRestriction.Unknown
+        }
+
+        fun from(context: Context): CarRestrictions = AndroidCarRestrictions.from(context) ?: unavailable()
+    }
+}
+
+/**
+ * Reads `android.car.Car` and `CarUxRestrictionsManager` by reflection: they exist on Automotive
+ * OS but are not in the standard SDK this app builds against.
+ */
+private class AndroidCarRestrictions(
     private val read: () -> Boolean?,
-    /** Whether this car has a UX restrictions manager at all (false on phones). */
-    val isAvailable: Boolean,
-    private val release: () -> Unit = {},
-) : AutoCloseable {
-    fun restriction(): CarRestriction = carRestriction(read())
+    private val release: () -> Unit,
+) : CarRestrictions {
+    override val isAvailable = true
+
+    override fun restriction(): CarRestriction = carRestriction(read())
 
     override fun close() = release()
 
@@ -43,9 +63,7 @@ class CarRestrictions private constructor(
         /** The manager's getCarManager name has changed across releases; the class lookup is tried first. */
         private val UX_SERVICE_NAMES = listOf("car_ux_restriction", "car_ux_restrictions", "car_uxrestriction", "uxrestriction", "ux_restriction")
 
-        fun unavailable(): CarRestrictions = CarRestrictions({ null }, isAvailable = false)
-
-        fun from(context: Context): CarRestrictions = try {
+        fun from(context: Context): AndroidCarRestrictions? = try {
             val carClass = Class.forName(CAR_CLASS)
             val car = carClass.getMethod("createCar", Context::class.java).invoke(null, context)
             // createCar may already have connected it; connecting again throws.
@@ -57,14 +75,17 @@ class CarRestrictions private constructor(
                 runCatching { carClass.getMethod("getCarManager", String::class.java).invoke(car, name) }.getOrNull()
             }
             val current = manager?.javaClass?.getMethod("getCurrentCarUxRestrictions")
+            if (manager == null || current == null) {
+                AppLog.app.notice { "Car restrictions unavailable: no UX manager" }
+                return null
+            }
             var reported = false
             var reportedAnswer = false
             var lastAnswer: Boolean? = null
-            CarRestrictions(
-                isAvailable = current != null,
+            AndroidCarRestrictions(
                 read = {
                     val answer = runCatching {
-                        val restrictions = current?.invoke(manager)
+                        val restrictions = current.invoke(manager)
                         restrictions?.javaClass
                             ?.getMethod("isRequiresDistractionOptimization")
                             ?.invoke(restrictions) as? Boolean
@@ -86,7 +107,7 @@ class CarRestrictions private constructor(
         } catch (failure: Throwable) {
             val cause = (failure as? java.lang.reflect.InvocationTargetException)?.targetException ?: failure
             AppLog.app.notice { "Car restrictions unavailable: ${cause::class.java.simpleName} ${cause.message}" }
-            unavailable()
+            null
         }
     }
 }

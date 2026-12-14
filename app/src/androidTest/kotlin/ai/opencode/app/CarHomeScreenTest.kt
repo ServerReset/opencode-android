@@ -2,6 +2,8 @@ package ai.opencode.app
 
 import ai.opencode.core.ui.OpenCodeAppTheme
 import ai.opencode.feature.auto.CarHomeScreen
+import ai.opencode.feature.auto.CarRestriction
+import ai.opencode.feature.auto.CarRestrictions
 import ai.opencode.feature.auto.CarSpeaker
 import ai.opencode.feature.auto.CarVoiceInput
 import ai.opencode.feature.drive.DriveClient
@@ -83,6 +85,7 @@ class CarHomeScreenTest {
         },
         client: DriveClient = drive(),
         speaker: CarSpeaker = CarSpeaker {},
+        restrictions: CarRestrictions = CarRestrictions.unavailable(),
     ) {
         compose.setContent {
             OpenCodeAppTheme {
@@ -91,6 +94,7 @@ class CarHomeScreenTest {
                     initialServer = OpenCodeServer(url = "http://127.0.0.1:4096", username = "", password = ""),
                     voice = voice,
                     speaker = speaker,
+                    restrictions = restrictions,
                 )
             }
         }
@@ -149,6 +153,26 @@ class CarHomeScreenTest {
         compose.onNodeWithTag("car-speak").assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
         compose.onNodeWithText("Driving").assertHeightIsAtLeast(48.dp).click()
         compose.onNodeWithText("Keyboard").assertHeightIsAtLeast(48.dp)
+    }
+
+    private class FakeRestrictions(private val value: CarRestriction) : CarRestrictions {
+        override val isAvailable = true
+        override fun restriction() = value
+    }
+
+    @Test
+    fun theCarsDrivingStateShowsDrivingAndMute() {
+        setContent(restrictions = FakeRestrictions(CarRestriction.Driving))
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Driving").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Mute").assertExists()
+        compose.onAllNodesWithText("Keyboard").assertCountEquals(0)
+    }
+
+    @Test
+    fun theCarsParkedStateOffersTheKeyboard() {
+        setContent(restrictions = FakeRestrictions(CarRestriction.Parked))
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Parked").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Keyboard").assertExists()
     }
 
     @Test
