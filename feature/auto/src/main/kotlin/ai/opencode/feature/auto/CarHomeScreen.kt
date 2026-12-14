@@ -19,7 +19,6 @@ import ai.opencode.feature.drive.DriveSession
 import ai.opencode.server.OpenCodeServer
 import ai.opencode.server.model.OpenCodePermissionReply
 import ai.opencode.server.model.OpenCodeSession
-import android.app.Activity
 import android.content.Intent
 import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -68,6 +67,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -85,12 +85,14 @@ import kotlinx.coroutines.launch
  * - The keyboard composer appears only in Parked mode.
  */
 @Composable
-fun CarHomeScreen() {
-    val drive = remember { DriveClient() }
+fun CarHomeScreen(
+    drive: DriveClient = remember { DriveClient() },
+    initialServer: OpenCodeServer? = remember { AutoServers.saved() },
+    voice: CarVoiceInput = rememberCarVoiceInput(),
+) {
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
     val resources = LocalResources.current
-    var server by remember { mutableStateOf(AutoServers.saved()) }
+    var server by remember { mutableStateOf(initialServer) }
 
     var sessions by remember { mutableStateOf<List<DriveSession>>(emptyList()) }
     var selected by remember { mutableStateOf<OpenCodeSession?>(null) }
@@ -112,8 +114,7 @@ fun CarHomeScreen() {
     }
 
     fun loadSessions() {
-        server = AutoServers.saved()
-        val srv = server
+        val srv = server ?: AutoServers.saved().also { server = it }
         if (srv == null) {
             loadingSessions = false
             error = resources.getString(R.string.car_no_server)
@@ -224,24 +225,12 @@ fun CarHomeScreen() {
         }
     }
 
-    val voice = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode != Activity.RESULT_OK) return@rememberLauncherForActivityResult
-        val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-        if (!spoken.isNullOrBlank()) send(spoken)
-    }
-
     fun speak() {
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_PROMPT, resources.getString(R.string.car_talk_prompt))
-        }
-        if (intent.resolveActivity(context.packageManager) == null) {
+        if (!voice.speak(::send)) {
             isParked = true
             wantsKeyboard = true
             notice = resources.getString(R.string.car_no_voice)
-            return
         }
-        voice.launch(intent)
     }
 
     LaunchedEffect(Unit) { loadSessions() }
@@ -338,6 +327,41 @@ fun CarHomeScreen() {
     }
 }
 
+/** How the car UI starts voice input; the UI test supplies a fake. */
+fun interface CarVoiceInput {
+    /** Starts listening and delivers the spoken text, or returns false when there is no recognizer. */
+    fun speak(onResult: (String) -> Unit): Boolean
+}
+
+@Composable
+private fun rememberCarVoiceInput(): CarVoiceInput {
+    val context = LocalContext.current
+    val prompt = stringResource(R.string.car_talk_prompt)
+    var pending by remember { mutableStateOf<((String) -> Unit)?>(null) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val callback = pending
+        pending = null
+        if (result.resultCode != android.app.Activity.RESULT_OK) return@rememberLauncherForActivityResult
+        val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+        if (!spoken.isNullOrBlank()) callback?.invoke(spoken)
+    }
+    return remember(context, launcher, prompt) {
+        CarVoiceInput { onResult ->
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_PROMPT, prompt)
+            }
+            if (intent.resolveActivity(context.packageManager) == null) {
+                false
+            } else {
+                pending = onResult
+                launcher.launch(intent)
+                true
+            }
+        }
+    }
+}
+
 @Composable
 private fun SessionRail(
     sessions: List<DriveSession>,
@@ -402,9 +426,9 @@ private fun SessionRail(
 }
 
 @Composable
-private fun RailIcon(symbol: SFSymbol, description: String, onClick: () -> Unit) {
+private fun RailIcon(symbol: SFSymbol, description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
-        Modifier
+        modifier
             .size(48.dp)
             .clip(CircleShape)
             .clickable(onClick = onClick),
@@ -424,6 +448,7 @@ private fun SessionRow(session: DriveSession, selected: Boolean, onClick: () -> 
             .clip(shape)
             .background(if (selected) colors.selection else Color.Transparent)
             .clickable(onClick = onClick)
+            .testTag("car-session-${session.id}")
             .padding(horizontal = OpenCodeSpacing.s12, vertical = OpenCodeSpacing.s10),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -487,7 +512,14 @@ private fun Chat(
     val colors = OpenCodeTheme.colors
     Column(modifier.padding(horizontal = OpenCodeSpacing.s24, vertical = OpenCodeSpacing.s16)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (onShowSessions != null) RailIcon(SFSymbol.ChevronLeft, stringResource(R.string.car_sessions), onShowSessions)
+            if (onShowSessions != null) {
+                RailIcon(
+                    SFSymbol.ChevronLeft,
+                    stringResource(R.string.car_sessions),
+                    onShowSessions,
+                    Modifier.testTag("car-sessions"),
+                )
+            }
             Column(Modifier.weight(1f)) {
                 Text(title, style = OpenCodeTextStyles.title2, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(subtitle, style = OpenCodeTextStyles.footnote, color = colors.secondaryText)
@@ -668,7 +700,7 @@ private fun Composer(
             OpenCodeTextField(
                 value = draft,
                 onValueChange = onDraftChange,
-                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("car-composer"),
                 placeholder = stringResource(R.string.car_message_hint),
                 maxLines = 3,
             )
@@ -711,6 +743,7 @@ private fun SpeakButton(size: Dp, onClick: () -> Unit) {
             .clip(CircleShape)
             .background(colors.sendButtonBackground)
             .clickable(onClick = onClick)
+            .testTag("car-speak")
             .padding(horizontal = size * 0.32f),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(OpenCodeSpacing.s8),

@@ -58,6 +58,19 @@
                 android:value="false" />
         </activity>
 
+        <!-- The Automotive OS launcher entry. Disabled by default and enabled by
+             OpenCodeApplication on an automotive device, so a phone keeps one icon. -->
+        <activity-alias
+            android:name=".CarHomeLauncher"
+            android:targetActivity=".CarHomeActivity"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
         <receiver
             android:name=".SessionReplyReceiver"
             android:exported="false" />
