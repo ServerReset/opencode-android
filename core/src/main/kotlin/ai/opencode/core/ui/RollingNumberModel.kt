@@ -1,6 +1,7 @@
 package ai.opencode.core.ui
 
 import ai.opencode.core.motion.MotionTunables
+import ai.opencode.core.motion.SpringSolver
 import ai.opencode.core.tuning.AnimationTimeScale
 import ai.opencode.core.tuning.swiftRounded
 import java.text.BreakIterator
@@ -73,7 +74,7 @@ class RollingNumberFrame(
     }
 
     data class Slot(
-        val x: Float,
+        var x: Float,
         val width: Float,
         val opacity: Double,
         /** Vertical rise as a fraction of line height. */
@@ -120,14 +121,23 @@ class RollingNumberModel {
         }
     }
 
-    /** Semi-implicit Euler spring stepped at 240 Hz. */
+    /** Closed-form spring: stable for any step, so a frame is one step, not four. */
     class Spring(var value: Double, var target: Double, var velocity: Double = 0.0) {
         val isSettled: Boolean get() = abs(value - target) < 0.0005 && abs(velocity) < 0.005
 
         fun step(dt: Double, stiffness: Double, damping: Double) {
-            val acceleration = -stiffness * (value - target) - damping * velocity
-            velocity += acceleration * dt
-            value += velocity * dt
+            if (dt <= 0.0) return
+            if (isSettled) {
+                value = target
+                velocity = 0.0
+                return
+            }
+            val omega = sqrt(stiffness)
+            if (omega <= 0.0) return
+            val zeta = damping / (2 * omega)
+            val (nextValue, nextVelocity) = SpringSolver.evaluate(value, target, velocity, omega, zeta, dt)
+            value = nextValue
+            velocity = nextVelocity
         }
     }
 
@@ -271,7 +281,8 @@ class RollingNumberModel {
         step(atSeconds)
         var x = 0f
         val out = ArrayList<RollingNumberFrame.Slot>(slots.size)
-        val bands = ArrayList<Float>()
+        var bands = FloatArray(0)
+        var bandCount = 0
         var settled = true
 
         for (slot in slots) {
@@ -306,9 +317,10 @@ class RollingNumberModel {
                 val amount = ((speed - 4) / 20).coerceIn(0.0, 1.0)
                 if (amount > 0.02) {
                     smear = (amount * metrics.lineHeight * 0.12 * style.blurAmount).toFloat()
-                    bands += x
-                    bands += x + width
-                    bands += smear
+                    if (bandCount + 3 > bands.size) bands = bands.copyOf(max(3, bands.size * 2))
+                    bands[bandCount++] = x
+                    bands[bandCount++] = x + width
+                    bands[bandCount++] = smear
                 }
             }
             out += RollingNumberFrame.Slot(x, width, shown, rise, blur, smear, speed, content)
@@ -321,10 +333,10 @@ class RollingNumberModel {
             RollingNumberAlignment.Center -> (canvasWidth - x) / 2
             RollingNumberAlignment.Start -> 0f
         }
-        val shifted = if (abs(xOffset) > 0.001f) out.map { it.copy(x = it.x + xOffset) } else out
         if (abs(xOffset) > 0.001f) {
+            for (slot in out) slot.x += xOffset
             var i = 0
-            while (i < bands.size) {
+            while (i < bandCount) {
                 bands[i] += xOffset
                 bands[i + 1] += xOffset
                 i += 3
@@ -340,7 +352,7 @@ class RollingNumberModel {
             }
             isMoving = false
         }
-        return RollingNumberFrame(shifted, x, bands.toFloatArray(), settled)
+        return RollingNumberFrame(out, x, if (bandCount == 0) EmptyBands else bands.copyOf(bandCount), settled)
     }
 
     private fun step(atSeconds: Double) {
@@ -349,21 +361,22 @@ class RollingNumberModel {
             lastStep = atSeconds
             return
         }
-        var elapsed = AnimationTimeScale.shared.scaledDelta((atSeconds - last).coerceIn(0.0, 1.0 / 20.0))
+        val elapsed = AnimationTimeScale.shared.scaledDelta((atSeconds - last).coerceIn(0.0, 1.0 / 20.0))
         lastStep = atSeconds
-        val dt = 1.0 / 240.0
-        while (elapsed > 0) {
-            val h = min(dt, elapsed)
-            elapsed -= h
-            for (slot in slots) {
-                if (slot.delay > 0) {
-                    slot.delay = max(0.0, slot.delay - h)
-                } else {
-                    slot.reel.step(h, stiffness, damping)
-                    slot.fade.step(h, stiffness * 1.6, 2 * sqrt(stiffness * 1.6))
-                    slot.presence.step(h, stiffness, 2 * sqrt(stiffness))
-                }
+        val fadeStiffness = stiffness * 1.6
+        val fadeDamping = 2 * sqrt(fadeStiffness)
+        val presenceDamping = 2 * sqrt(stiffness)
+        for (slot in slots) {
+            var dt = elapsed
+            if (slot.delay > 0) {
+                val waited = min(slot.delay, dt)
+                slot.delay -= waited
+                dt -= waited
             }
+            if (dt <= 0) continue
+            slot.reel.step(dt, stiffness, damping)
+            slot.fade.step(dt, fadeStiffness, fadeDamping)
+            slot.presence.step(dt, stiffness, presenceDamping)
         }
     }
 
@@ -528,6 +541,10 @@ private fun String.characterGlyphs(): List<String> {
 private val String.isAsciiDigit: Boolean get() = length == 1 && this[0] in '0'..'9'
 private val String.asciiDigit: Int? get() = if (isAsciiDigit) this[0] - '0' else null
 
+private val EmptyBands = FloatArray(0)
+
 internal fun rollingWrappedDigit(face: Int): Int = ((face % 10) + 10) % 10
 
-internal fun rollingDigitGlyph(face: Int): String = ('0' + rollingWrappedDigit(face)).toString()
+private val DigitGlyphs: Array<String> = Array(10) { ('0' + it).toString() }
+
+internal fun rollingDigitGlyph(face: Int): String = DigitGlyphs[rollingWrappedDigit(face)]
