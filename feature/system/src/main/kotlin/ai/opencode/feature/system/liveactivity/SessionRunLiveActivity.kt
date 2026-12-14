@@ -2,6 +2,7 @@ package ai.opencode.feature.system.liveactivity
 
 import ai.opencode.core.strings.localized
 import ai.opencode.core.ui.SFSymbol
+import ai.opencode.feature.system.NotificationDestination
 import ai.opencode.feature.system.R
 import ai.opencode.feature.system.liveactivity.SessionActivityAttributes.ContentState.Phase
 import ai.opencode.feature.system.notifications.SystemNotificationChannels
@@ -68,12 +69,15 @@ object SessionRunLiveActivity {
             .build()
     }
 
-    /** The session's `opencode://session` link, routed like a tapped notification. */
+    /** A tap opens the session: by saved server id when known, else the `opencode://session` link. */
     private fun open(context: Context, attributes: SessionActivityAttributes): PendingIntent? {
-        val url = attributes.url ?: return null
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-            .setPackage(context.packageName)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val intent = attributes.serverID?.let { NotificationDestination(it, attributes.sessionID).intent(context) }
+            ?: attributes.url?.let { url ->
+                Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                    .setPackage(context.packageName)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            }
+            ?: return null
         return PendingIntent.getActivity(context, NOTIFICATION_ID, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
 }
