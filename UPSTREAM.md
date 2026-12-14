@@ -5,7 +5,7 @@ manifest) is not meant for upstream. The general improvements are on a separate
 branch built from `anomalyco/opencode-android` `dev`:
 
 **`improvements/core-perf`** (pushed to this fork), branched from upstream
-`a70067710` with five commits:
+`a70067710` with six commits:
 
 | Commit | Change | Evidence |
 |---|---|---|
@@ -14,6 +14,7 @@ branch built from `anomalyco/opencode-android` `dev`:
 | `90584b433` | `RollingNumberModel.frame`: closed-form spring once per frame, settled-spring short-circuit, primitive blur bands, in-place slot shift, cached digit glyphs | `RollingNumberBenchmarkTests`: **4217.7 ns / 2390.8 B per frame -> 3033.5 ns / 1459.2 B** (-28 % CPU, -39 % allocations); `RollingNumberTests` 9/9 |
 | `7943a2a37` | Image loader with 64 MB memory and disk caches, memory cache cleared on `onTrimMemory(RUNNING_LOW)` | `ImageLoaderConfigTests` asserts both caps |
 | `a49650081` | `MotionRole.curve()` caches its curve per tuning revision | `MotionCurveBenchmarkTests`: **74.51 ns / 44.40 B per call -> 37.51 ns / 0.00 B** (-50 % CPU, no allocation) |
+| `57f823291` | Ask for Nearby devices on first resume, not only after a connect attempt (pairing can't reach a local server without it) | `LocalNetworkPermissionTests` 2/2; on the Pixel 9 the dialog appears on launch and granting sets `ACCESS_LOCAL_NETWORK: granted=true` |
 
 ## Verified against upstream dev
 
