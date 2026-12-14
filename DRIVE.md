@@ -64,7 +64,9 @@ On Automotive OS the activity declares itself parked-only
 automotive device (phones keep one OpenCode icon). It follows the car's UX
 restrictions when it can (`CarUxRestrictionsManager`, reached by reflection
 because `android.car` isn't in the standard SDK); a manual Parked/Driving choice
-overrides the car, and on a phone the manual toggle is the only source.
+overrides the car, and on a phone the manual toggle is the only source. Verified
+on an AAOS emulator: injecting gear/speed gave Parked → Driving → Parked in
+`CarRestrictionsAaosTest`.
 
 ## Visual check
 
@@ -76,7 +78,12 @@ overrides the car, and on a phone the manual toggle is the only source.
 python3 tools/car-visual-check.py          # captures from adb
 python3 tools/car-visual-check.py shot.png  # or checks a file
 # mean difference 0.000% (threshold 3.0%)
+
+./gradlew carVisualCheck -PcarScreenshot=shot.png   # the same, in Gradle
+./gradlew carVisualCheck -PcarSerial=192.168.86.36:5555  # capture from a device
 ```
+
+CI runs the Gradle task against the checked-in baseline.
 
 It crops the status bar (the clock changes) and fails above 3% mean channel
 difference. Needs Pillow.
