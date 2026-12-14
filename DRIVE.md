@@ -36,6 +36,30 @@ The session screen stops auto-refreshing after three updates and asks the
 driver to tap Refresh: the car host allows five templates per task, and a run
 that never settles must not spend the quota.
 
+## The custom car UI
+
+`CarHomeActivity` is the app's own automotive interface, built from OpenCode's components
+rather than the Car App Library templates:
+
+- **Adaptive**: at 900 dp and wider the session rail and the chat sit side by side; a
+  narrower window gets one pane with the rail as a full-screen list.
+- **Voice-first**: the Speak button is the primary control and starts the car's speech
+  recognizer; quick actions (Continue, Status, Fix it) are one tap.
+- **Keyboard only while parked**: the Parked toggle reveals the Keyboard button and the
+  composer; while driving the input is voice-only.
+- Targets scale with the display (1.0 at the 1280x720 reference), and the chat shows only
+  the agent's replies.
+
+```sh
+adb shell am start -n ai.opencode.drive.debug/ai.opencode.feature.auto.CarHomeActivity \
+  -a ai.opencode.feature.auto.CAR_HOME
+# on the release package, drop .debug
+```
+
+On Automotive OS the activity declares itself parked-only
+(`distractionOptimized=false`); a production driving UI would also read
+`CarUxRestrictions` instead of the manual Parked toggle.
+
 ## Layout
 
 ```
@@ -138,6 +162,10 @@ allowlist entry.
 - The media surface is in the phone APK (`DriveMediaService` in the merged
   manifest); checking it in Android Auto's launcher needs the phone unlocked or
   the car connected.
+- `CarHomeLayoutTests` covers the car UI's pane breakpoint, display scale, parked-only
+  keyboard, rail width and type caps. The UI was exercised on the Pixel at a 1920x720
+  car window: two panes, live sessions, agent-only messages, Parked → Keyboard →
+  typed text, and the Speak button opening the speech recognizer.
 
 ## License
 
