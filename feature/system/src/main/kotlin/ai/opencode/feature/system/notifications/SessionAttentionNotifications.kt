@@ -1,5 +1,6 @@
 package ai.opencode.feature.system.notifications
 
+import ai.opencode.feature.system.NotificationDestination
 import ai.opencode.feature.system.R
 import ai.opencode.feature.system.liveactivity.SessionActivityAttributes
 import ai.opencode.feature.system.liveactivity.SessionActivityAttributes.ContentState.Phase
@@ -88,10 +89,13 @@ object SessionAttentionNotifications {
             .setAutoCancel(true)
             .setOnlyAlertOnce(false)
             .addAction(reply)
-        attributes.url?.let { url ->
-            val open = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+        val destination = attributes.serverID?.let { NotificationDestination(it, attributes.sessionID) }
+        val open = destination?.intent(context) ?: attributes.url?.let { url ->
+            Intent(Intent.ACTION_VIEW, Uri.parse(url))
                 .setPackage(context.packageName)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        }
+        if (open != null) {
             builder.setContentIntent(
                 PendingIntent.getActivity(context, id, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE),
             )

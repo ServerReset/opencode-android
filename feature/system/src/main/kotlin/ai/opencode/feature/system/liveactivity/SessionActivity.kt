@@ -12,6 +12,8 @@ data class SessionActivityAttributes(
     /** `SessionDirectory.serverKey(for:)`, never an address. */
     val serverKey: String,
     val sessionID: String,
+    /** The saved server's persistence ID, for a notification tap that doesn't need a key lookup. */
+    val serverID: String? = null,
 ) {
     data class ContentState(
         val title: String,
