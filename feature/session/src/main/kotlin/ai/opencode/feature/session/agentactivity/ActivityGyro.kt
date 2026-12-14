@@ -588,14 +588,16 @@ class ActivityGyro(op: AgentActivity = AgentActivity.idle, val reduceMotion: Boo
         while (field.dots.size < cells.size) field.dots.add(GyroField.Dot(0.0, 0.0, 0.0, 0.0))
         while (field.dots.size > cells.size) field.dots.removeAt(field.dots.size - 1)
         for ((index, cell) in cells.withIndex()) {
-            val p = Vec3(cell.nx, cell.ny, cell.nz)
+            val px = cell.nx
+            val py = cell.ny
+            val pz = cell.nz
             var lit = 0.0
             var fresh = 0.0
             for (L in live) {
-                val dn = p.dot(L.n)
+                val dn = px * L.n.x + py * L.n.y + pz * L.n.z
                 val needLam = L.pitch > 1e-3 || L.arc < 3.4 || L.dash > 1e-3 || L.glint > 1e-3 || L.notch > 1e-3
-                val pu = p.dot(L.u)
-                val pv = p.dot(L.v)
+                val pu = px * L.u.x + py * L.u.y + pz * L.u.z
+                val pv = px * L.v.x + py * L.v.y + pz * L.v.z
                 val lam = if (needLam) atan2(pv, pu) else 0.0
                 // Angle along the stroke is undefined on its axis; windows fade out there instead of flipping.
                 val on = if (needLam) Gyro.sstep(0.04, 0.3, sqrt(pu * pu + pv * pv)) else 1.0
@@ -615,14 +617,17 @@ class ActivityGyro(op: AgentActivity = AgentActivity.idle, val reduceMotion: Boo
                 if (L.notch > 1e-3) g *= 1 - on * L.notch * Gyro.gauss(Gyro.wrap(lam - L.psiN), 0.5)
                 if (L.clip < 1.5) g *= Gyro.sstep(0.12, -0.12, cell.nx - L.clip)
                 L.taps.forEachIndexed { j, tap ->
-                    val dt = p.dot(tap) - L.s
+                    val dt = px * tap.x + py * tap.y + pz * tap.z - L.s
                     g = max(g, Gyro.gauss(dt, L.w) * L.k * comet * 0.5.pow(j + 1) * 0.9)
                 }
                 lit = 1 - (1 - lit) * (1 - min(1.0, g))
                 fresh = max(fresh, g)
             }
             var extra = 0.0
-            if (ring > 1e-3) { val d = p.dot(ringN); extra += ring * exp(-d * d / 0.045) }
+            if (ring > 1e-3) {
+                val d = px * ringN.x + py * ringN.y + pz * ringN.z
+                extra += ring * exp(-d * d / 0.045)
+            }
             val light = (0.14 + 0.4 * cell.shade.pow(1.2)) * body + 0.95 * lit + extra + flash * (0.25 + 0.45 * cell.shade)
             val dot = field.dots[index]
             dot.light = light
