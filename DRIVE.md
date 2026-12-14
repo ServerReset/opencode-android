@@ -44,7 +44,9 @@ rather than the Car App Library templates:
 - **Adaptive**: at 900 dp and wider the session rail and the chat sit side by side; a
   narrower window gets one pane with the rail as a full-screen list.
 - **Voice-first**: the Speak button is the primary control and starts the car's speech
-  recognizer; quick actions (Continue, Status, Fix it) are one tap.
+  recognizer; quick actions (Continue, Status, Fix it) are one tap. While driving, the
+  newest agent reply is read aloud (Android TextToSpeech), with a Mute / Read aloud
+  toggle; parking stops the read-out.
 - **Keyboard only while parked**: the Parked toggle reveals the Keyboard button and the
   composer; while driving the input is voice-only.
 - Targets scale with the display (1.0 at the 1280x720 reference), and the chat shows only
@@ -169,8 +171,8 @@ allowlist entry.
   car window: two panes, live sessions, agent-only messages, Parked → Keyboard →
   typed text, and the Speak button opening the speech recognizer.
 - `CarHomeScreenTest` (Compose instrumentation) covers selecting a session, the
-  Parked → Keyboard composer, and a fake voice result sending a prompt - 3/3 on the
-  Bloo17 emulator.
+  Parked → Keyboard composer, a fake voice result sending a prompt, approving a pending
+  permission, reading the newest reply aloud, and muting it - 6/6 on the Bloo17 emulator.
 
 ## License
 
