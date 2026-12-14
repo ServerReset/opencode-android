@@ -1,6 +1,7 @@
 package ai.opencode.feature.auto
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class CarRestrictionsTests {
@@ -23,6 +24,7 @@ class CarRestrictionsTests {
     fun withoutACarTheProbeIsUnknownAndReleasesSafely() {
         val probe = CarRestrictions.unavailable()
         assertEquals(CarRestriction.Unknown, probe.restriction())
+        assertFalse(probe.isAvailable)
         probe.close()
     }
 }

@@ -257,6 +257,7 @@ fun CarHomeScreen(
         onDispose { restrictions.close() }
     }
     LaunchedEffect(restrictions) {
+        if (!restrictions.isAvailable) return@LaunchedEffect
         while (true) {
             autoParked = when (restrictions.restriction()) {
                 CarRestriction.Parked -> true

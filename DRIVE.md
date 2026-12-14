@@ -70,20 +70,21 @@ on an AAOS emulator: injecting gear/speed gave Parked → Driving → Parked in
 
 ## Visual check
 
-`feature/auto/screenshots/car-home-1920x720.png` is the baseline of the car UI
-(1920x720, no server paired, Driving default). With the phone at that size
-(`wm size 1920x720`, `wm density 240`) and `CarHomeActivity` open:
+`CarHomeGoldenTest` renders `CarHomeScreen` with Robolectric at 1920x720 and
+compares it with `feature/auto/src/test/resources/car-home-golden.png` (2%
+mean-channel tolerance). It runs with the normal unit tests, so CI checks it:
 
 ```sh
-python3 tools/car-visual-check.py          # captures from adb
-python3 tools/car-visual-check.py shot.png  # or checks a file
-# mean difference 0.000% (threshold 3.0%)
-
-./gradlew carVisualCheck -PcarScreenshot=shot.png   # the same, in Gradle
-./gradlew carVisualCheck -PcarSerial=192.168.86.36:5555  # capture from a device
+./gradlew :feature:auto:testDebugUnitTest --tests "ai.opencode.feature.auto.CarHomeGoldenTest"
 ```
 
-CI runs the Gradle task against the checked-in baseline.
+The first run records the golden and fails on purpose; re-run to compare.
+`-Dcar.golden.record=true` records again.
+
+For a check against a real device there is also
+`feature/auto/screenshots/car-home-1920x720.png` and
+`tools/car-visual-check.py` (or `./gradlew carVisualCheck -PcarSerial=<serial>`),
+which are manual - the Robolectric golden is the automated assertion.
 
 It crops the status bar (the clock changes) and fails above 3% mean channel
 difference. Needs Pillow.
