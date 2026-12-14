@@ -5,6 +5,7 @@ import ai.opencode.core.sharing.SharedKeys
 import ai.opencode.core.sharing.shared
 import ai.opencode.core.sound.SoundEffect
 import ai.opencode.core.sound.soundEffectsSend
+import ai.opencode.feature.composer.BuiltinCommands
 import ai.opencode.feature.composer.RequestDockFeature
 import ai.opencode.feature.composer.AutocompleteItem
 import ai.opencode.feature.composer.ComposerCommandResult
@@ -328,7 +329,7 @@ internal fun SessionFeature.sendComposer(
     var resolvedChips = sentChips
     val typedHead = typed.takeWhile { !it.isWhitespace() }
     if (typedHead.startsWith("/")) {
-        for (command in next.autocomplete.commands.withSideQuestion()) {
+        for (command in BuiltinCommands.merge(next.autocomplete.commands).withSideQuestion()) {
             val item = AutocompleteItem.command(command)
             if (item.draftToken == typedHead) {
                 resolvedChips = listOf(ComposerAutocompleteChip(item)) + sentChips
@@ -407,7 +408,11 @@ internal fun SessionFeature.sendComposer(
                         } else {
                             return@run
                         }
-                        client.sendCommand(server, sessionID, command.name, command.argumentsText, command.mentions, delivery)
+                        if (command.name.removePrefix("/") == BuiltinCommands.Compact) {
+                            client.compactSession(server, sessionID)
+                        } else {
+                            client.sendCommand(server, sessionID, command.name, command.argumentsText, command.mentions, delivery)
+                        }
                         send(Action.Autocomplete(ComposerAutocompleteAction.CommandFinished(ComposerCommandResult.Success(sessionID))))
                     } catch (error: OpenCodeClientError) {
                         send(Action.Autocomplete(ComposerAutocompleteAction.CommandFinished(ComposerCommandResult.Failure(ComposerCommandFailure(error, savedDraft)))))

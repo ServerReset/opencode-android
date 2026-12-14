@@ -3,6 +3,7 @@ package ai.opencode.feature.session
 import ai.opencode.core.dependencies.Clock
 import ai.opencode.core.dependencies.ImmediateClock
 import ai.opencode.core.dependencies.TestClock
+import ai.opencode.feature.composer.BuiltinCommands
 import ai.opencode.feature.composer.AutocompleteItem
 import ai.opencode.feature.composer.DictationClient
 import ai.opencode.feature.composer.DictationFeature
@@ -27,6 +28,7 @@ import ai.opencode.feature.session.SessionTestSupport.receive
 import ai.opencode.feature.session.SessionTestSupport.sessionTest
 import ai.opencode.server.OpenCodeClient
 import ai.opencode.server.OpenCodeClientError
+import ai.opencode.server.model.OpenCodeAutocompleteCommand
 import ai.opencode.server.model.OpenCodeAutocompleteMentions
 import ai.opencode.server.model.OpenCodeFileMention
 import ai.opencode.server.model.OpenCodeFileReference
@@ -41,6 +43,7 @@ import ai.opencode.server.model.PromptContext
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -326,6 +329,34 @@ class ComposerAutocompleteTests {
         assertEquals("review" to "check main", capturedCommand.value)
     }
 
+    @Test fun typedCompactRunsTheClientCompactInsteadOfSendingIt() = sessionTest { h ->
+        val compacted = LockIsolated<String?>(null)
+        val sentCommand = LockIsolated(false)
+
+        val store = h.makeStore(
+            exhaustive = false,
+            configureState = {
+                it.withDraft("/compact").ac { a ->
+                    a.copy(commands = a.commands + OpenCodeAutocompleteCommand(name = "compact", description = "Summarize"))
+                }
+            },
+            configureDependencies = {
+                this[OpenCodeClient] = this[OpenCodeClient].copy(
+                    compactSession = { _, id -> compacted.setValue(id) },
+                    sendCommand = { _, _, _, _, _, _ -> sentCommand.setValue(true) },
+                    waitForIdle = { _, _ -> awaitCancellation() },
+                )
+            },
+        )
+
+        store.send(Action.SendTapped) { it.withDraft("") }
+        store.receive({ (it as? Action.Autocomplete)?.action is ComposerAutocompleteAction.CommandFinished }, "autocomplete.commandFinished")
+        h.skipInFlightEffects()
+
+        assertNotNull("the session was compacted", compacted.value)
+        assertFalse("compact isn't sent as a prompt", sentCommand.value)
+    }
+
     @Test fun typedSlashCommandInARestoredDraftRunsAsACommand() = sessionTest { h ->
         val capturedCommand = LockIsolated<Pair<String, String>?>(null)
 
@@ -566,7 +597,14 @@ class ComposerAutocompleteTests {
             it.withDraft("/").ac { a -> a.copy(activeTrigger = trigger, isLoadingCommands = true, loadingCommandsDirectoryKey = session.directory) }
         }
         store.receive(autocomplete(ComposerAutocompleteAction.CommandsLoaded(directoryKey = session.directory, commands = emptyList()))) {
-            it.ac { a -> a.copy(isLoadingCommands = false, loadingCommandsDirectoryKey = null, loadedCommandsDirectoryKey = session.directory) }
+            it.ac { a ->
+                a.copy(
+                    isLoadingCommands = false,
+                    loadingCommandsDirectoryKey = null,
+                    loadedCommandsDirectoryKey = session.directory,
+                    commands = BuiltinCommands.merge(emptyList()),
+                ).recomputeRows()
+            }
         }
 
         store.send(autocomplete(ComposerAutocompleteAction.CommandsChanged)) {
@@ -574,7 +612,12 @@ class ComposerAutocompleteTests {
         }
         store.receive(autocomplete(ComposerAutocompleteAction.CommandsLoaded(directoryKey = session.directory, commands = sampleCommands))) {
             it.ac { a ->
-                a.copy(isLoadingCommands = false, loadingCommandsDirectoryKey = null, loadedCommandsDirectoryKey = session.directory, commands = sampleCommands).recomputeRows()
+                a.copy(
+                    isLoadingCommands = false,
+                    loadingCommandsDirectoryKey = null,
+                    loadedCommandsDirectoryKey = session.directory,
+                    commands = BuiltinCommands.merge(sampleCommands),
+                ).recomputeRows()
             }
         }
         assertTrue(store.state.autocomplete.isOpen)
