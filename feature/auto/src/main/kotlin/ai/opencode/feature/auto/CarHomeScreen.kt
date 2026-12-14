@@ -2,6 +2,8 @@ package ai.opencode.feature.auto
 
 import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.core.ui.OpenCodeIconSize
+import ai.opencode.core.ui.OpenCodeNotice
+import ai.opencode.core.ui.OpenCodeNoticeTone
 import ai.opencode.core.ui.OpenCodePrimaryButton
 import ai.opencode.core.ui.OpenCodeSecondaryButton
 import ai.opencode.core.ui.OpenCodeShape
@@ -14,6 +16,7 @@ import ai.opencode.feature.drive.DriveClient
 import ai.opencode.feature.drive.DriveMessage
 import ai.opencode.feature.drive.DrivePermission
 import ai.opencode.feature.drive.DriveSession
+import ai.opencode.server.OpenCodeServer
 import ai.opencode.server.model.OpenCodePermissionReply
 import ai.opencode.server.model.OpenCodeSession
 import android.app.Activity
@@ -33,20 +36,22 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -58,12 +63,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -79,39 +89,45 @@ fun CarHomeScreen() {
     val drive = remember { DriveClient() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val server = remember { AutoServers.saved() }
+    val resources = LocalResources.current
+    var server by remember { mutableStateOf(AutoServers.saved()) }
 
     var sessions by remember { mutableStateOf<List<DriveSession>>(emptyList()) }
     var selected by remember { mutableStateOf<OpenCodeSession?>(null) }
     var messages by remember { mutableStateOf<List<DriveMessage>>(emptyList()) }
     var permission by remember { mutableStateOf<DrivePermission?>(null) }
     var running by remember { mutableStateOf(false) }
-    var loading by remember { mutableStateOf(true) }
+    var loadingSessions by remember { mutableStateOf(true) }
+    var openingSession by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
     var isParked by remember { mutableStateOf(false) }
     var wantsKeyboard by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf("") }
+    var filter by remember { mutableStateOf("") }
+    val keyboardFocus = remember { FocusRequester() }
 
     fun fail(failure: Throwable) {
-        error = failure.message ?: "Something went wrong"
+        error = failure.message ?: resources.getString(R.string.car_error_generic)
     }
 
     fun loadSessions() {
-        val srv = server ?: run {
-            loading = false
-            error = "Connect to a computer in the OpenCode app first."
+        server = AutoServers.saved()
+        val srv = server
+        if (srv == null) {
+            loadingSessions = false
+            error = resources.getString(R.string.car_no_server)
             return
         }
         scope.launch {
-            loading = true
+            loadingSessions = true
             try {
                 sessions = drive.sessions(srv).sessions
                 error = null
             } catch (failure: Exception) {
                 fail(failure)
             } finally {
-                loading = false
+                loadingSessions = false
             }
         }
     }
@@ -135,7 +151,7 @@ fun CarHomeScreen() {
     fun open(session: DriveSession) {
         val srv = server ?: return
         scope.launch {
-            loading = true
+            openingSession = true
             error = null
             try {
                 val fresh = drive.session(srv, session.id)
@@ -147,7 +163,7 @@ fun CarHomeScreen() {
             } catch (failure: Exception) {
                 fail(failure)
             } finally {
-                loading = false
+                openingSession = false
             }
         }
     }
@@ -157,19 +173,21 @@ fun CarHomeScreen() {
         val current = selected ?: return
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return
+        val previous = draft
         draft = ""
-        notice = "Sending…"
+        notice = resources.getString(R.string.car_sending)
         scope.launch {
             try {
                 drive.send(srv, current.id, trimmed)
-                notice = "Sent."
+                notice = resources.getString(R.string.car_sent)
                 running = true
                 val detail = drive.sessionDetail(srv, current)
                 messages = detail.messages
                 permission = detail.permission
                 running = detail.isActive
             } catch (failure: Exception) {
-                notice = "Couldn’t send: ${failure.message}"
+                draft = previous
+                notice = resources.getString(R.string.car_send_failed, failure.message)
             }
         }
     }
@@ -180,11 +198,11 @@ fun CarHomeScreen() {
         scope.launch {
             try {
                 drive.stop(srv, current.id)
-                notice = "Stopped."
+                notice = resources.getString(R.string.car_stopped)
                 running = false
                 refreshSession()
             } catch (failure: Exception) {
-                notice = "Couldn’t stop: ${failure.message}"
+                notice = resources.getString(R.string.car_stop_failed, failure.message)
             }
         }
     }
@@ -196,10 +214,12 @@ fun CarHomeScreen() {
         scope.launch {
             try {
                 drive.answerPermission(srv, current.id, pending.id, reply)
-                notice = if (reply == OpenCodePermissionReply.Reject) "Rejected." else "Approved."
+                notice = resources.getString(
+                    if (reply == OpenCodePermissionReply.Reject) R.string.car_rejected else R.string.car_approved,
+                )
                 refreshSession()
             } catch (failure: Exception) {
-                notice = "Couldn’t answer: ${failure.message}"
+                notice = resources.getString(R.string.car_answer_failed, failure.message)
             }
         }
     }
@@ -213,20 +233,31 @@ fun CarHomeScreen() {
     fun speak() {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_PROMPT, "Talk to OpenCode")
+            putExtra(RecognizerIntent.EXTRA_PROMPT, resources.getString(R.string.car_talk_prompt))
         }
         if (intent.resolveActivity(context.packageManager) == null) {
             isParked = true
             wantsKeyboard = true
-            notice = "No voice input here - type instead."
+            notice = resources.getString(R.string.car_no_voice)
             return
         }
         voice.launch(intent)
     }
 
     LaunchedEffect(Unit) { loadSessions() }
+    LaunchedEffect(isParked, wantsKeyboard) {
+        if (isParked && wantsKeyboard) {
+            delay(150)
+            runCatching { keyboardFocus.requestFocus() }
+        }
+    }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(OpenCodeTheme.colors.canvas)) {
+    BoxWithConstraints(
+        Modifier
+            .fillMaxSize()
+            .background(OpenCodeTheme.colors.canvas)
+            .windowInsetsPadding(WindowInsets.safeDrawing),
+    ) {
         val scale = CarHomeLayout.scale(maxWidth.value, maxHeight.value)
         val twoPanes = CarHomeLayout.panes(maxWidth.value) == 2
         val input = CarHomeLayout.input(isParked, wantsKeyboard)
@@ -237,7 +268,11 @@ fun CarHomeScreen() {
                 SessionRail(
                     sessions = sessions,
                     selectedID = selected?.id,
-                    loading = loading,
+                    loading = loadingSessions,
+                    filter = filter,
+                    onFilterChange = { filter = it },
+                    canFilter = isParked,
+                    serverName = server?.displayName,
                     onRefresh = ::loadSessions,
                     onOpen = ::open,
                     modifier = Modifier.width(CarHomeLayout.railWidthDp(scale).dp).fillMaxHeight(),
@@ -247,20 +282,24 @@ fun CarHomeScreen() {
             Chat(
                 modifier = Modifier.weight(1f).fillMaxHeight(),
                 scale = scale,
-                title = selected?.title ?: "OpenCode",
+                title = selected?.title ?: stringResource(R.string.car_app_name),
                 subtitle = when {
-                    selected == null -> if (loading) "Loading sessions…" else "Pick a session to start"
-                    running -> "Working…"
-                    else -> "Idle"
+                    selected == null -> if (loadingSessions) stringResource(R.string.car_loading_sessions) else stringResource(R.string.car_pick_session)
+                    running -> stringResource(R.string.car_working)
+                    else -> stringResource(R.string.car_idle)
                 },
                 running = running,
+                opening = openingSession,
+                hasSession = selected != null,
                 messages = messages,
                 permission = permission,
                 error = error,
+                hasServer = server != null,
                 notice = notice,
                 isParked = isParked,
                 input = input,
                 draft = draft,
+                focus = keyboardFocus,
                 onDraftChange = { draft = it },
                 onParkedChange = {
                     isParked = it
@@ -271,10 +310,10 @@ fun CarHomeScreen() {
                 onSend = ::send,
                 onStop = ::stop,
                 onRefresh = ::refreshSession,
+                onRetry = ::loadSessions,
                 onApprove = { answer(OpenCodePermissionReply.Once) },
                 onReject = { answer(OpenCodePermissionReply.Reject) },
                 onShowSessions = if (twoPanes) null else ({ showRail = true }),
-                hasSession = selected != null,
             )
         }
 
@@ -282,7 +321,11 @@ fun CarHomeScreen() {
             SessionRail(
                 sessions = sessions,
                 selectedID = selected?.id,
-                loading = loading,
+                loading = loadingSessions,
+                filter = filter,
+                onFilterChange = { filter = it },
+                canFilter = isParked,
+                serverName = server?.displayName,
                 onRefresh = ::loadSessions,
                 onOpen = {
                     open(it)
@@ -300,18 +343,37 @@ private fun SessionRail(
     sessions: List<DriveSession>,
     selectedID: String?,
     loading: Boolean,
+    filter: String,
+    onFilterChange: (String) -> Unit,
+    canFilter: Boolean,
+    serverName: String?,
     onRefresh: () -> Unit,
     onOpen: (DriveSession) -> Unit,
     modifier: Modifier = Modifier,
     onClose: (() -> Unit)? = null,
 ) {
     val colors = OpenCodeTheme.colors
+    val shown = if (filter.isBlank()) sessions else sessions.filter { it.title.contains(filter, ignoreCase = true) }
     Column(modifier.background(colors.groupedCanvas).padding(OpenCodeSpacing.s16)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Sessions", style = OpenCodeTextStyles.title2, color = colors.text)
-            Spacer(Modifier.weight(1f))
-            RailIcon(SFSymbol.ArrowClockwise, "Refresh sessions", onRefresh)
-            if (onClose != null) RailIcon(SFSymbol.Xmark, "Close sessions", onClose)
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.car_sessions), style = OpenCodeTextStyles.title2, color = colors.text)
+                if (serverName != null) {
+                    Text(serverName, style = OpenCodeTextStyles.footnote, color = colors.secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            RailIcon(SFSymbol.ArrowClockwise, stringResource(R.string.car_refresh_sessions), onRefresh)
+            if (onClose != null) RailIcon(SFSymbol.Xmark, stringResource(R.string.car_close_sessions), onClose)
+        }
+        if (canFilter) {
+            Spacer(Modifier.height(OpenCodeSpacing.s8))
+            OpenCodeTextField(
+                value = filter,
+                onValueChange = onFilterChange,
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = stringResource(R.string.car_filter_sessions),
+                singleLine = true,
+            )
         }
         if (loading) {
             LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = OpenCodeSpacing.s8))
@@ -321,7 +383,18 @@ private fun SessionRail(
             verticalArrangement = Arrangement.spacedBy(OpenCodeSpacing.s6),
             contentPadding = PaddingValues(vertical = OpenCodeSpacing.s12),
         ) {
-            items(sessions, key = { it.id }) { session ->
+            if (shown.isEmpty()) {
+                item {
+                    Text(
+                        stringResource(if (sessions.isEmpty()) R.string.car_no_sessions else R.string.car_no_matches),
+                        style = OpenCodeTextStyles.body,
+                        color = colors.tertiaryText,
+                        modifier = Modifier.fillMaxWidth().padding(OpenCodeSpacing.s16),
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+            items(shown, key = { it.id }) { session ->
                 SessionRow(session, selected = session.id == selectedID, onClick = { onOpen(session) })
             }
         }
@@ -388,13 +461,17 @@ private fun Chat(
     title: String,
     subtitle: String,
     running: Boolean,
+    opening: Boolean,
+    hasSession: Boolean,
     messages: List<DriveMessage>,
     permission: DrivePermission?,
     error: String?,
+    hasServer: Boolean,
     notice: String?,
     isParked: Boolean,
     input: CarInput,
     draft: String,
+    focus: FocusRequester,
     onDraftChange: (String) -> Unit,
     onParkedChange: (Boolean) -> Unit,
     onKeyboardToggle: () -> Unit,
@@ -402,15 +479,15 @@ private fun Chat(
     onSend: (String) -> Unit,
     onStop: () -> Unit,
     onRefresh: () -> Unit,
+    onRetry: () -> Unit,
     onApprove: () -> Unit,
     onReject: () -> Unit,
     onShowSessions: (() -> Unit)?,
-    hasSession: Boolean,
 ) {
     val colors = OpenCodeTheme.colors
     Column(modifier.padding(horizontal = OpenCodeSpacing.s24, vertical = OpenCodeSpacing.s16)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (onShowSessions != null) RailIcon(SFSymbol.ChevronLeft, "Sessions", onShowSessions)
+            if (onShowSessions != null) RailIcon(SFSymbol.ChevronLeft, stringResource(R.string.car_sessions), onShowSessions)
             Column(Modifier.weight(1f)) {
                 Text(title, style = OpenCodeTextStyles.title2, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(subtitle, style = OpenCodeTextStyles.footnote, color = colors.secondaryText)
@@ -423,69 +500,117 @@ private fun Chat(
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             OpenCodeSecondaryButton(
-                text = if (isParked) "Parked" else "Driving",
+                text = stringResource(if (isParked) R.string.car_parked else R.string.car_driving),
                 onClick = { onParkedChange(!isParked) },
             )
             if (isParked) {
                 OpenCodeSecondaryButton(
-                    text = if (input == CarInput.Keyboard) "Voice" else "Keyboard",
+                    text = stringResource(if (input == CarInput.Keyboard) R.string.car_voice else R.string.car_keyboard),
                     onClick = onKeyboardToggle,
                 )
             }
             if (running) {
-                OpenCodeSecondaryButton(text = "Stop", onClick = onStop, role = ai.opencode.core.ui.OpenCodeButtonRole.Destructive)
+                OpenCodeSecondaryButton(
+                    text = stringResource(R.string.car_stop),
+                    onClick = onStop,
+                    role = ai.opencode.core.ui.OpenCodeButtonRole.Destructive,
+                )
             } else {
-                OpenCodeSecondaryButton(text = "Refresh", onClick = onRefresh)
+                OpenCodeSecondaryButton(text = stringResource(R.string.car_refresh), onClick = onRefresh, enabled = hasSession)
             }
         }
         Spacer(Modifier.height(OpenCodeSpacing.s12))
 
-        LazyColumn(
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(OpenCodeSpacing.s10),
-            contentPadding = PaddingValues(vertical = OpenCodeSpacing.s8),
-        ) {
-            if (messages.isEmpty()) {
-                item {
-                    Text(
-                        text = if (hasSession) "No recent replies yet." else "Pick a session to start.",
-                        style = OpenCodeTextStyles.body,
-                        color = colors.tertiaryText,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(top = OpenCodeSpacing.s24),
-                    )
+        if (!hasSession) {
+            EmptyChat(Modifier.weight(1f), connected = hasServer, onRetry = onRetry)
+        } else {
+            LazyColumn(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(OpenCodeSpacing.s10),
+                contentPadding = PaddingValues(vertical = OpenCodeSpacing.s8),
+            ) {
+                if (opening) {
+                    item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
                 }
+                if (messages.isEmpty()) {
+                    item {
+                        Text(
+                            stringResource(R.string.car_no_recent_replies),
+                            style = OpenCodeTextStyles.body,
+                            color = colors.tertiaryText,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().padding(top = OpenCodeSpacing.s24),
+                        )
+                    }
+                }
+                items(messages, key = { it.id }) { message -> MessageCard(message) }
             }
-            items(messages, key = { it.id }) { message -> MessageCard(message, scale) }
         }
 
         permission?.let { pending ->
             Spacer(Modifier.height(OpenCodeSpacing.s8))
             PermissionCard(pending, onApprove, onReject)
         }
-        if (error != null || notice != null) {
+        if (error != null && hasSession) {
             Spacer(Modifier.height(OpenCodeSpacing.s8))
-            Text(
-                text = error ?: notice.orEmpty(),
-                style = OpenCodeTextStyles.footnote,
-                color = if (error != null) colors.danger else colors.secondaryText,
+            OpenCodeNotice(
+                title = stringResource(R.string.car_error_generic),
+                detail = error,
+                tone = OpenCodeNoticeTone.failure,
+                action = stringResource(R.string.car_retry),
+                onClick = onRetry,
             )
         }
-        Spacer(Modifier.height(OpenCodeSpacing.s12))
-        Composer(
-            scale = scale,
-            input = input,
-            draft = draft,
-            onDraftChange = onDraftChange,
-            onSpeak = onSpeak,
-            onSend = onSend,
-            enabled = hasSession,
-        )
+        if (notice != null) {
+            Spacer(Modifier.height(OpenCodeSpacing.s8))
+            Text(notice, style = OpenCodeTextStyles.footnote, color = colors.secondaryText)
+        }
+        if (hasSession) {
+            Spacer(Modifier.height(OpenCodeSpacing.s12))
+            Composer(
+                scale = scale,
+                input = input,
+                draft = draft,
+                focus = focus,
+                onDraftChange = onDraftChange,
+                onSpeak = onSpeak,
+                onSend = onSend,
+            )
+        }
     }
 }
 
 @Composable
-private fun MessageCard(message: DriveMessage, scale: Float) {
+private fun EmptyChat(modifier: Modifier, connected: Boolean, onRetry: () -> Unit) {
+    val colors = OpenCodeTheme.colors
+    Column(
+        modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        OpenCodeIcon(SFSymbol.BubbleLeftAndTextBubbleRight, contentDescription = null, size = OpenCodeIconSize.hero, tint = colors.tertiaryText)
+        Spacer(Modifier.height(OpenCodeSpacing.s12))
+        Text(
+            stringResource(if (connected) R.string.car_pick_session else R.string.car_no_server_title),
+            style = OpenCodeTextStyles.title3,
+            color = colors.text,
+        )
+        Spacer(Modifier.height(OpenCodeSpacing.s4))
+        Text(
+            stringResource(if (connected) R.string.car_pick_from_list else R.string.car_no_server_detail),
+            style = OpenCodeTextStyles.body,
+            color = colors.secondaryText,
+            textAlign = TextAlign.Center,
+        )
+        if (!connected) {
+            Spacer(Modifier.height(OpenCodeSpacing.s12))
+            OpenCodeSecondaryButton(text = stringResource(R.string.car_retry), onClick = onRetry)
+        }
+    }
+}
+
+@Composable
+private fun MessageCard(message: DriveMessage) {
     val colors = OpenCodeTheme.colors
     val shape = OpenCodeShape.card
     Column(
@@ -496,9 +621,9 @@ private fun MessageCard(message: DriveMessage, scale: Float) {
             .border(1.dp, colors.border, shape)
             .padding(OpenCodeSpacing.s16),
     ) {
-        Text("Assistant", style = OpenCodeTextStyles.caption1, color = colors.tertiaryText)
+        Text(stringResource(R.string.car_assistant), style = OpenCodeTextStyles.caption1, color = colors.tertiaryText)
         Spacer(Modifier.height(OpenCodeSpacing.s4))
-        Text(message.text, style = OpenCodeTextStyles.body, color = colors.text)
+        Text(carPlainText(message.text), style = OpenCodeTextStyles.body, color = colors.text)
     }
 }
 
@@ -514,12 +639,16 @@ private fun PermissionCard(pending: DrivePermission, onApprove: () -> Unit, onRe
             .border(1.dp, colors.warning, shape)
             .padding(OpenCodeSpacing.s16),
     ) {
-        Text("Approval needed", style = OpenCodeTextStyles.headline, color = colors.warning)
+        Text(stringResource(R.string.car_approval_needed), style = OpenCodeTextStyles.headline, color = colors.warning)
         Text(pending.title, style = OpenCodeTextStyles.body, color = colors.text)
         Spacer(Modifier.height(OpenCodeSpacing.s12))
         Row(horizontalArrangement = Arrangement.spacedBy(OpenCodeSpacing.s8)) {
-            OpenCodePrimaryButton(text = "Approve", onClick = onApprove)
-            OpenCodeSecondaryButton(text = "Reject", onClick = onReject, role = ai.opencode.core.ui.OpenCodeButtonRole.Destructive)
+            OpenCodePrimaryButton(text = stringResource(R.string.car_approve), onClick = onApprove)
+            OpenCodeSecondaryButton(
+                text = stringResource(R.string.car_reject),
+                onClick = onReject,
+                role = ai.opencode.core.ui.OpenCodeButtonRole.Destructive,
+            )
         }
     }
 }
@@ -529,39 +658,41 @@ private fun Composer(
     scale: Float,
     input: CarInput,
     draft: String,
+    focus: FocusRequester,
     onDraftChange: (String) -> Unit,
     onSpeak: () -> Unit,
     onSend: (String) -> Unit,
-    enabled: Boolean,
 ) {
-    val colors = OpenCodeTheme.colors
     Column(Modifier.fillMaxWidth()) {
         if (input == CarInput.Keyboard) {
             OpenCodeTextField(
                 value = draft,
                 onValueChange = onDraftChange,
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = "Message OpenCode",
+                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                placeholder = stringResource(R.string.car_message_hint),
                 maxLines = 3,
             )
             Spacer(Modifier.height(OpenCodeSpacing.s8))
         }
+        val promptContinue = stringResource(R.string.car_prompt_continue)
+        val promptStatus = stringResource(R.string.car_prompt_status)
+        val promptFix = stringResource(R.string.car_prompt_fix)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OpenCodeSpacing.s10)) {
-            if (enabled) {
-                QuickAction("Continue") { onSend("Continue") }
-                QuickAction("Status") { onSend("What’s the status?") }
-                QuickAction("Fix it") { onSend("Fix what failed and continue") }
+            if (input == CarInput.Voice) {
+                QuickAction(stringResource(R.string.car_quick_continue)) { onSend(promptContinue) }
+                QuickAction(stringResource(R.string.car_quick_status)) { onSend(promptStatus) }
+                QuickAction(stringResource(R.string.car_quick_fix)) { onSend(promptFix) }
             }
             Spacer(Modifier.weight(1f))
             if (input == CarInput.Keyboard) {
                 OpenCodePrimaryButton(
-                    text = "Send",
+                    text = stringResource(R.string.car_send),
                     onClick = { onSend(draft) },
                     enabled = draft.isNotBlank(),
                 )
                 Spacer(Modifier.width(OpenCodeSpacing.s8))
             }
-            MicButton(size = (72f * scale).dp, enabled = enabled, onClick = onSpeak)
+            SpeakButton(size = (72f * scale).dp, onClick = onSpeak)
         }
     }
 }
@@ -572,20 +703,19 @@ private fun QuickAction(text: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun MicButton(size: Dp, enabled: Boolean, onClick: () -> Unit) {
+private fun SpeakButton(size: Dp, onClick: () -> Unit) {
     val colors = OpenCodeTheme.colors
-    val foreground = if (enabled) colors.sendButtonForeground else colors.tertiaryText
     Row(
         Modifier
             .height(size)
             .clip(CircleShape)
-            .background(if (enabled) colors.sendButtonBackground else colors.groupedCard)
-            .clickable(enabled = enabled, onClick = onClick)
+            .background(colors.sendButtonBackground)
+            .clickable(onClick = onClick)
             .padding(horizontal = size * 0.32f),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(OpenCodeSpacing.s8),
     ) {
-        OpenCodeIcon(SFSymbol.MicFill, contentDescription = null, size = size * 0.36f, tint = foreground)
-        Text("Speak", style = OpenCodeTextStyles.headline, color = foreground)
+        OpenCodeIcon(SFSymbol.MicFill, contentDescription = null, size = size * 0.36f, tint = colors.sendButtonForeground)
+        Text(stringResource(R.string.car_speak), style = OpenCodeTextStyles.headline, color = colors.sendButtonForeground)
     }
 }
