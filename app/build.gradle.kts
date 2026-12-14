@@ -76,6 +76,7 @@ android {
 
 dependencies {
     implementation(project(":core"))
+    implementation(libs.coil.compose)
     implementation(project(":server"))
     implementation(project(":feature:session"))
     implementation(project(":feature:transcript"))
