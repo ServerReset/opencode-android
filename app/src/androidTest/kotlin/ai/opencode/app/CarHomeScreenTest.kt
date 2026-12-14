@@ -15,6 +15,9 @@ import ai.opencode.server.model.OpenCodeSession
 import ai.opencode.server.model.OpenCodeTranscriptItem
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -25,6 +28,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.time.Instant
 import java.util.concurrent.CopyOnWriteArrayList
@@ -125,6 +129,26 @@ class CarHomeScreenTest {
         compose.onNodeWithTag("car-composer").assertIsDisplayed()
         compose.onNodeWithTag("car-composer").performTextInput("hello")
         compose.onNodeWithText("Send").assertIsDisplayed()
+    }
+
+    @Test
+    fun controlsMeetTouchTargetsAndAreLabelled() {
+        setContent()
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag("car-session-ses_1").fetchSemanticsNodes().isNotEmpty() ||
+                compose.onAllNodesWithTag("car-sessions").fetchSemanticsNodes().isNotEmpty()
+        }
+        if (compose.onAllNodesWithTag("car-session-ses_1").fetchSemanticsNodes().isEmpty()) {
+            compose.onNodeWithTag("car-sessions").assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
+            compose.onNodeWithContentDescription("Sessions").assertExists()
+            compose.onNodeWithTag("car-sessions").click()
+        }
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("car-session-ses_1").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("car-session-ses_1").assertHeightIsAtLeast(48.dp).click()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("car-speak").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("car-speak").assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
+        compose.onNodeWithText("Driving").assertHeightIsAtLeast(48.dp).click()
+        compose.onNodeWithText("Keyboard").assertHeightIsAtLeast(48.dp)
     }
 
     @Test
