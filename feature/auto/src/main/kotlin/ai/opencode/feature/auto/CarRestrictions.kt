@@ -28,6 +28,8 @@ fun carParked(auto: Boolean?, manual: Boolean?): Boolean = manual ?: auto ?: fal
  */
 class CarRestrictions private constructor(
     private val read: () -> Boolean?,
+    /** Whether this car has a UX restrictions manager at all (false on phones). */
+    val isAvailable: Boolean,
     private val release: () -> Unit = {},
 ) : AutoCloseable {
     fun restriction(): CarRestriction = carRestriction(read())
@@ -41,7 +43,7 @@ class CarRestrictions private constructor(
         /** The manager's getCarManager name has changed across releases; the class lookup is tried first. */
         private val UX_SERVICE_NAMES = listOf("car_ux_restriction", "car_ux_restrictions", "car_uxrestriction", "uxrestriction", "ux_restriction")
 
-        fun unavailable(): CarRestrictions = CarRestrictions({ null })
+        fun unavailable(): CarRestrictions = CarRestrictions({ null }, isAvailable = false)
 
         fun from(context: Context): CarRestrictions = try {
             val carClass = Class.forName(CAR_CLASS)
@@ -59,6 +61,7 @@ class CarRestrictions private constructor(
             var reportedAnswer = false
             var lastAnswer: Boolean? = null
             CarRestrictions(
+                isAvailable = current != null,
                 read = {
                     val answer = runCatching {
                         val restrictions = current?.invoke(manager)
