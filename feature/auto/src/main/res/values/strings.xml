@@ -60,6 +60,7 @@
 
     <!-- The custom car UI (CarHomeScreen). -->
     <string name="car_app_name">OpenCode</string>
+    <string name="auto_car_mode">Car mode</string>
     <string name="car_sessions">Sessions</string>
     <string name="car_refresh_sessions">Refresh sessions</string>
     <string name="car_close_sessions">Close sessions</string>
