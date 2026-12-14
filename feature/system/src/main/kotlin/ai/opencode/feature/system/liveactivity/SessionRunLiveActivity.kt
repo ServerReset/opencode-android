@@ -111,6 +111,7 @@ data class SessionRunDisplay(
             Phase.needsInput -> localized(R.string.system_session_needs_input)
             Phase.done -> localized(R.string.system_session_done)
             Phase.failed -> localized(R.string.system_session_failed)
+            Phase.stopped -> localized(R.string.system_session_stopped)
         }
 
     val shortStatus: String
@@ -119,6 +120,7 @@ data class SessionRunDisplay(
             Phase.needsInput -> localized(R.string.system_session_input)
             Phase.done -> localized(R.string.system_session_done)
             Phase.failed -> localized(R.string.system_session_failed)
+            Phase.stopped -> localized(R.string.system_session_stopped)
         }
 
     val symbol: SFSymbol
@@ -127,6 +129,7 @@ data class SessionRunDisplay(
             Phase.needsInput -> SFSymbol.ExclamationmarkBubbleFill
             Phase.done -> SFSymbol.CheckmarkCircleFill
             Phase.failed -> SFSymbol.XmarkCircleFill
+            Phase.stopped -> SFSymbol.StopFill
         }
 
     /**
@@ -139,6 +142,7 @@ data class SessionRunDisplay(
             Phase.needsInput -> ORANGE
             Phase.done -> GREEN
             Phase.failed -> RED
+            Phase.stopped -> SECONDARY
         }
 
     private companion object {

@@ -82,7 +82,7 @@ class SessionLiveActivityTests {
         assertEquals(Phase.failed, SessionLiveActivity.content(failed, working())?.phase)
 
         val stopped = done.copy(outcome = SessionLiveActivity.Outcome.interrupted)
-        assertNull("a stopped run has nothing left to follow", SessionLiveActivity.content(stopped, working()))
+        assertEquals("a stopped run settles as Stopped", Phase.stopped, SessionLiveActivity.content(stopped, working())?.phase)
         assertNull(SessionLiveActivity.content(done, null))
         assertNull(SessionLiveActivity.content(null, working()))
 

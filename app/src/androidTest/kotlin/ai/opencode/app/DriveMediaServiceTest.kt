@@ -11,6 +11,10 @@ import ai.opencode.core.sharing.shared
 import ai.opencode.feature.auto.DriveMediaService
 import ai.opencode.feature.auto.SessionReplyNotifications
 import ai.opencode.feature.auto.SessionReplyReceiver
+import ai.opencode.feature.system.notifications.SessionAttentionNotifications
+import ai.opencode.feature.system.notifications.SessionAttentionReceiver
+import ai.opencode.feature.system.notifications.SystemNotificationChannels
+import ai.opencode.feature.system.liveactivity.SessionActivityAttributes
 import ai.opencode.feature.drive.DriveMessage
 import ai.opencode.feature.drive.DriveSpeaker
 import ai.opencode.server.OpenCodeClient
@@ -112,6 +116,38 @@ class DriveMediaServiceTest {
                 browser.release()
             }
         }
+    }
+
+    @Test
+    fun attentionNotificationPostsAndReplies() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val attributes = SessionActivityAttributes(serverKey = "server-key", sessionID = session.id)
+        val content = SessionActivityAttributes.ContentState(
+            title = "Fix the build",
+            phase = SessionActivityAttributes.ContentState.Phase.done,
+            preview = "All green",
+            startedAt = Instant.now(),
+        )
+        SessionAttentionNotifications.notify(context, attributes, content)
+        val posted = context.getSystemService(NotificationManager::class.java)
+            .activeNotifications
+            .firstOrNull { it.tag == SessionAttentionNotifications.TAG }
+        assertTrue("the attention notification is posted", posted != null)
+        assertEquals(SystemNotificationChannels.PUSH_FINISHED, posted!!.notification.channelId)
+
+        val reply = Intent(context, SessionAttentionReceiver::class.java).apply {
+            action = SessionAttentionNotifications.ACTION_REPLY
+            putExtra(SessionAttentionNotifications.EXTRA_SESSION_ID, session.id)
+            putExtra(SessionAttentionNotifications.EXTRA_SERVER_KEY, "server-key")
+        }
+        val results = Bundle().apply { putCharSequence(SessionAttentionNotifications.KEY_REPLY, "continue") }
+        RemoteInput.addResultsToIntent(
+            arrayOf(RemoteInput.Builder(SessionAttentionNotifications.KEY_REPLY).build()),
+            reply,
+            results,
+        )
+        context.sendBroadcast(reply)
+        assertEquals("continue", withTimeout(10_000) { sent.await() })
     }
 
     @Test

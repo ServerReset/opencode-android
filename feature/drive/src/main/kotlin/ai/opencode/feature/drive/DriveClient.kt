@@ -11,6 +11,8 @@ import ai.opencode.server.model.OpenCodePermissionRequest
 import ai.opencode.server.model.OpenCodeSession
 import ai.opencode.server.model.OpenCodeSessionPageRequest
 import ai.opencode.server.sendPromptConfirming
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** How long a session screen waits for the permission read before showing the chat without it. */
@@ -50,21 +52,25 @@ class DriveClient(
     suspend fun search(server: OpenCodeServer, query: String, limit: Int = 20): List<DriveSession> =
         client.searchSessions(server, query, limit).map { it.toDriveSession(busyRoots = emptySet(), project = null) }
 
-    /** A session's newest rows, plus anything the agent is blocked on. */
-    suspend fun sessionDetail(server: OpenCodeServer, session: OpenCodeSession, messageLimit: Int = 10): DriveSessionDetail {
-        val items = client.transcript(server, session.id, messageLimit * 2)
-        // The permission endpoint can long-poll for a minute; the chat shouldn't wait for it.
-        val pending = withTimeoutOrNull(PERMISSION_WAIT_MS) { pendingRequests(server, session) }
-            ?: OpenCodePendingRequests(emptyList())
-        val permission = pending.permissions.firstOrNull()?.toDrivePermission()
-        return DriveSessionDetail(
-            session = session.toDriveSession(busyRoots = emptySet(), project = null),
-            messages = recentAssistantMessages(items, messageLimit),
-            isActive = isActive(server, session.id),
-            permission = permission,
-            hasPendingForm = pending.forms.isNotEmpty(),
-        )
-    }
+    /** A session's newest rows, plus anything the agent is blocked on. The three reads run together. */
+    suspend fun sessionDetail(server: OpenCodeServer, session: OpenCodeSession, messageLimit: Int = 10): DriveSessionDetail =
+        coroutineScope {
+            val items = async { client.transcript(server, session.id, messageLimit * 2) }
+            // The permission endpoint can long-poll for a minute; the chat shouldn't wait for it.
+            val pending = async {
+                withTimeoutOrNull(PERMISSION_WAIT_MS) { pendingRequests(server, session) }
+                    ?: OpenCodePendingRequests(emptyList())
+            }
+            val active = async { isActive(server, session.id) }
+            val requests = pending.await()
+            DriveSessionDetail(
+                session = session.toDriveSession(busyRoots = emptySet(), project = null),
+                messages = recentAssistantMessages(items.await(), messageLimit),
+                isActive = active.await(),
+                permission = requests.permissions.firstOrNull()?.toDrivePermission(),
+                hasPendingForm = requests.forms.isNotEmpty(),
+            )
+        }
 
     /** The session fresh from the server: its title and updated time move while a run goes. */
     suspend fun session(server: OpenCodeServer, sessionID: String): OpenCodeSession = client.getSession(server, sessionID)

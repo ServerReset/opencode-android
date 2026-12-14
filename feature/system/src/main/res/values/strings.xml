@@ -69,6 +69,18 @@
     <string name="system_session_input">Input</string>
     <string name="system_session_done">Done</string>
     <string name="system_session_failed">Failed</string>
+    <string name="system_session_stopped">Stopped</string>
+    <string name="system_channel_push_stopped">Session stopped</string>
+    <string name="system_attention_agent">OpenCode</string>
+    <string name="system_attention_done_title">Session finished</string>
+    <string name="system_attention_done_message">The session finished.</string>
+    <string name="system_attention_failed_title">Session error</string>
+    <string name="system_attention_failed_message">The run failed.</string>
+    <string name="system_attention_stopped_title">Session stopped</string>
+    <string name="system_attention_stopped_message">The run was stopped.</string>
+    <string name="system_attention_input_title">Session needs input</string>
+    <string name="system_attention_input_message">The agent is waiting on you.</string>
+    <string name="system_attention_stop">Stop run</string>
 
     <!-- Session notifications -->
     <string name="system_notification_placeholder_body">New activity</string>

@@ -24,6 +24,8 @@ object SystemNotificationChannels {
     const val PUSH_FINISHED = "push-finished"
     /** A session failed. */
     const val PUSH_FAILED = "push-failed"
+    /** A session's run was stopped. */
+    const val PUSH_STOPPED = "push-stopped"
     /** The share sheet's “sent” and “continue” notices. */
     const val SHARE = "share"
 
@@ -50,6 +52,7 @@ object SystemNotificationChannels {
                 NotificationChannel(PUSH_ATTENTION, context.getString(R.string.system_channel_push_attention), NotificationManager.IMPORTANCE_HIGH),
                 NotificationChannel(PUSH_FINISHED, context.getString(R.string.system_channel_push_finished), NotificationManager.IMPORTANCE_DEFAULT),
                 NotificationChannel(PUSH_FAILED, context.getString(R.string.system_channel_push_failed), NotificationManager.IMPORTANCE_HIGH),
+                NotificationChannel(PUSH_STOPPED, context.getString(R.string.system_channel_push_stopped), NotificationManager.IMPORTANCE_DEFAULT),
                 NotificationChannel(SHARE, context.getString(R.string.system_channel_shared_items), NotificationManager.IMPORTANCE_DEFAULT).apply {
                     setShowBadge(false)
                 },
