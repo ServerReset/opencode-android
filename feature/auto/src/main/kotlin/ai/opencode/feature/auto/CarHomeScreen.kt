@@ -93,6 +93,7 @@ fun CarHomeScreen(
     speaker: CarSpeaker = rememberCarSpeaker(),
 ) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val resources = LocalResources.current
     var server by remember { mutableStateOf(initialServer) }
 
@@ -105,7 +106,10 @@ fun CarHomeScreen(
     var openingSession by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
-    var isParked by remember { mutableStateOf(false) }
+    val restrictions = remember { CarRestrictions.from(context) }
+    var autoParked by remember { mutableStateOf<Boolean?>(null) }
+    var manualParked by remember { mutableStateOf<Boolean?>(null) }
+    val isParked = carParked(autoParked, manualParked)
     var wantsKeyboard by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("") }
@@ -231,7 +235,7 @@ fun CarHomeScreen(
 
     fun speak() {
         if (!voice.speak(::send)) {
-            isParked = true
+            manualParked = true
             wantsKeyboard = true
             notice = resources.getString(R.string.car_no_voice)
         }
@@ -245,6 +249,22 @@ fun CarHomeScreen(
     }
     LaunchedEffect(isParked, isMuted) {
         if (isParked || isMuted) speaker.stop()
+    }
+
+    // The car's restrictions, when this is an Automotive OS device; otherwise this stays Unknown
+    // and the manual toggle is the only source.
+    DisposableEffect(restrictions) {
+        onDispose { restrictions.close() }
+    }
+    LaunchedEffect(restrictions) {
+        while (true) {
+            autoParked = when (restrictions.restriction()) {
+                CarRestriction.Parked -> true
+                CarRestriction.Driving -> false
+                CarRestriction.Unknown -> null
+            }
+            delay(2_000)
+        }
     }
 
     LaunchedEffect(Unit) { loadSessions() }
@@ -307,7 +327,7 @@ fun CarHomeScreen(
                 focus = keyboardFocus,
                 onDraftChange = { draft = it },
                 onParkedChange = {
-                    isParked = it
+                    manualParked = it
                     if (!it) wantsKeyboard = false
                 },
                 onKeyboardToggle = { wantsKeyboard = !wantsKeyboard },
