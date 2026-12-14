@@ -84,6 +84,8 @@
     <string name="car_assistant">Assistant</string>
     <string name="car_message_hint">Message OpenCode</string>
     <string name="car_speak">Speak</string>
+    <string name="car_mute">Mute</string>
+    <string name="car_unmute">Read aloud</string>
     <string name="car_send">Send</string>
     <string name="car_quick_continue">Continue</string>
     <string name="car_quick_status">Status</string>

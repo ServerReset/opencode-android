@@ -2,6 +2,7 @@ package ai.opencode.app
 
 import ai.opencode.core.ui.OpenCodeAppTheme
 import ai.opencode.feature.auto.CarHomeScreen
+import ai.opencode.feature.auto.CarSpeaker
 import ai.opencode.feature.auto.CarVoiceInput
 import ai.opencode.feature.drive.DriveClient
 import ai.opencode.server.OpenCodeClient
@@ -28,6 +29,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.time.Instant
 import java.util.concurrent.CopyOnWriteArrayList
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -76,6 +78,7 @@ class CarHomeScreenTest {
             true
         },
         client: DriveClient = drive(),
+        speaker: CarSpeaker = CarSpeaker {},
     ) {
         compose.setContent {
             OpenCodeAppTheme {
@@ -83,6 +86,7 @@ class CarHomeScreenTest {
                     drive = client,
                     initialServer = OpenCodeServer(url = "http://127.0.0.1:4096", username = "", password = ""),
                     voice = voice,
+                    speaker = speaker,
                 )
             }
         }
@@ -121,6 +125,26 @@ class CarHomeScreenTest {
         compose.onNodeWithTag("car-composer").assertIsDisplayed()
         compose.onNodeWithTag("car-composer").performTextInput("hello")
         compose.onNodeWithText("Send").assertIsDisplayed()
+    }
+
+    @Test
+    fun theNewestReplyIsReadAloudWhileDriving() {
+        val spoken = CopyOnWriteArrayList<String>()
+        setContent(speaker = CarSpeaker { spoken += it })
+        openFirstSession()
+        compose.waitUntil(5_000) { spoken.isNotEmpty() }
+        assertEquals("Running the tests", spoken.first())
+    }
+
+    @Test
+    fun mutingStopsTheReadOut() {
+        val spoken = CopyOnWriteArrayList<String>()
+        setContent(speaker = CarSpeaker { spoken += it })
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Driving").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Mute").click()
+        openFirstSession()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Running the tests").fetchSemanticsNodes().isNotEmpty() }
+        assertTrue("muted replies stay silent", spoken.isEmpty())
     }
 
     @Test
