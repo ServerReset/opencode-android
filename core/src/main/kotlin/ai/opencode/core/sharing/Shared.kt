@@ -7,6 +7,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CountDownLatch
 
 /**
  * Port of swift-sharing's `SharedKey`: an identity, a default, a serializer and where the value
@@ -113,7 +115,10 @@ internal class SharedReference<T>(
 
 /** Where shared values persist. Tests get a fresh in-memory store per test container. */
 class SharedStore internal constructor(private val bytes: SharedBytes) {
-    private val references = HashMap<Pair<SharedStorageKind, String>, SharedReference<*>>()
+    private val references = ConcurrentHashMap<Pair<SharedStorageKind, String>, SharedReference<*>>()
+
+    /** One first read per key; other callers wait for that key only, not for every key. */
+    private val loading = ConcurrentHashMap<Pair<SharedStorageKind, String>, CountDownLatch>()
     private val json = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
@@ -122,10 +127,23 @@ class SharedStore internal constructor(private val bytes: SharedBytes) {
 
     @Suppress("UNCHECKED_CAST")
     fun <T> reference(key: SharedKey<T>): Shared<T> {
-        val ref = synchronized(references) {
-            references.getOrPut(key.storage to key.id) { SharedReference(key, bytes, json) } as SharedReference<T>
+        val id = key.storage to key.id
+        references[id]?.let { return Shared(key, it as SharedReference<T>) }
+        val latch = CountDownLatch(1)
+        val inFlight = loading.putIfAbsent(id, latch)
+        if (inFlight == null) {
+            try {
+                val created = SharedReference(key, bytes, json)
+                references[id] = created
+                return Shared(key, created)
+            } finally {
+                loading.remove(id)
+                latch.countDown()
+            }
         }
-        return Shared(key, ref)
+        inFlight.await()
+        val loaded = references[id] ?: SharedReference(key, bytes, json).also { references[id] = it }
+        return Shared(key, loaded as SharedReference<T>)
     }
 
     /** Waits for every pending write (backgrounding, tests). */
@@ -142,7 +160,7 @@ class SharedStore internal constructor(private val bytes: SharedBytes) {
      * one-time migrations of retired keys.
      */
     fun remove(key: SharedKey<*>) {
-        val ref = synchronized(references) { references[key.storage to key.id] }
+        val ref = references[key.storage to key.id]
         if (ref != null) ref.remove() else bytes.write(key.storage, key.id, null)
     }
 

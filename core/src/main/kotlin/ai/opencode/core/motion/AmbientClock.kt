@@ -51,6 +51,22 @@ object AmbientClock {
         val time = mediaTime(realSeconds)
         return Sample(breath = breath(time), sweep = sweep(time), isSettled = false)
     }
+
+    // Frame callbacks all run on the main thread, so the last frame is shared without a lock.
+    private var cachedFrameNanos = Long.MIN_VALUE
+    private var cachedSample = Sample.settled
+
+    /**
+     * [sample] for one Compose frame: every ambient loop updating on the same frame shares the
+     * trig and the allocation instead of computing the same clock once per loop.
+     */
+    fun sampleForFrame(frameNanos: Long): Sample {
+        if (frameNanos == cachedFrameNanos) return cachedSample
+        val made = sample(frameNanos / 1e9)
+        cachedFrameNanos = frameNanos
+        cachedSample = made
+        return made
+    }
 }
 
 /** How often an ambient loop redraws: full rate in front, half behind. */
@@ -88,7 +104,7 @@ fun AmbientTimeline(
             withFrameNanos { now ->
                 if (last == 0L || (now - last) / 1e9 >= rate.minimumInterval - 0.001) {
                     last = now
-                    sample.value = AmbientClock.sample()
+                    sample.value = AmbientClock.sampleForFrame(now)
                 }
             }
         }
