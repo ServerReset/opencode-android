@@ -2,6 +2,7 @@ package ai.opencode.feature.auto
 
 import android.app.PendingIntent
 import android.content.Intent
+import ai.opencode.core.ui.SFSymbol
 import android.graphics.drawable.Icon
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
@@ -14,7 +15,7 @@ class CarModeTileService : TileService() {
         super.onStartListening()
         val tile = qsTile ?: return
         tile.label = getString(R.string.auto_car_mode)
-        tile.icon = Icon.createWithResource(this, R.drawable.car_mode)
+        tile.icon = Icon.createWithResource(this, SFSymbol.Car.drawable)
         tile.state = Tile.STATE_INACTIVE
         tile.updateTile()
     }

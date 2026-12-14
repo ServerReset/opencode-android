@@ -75,7 +75,7 @@
         <service
             android:name=".CarModeTileService"
             android:exported="true"
-            android:icon="@drawable/car_mode"
+            android:icon="@drawable/ms_directions_car"
             android:label="@string/auto_car_mode"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
