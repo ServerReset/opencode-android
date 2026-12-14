@@ -125,7 +125,9 @@ internal suspend fun requestModelCatalog(server: OpenCodeServer, directory: Stri
             } catch (_: OpenCodeClientError) { null }
         }
         val payload = request<DataPayload<List<ModelInfoPayload>>>("/api/model", query = query, timeout = LOCATION_BOOT_TIMEOUT, server = server)
-        val models = payload.data.filter { it.enabled && it.status == "active" }.map { it.model }
+        // The server's status is informational ("active", "beta", ...); a model the person can
+        // use on the web is offered here too. Only disabled entries are dropped.
+        val models = payload.data.filter { it.enabled }.map { it.model }
         OpenCodeModelCatalog(models, defaultPayload.await()?.data?.model)
     }
     OpenCodeReadCache.shared.storeModelCatalog(catalog, key)
