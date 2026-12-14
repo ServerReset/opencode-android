@@ -53,6 +53,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -89,6 +90,7 @@ fun CarHomeScreen(
     drive: DriveClient = remember { DriveClient() },
     initialServer: OpenCodeServer? = remember { AutoServers.saved() },
     voice: CarVoiceInput = rememberCarVoiceInput(),
+    speaker: CarSpeaker = rememberCarSpeaker(),
 ) {
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
@@ -107,6 +109,8 @@ fun CarHomeScreen(
     var wantsKeyboard by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("") }
+    var isMuted by remember { mutableStateOf(false) }
+    var spokenID by remember { mutableStateOf<String?>(null) }
     val keyboardFocus = remember { FocusRequester() }
 
     fun fail(failure: Throwable) {
@@ -233,6 +237,16 @@ fun CarHomeScreen(
         }
     }
 
+    LaunchedEffect(messages, isParked, isMuted) {
+        val newest = messages.firstOrNull() ?: return@LaunchedEffect
+        if (isParked || isMuted || newest.id == spokenID) return@LaunchedEffect
+        spokenID = newest.id
+        speaker.speak(carPlainText(newest.text))
+    }
+    LaunchedEffect(isParked, isMuted) {
+        if (isParked || isMuted) speaker.stop()
+    }
+
     LaunchedEffect(Unit) { loadSessions() }
     LaunchedEffect(isParked, wantsKeyboard) {
         if (isParked && wantsKeyboard) {
@@ -286,6 +300,8 @@ fun CarHomeScreen(
                 hasServer = server != null,
                 notice = notice,
                 isParked = isParked,
+                isMuted = isMuted,
+                onMuteToggle = { isMuted = !isMuted },
                 input = input,
                 draft = draft,
                 focus = keyboardFocus,
@@ -323,6 +339,43 @@ fun CarHomeScreen(
                 onClose = { showRail = false },
                 modifier = Modifier.fillMaxSize(),
             )
+        }
+    }
+}
+
+/** Speaks the agent's newest reply; the UI test supplies a fake. */
+fun interface CarSpeaker {
+    fun speak(text: String)
+    fun stop() {}
+}
+
+@Composable
+private fun rememberCarSpeaker(): CarSpeaker {
+    val context = LocalContext.current
+    var engine by remember { mutableStateOf<android.speech.tts.TextToSpeech?>(null) }
+    DisposableEffect(context) {
+        var created: android.speech.tts.TextToSpeech? = null
+        created = android.speech.tts.TextToSpeech(context) { status ->
+            if (status == android.speech.tts.TextToSpeech.SUCCESS) {
+                created?.language = java.util.Locale.getDefault()
+            }
+        }
+        engine = created
+        onDispose {
+            created?.stop()
+            created?.shutdown()
+        }
+    }
+    return remember(engine) {
+        object : CarSpeaker {
+            override fun speak(text: String) {
+                if (text.isBlank()) return
+                engine?.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "car-reply")
+            }
+
+            override fun stop() {
+                engine?.stop()
+            }
         }
     }
 }
@@ -494,6 +547,8 @@ private fun Chat(
     hasServer: Boolean,
     notice: String?,
     isParked: Boolean,
+    isMuted: Boolean,
+    onMuteToggle: () -> Unit,
     input: CarInput,
     draft: String,
     focus: FocusRequester,
@@ -539,6 +594,12 @@ private fun Chat(
                 OpenCodeSecondaryButton(
                     text = stringResource(if (input == CarInput.Keyboard) R.string.car_voice else R.string.car_keyboard),
                     onClick = onKeyboardToggle,
+                )
+            }
+            if (!isParked) {
+                OpenCodeSecondaryButton(
+                    text = stringResource(if (isMuted) R.string.car_unmute else R.string.car_mute),
+                    onClick = onMuteToggle,
                 )
             }
             if (running) {
