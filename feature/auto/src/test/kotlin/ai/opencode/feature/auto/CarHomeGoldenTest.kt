@@ -44,11 +44,6 @@ class CarHomeGoldenTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private class FakeRestrictions(private val value: CarRestriction) : CarRestrictions {
-        override val isAvailable = true
-        override fun restriction() = value
-    }
-
     private val chatSession = OpenCodeSession(
         id = "ses_1",
         serverTitle = "Fix the build",
@@ -89,7 +84,7 @@ class CarHomeGoldenTest {
             initialServer = null,
             voice = CarVoiceInput { true },
             speaker = CarSpeaker {},
-            restrictions = FakeRestrictions(CarRestriction.Driving),
+            previewRestriction = CarRestriction.Driving,
         )
     }
 
@@ -100,7 +95,7 @@ class CarHomeGoldenTest {
             initialServer = null,
             voice = CarVoiceInput { true },
             speaker = CarSpeaker {},
-            restrictions = FakeRestrictions(CarRestriction.Parked),
+            previewRestriction = CarRestriction.Parked,
         )
     }
 
