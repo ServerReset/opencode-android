@@ -5,6 +5,7 @@ import ai.opencode.core.dependencies.TestClock
 import ai.opencode.core.sharing.shared
 import ai.opencode.core.store.TestStore
 import ai.opencode.core.testing.TestIsolationRule
+import ai.opencode.feature.composer.BuiltinCommands
 import ai.opencode.feature.composer.ComposerAutocompleteAction
 import ai.opencode.feature.composer.modelpicker.ModelDisplayNames
 import ai.opencode.feature.drawer.HomeFeature
@@ -56,7 +57,10 @@ class NewSessionDraftTests {
 
     private fun SessionFeature.State.commandsRead() = copy(
         autocomplete = autocomplete.copy(
-            isLoadingCommands = false, loadingCommandsDirectoryKey = null, loadedCommandsDirectoryKey = effectiveDirectory ?: "",
+            isLoadingCommands = false,
+            loadingCommandsDirectoryKey = null,
+            loadedCommandsDirectoryKey = effectiveDirectory ?: "",
+            commands = BuiltinCommands.merge(emptyList()),
         ),
     )
 
