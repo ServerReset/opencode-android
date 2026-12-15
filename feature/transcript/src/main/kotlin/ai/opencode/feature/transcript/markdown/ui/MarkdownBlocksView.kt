@@ -50,19 +50,20 @@ fun MarkdownBlocksView(
         LocalAgentFileFolders provides remember(blocks) { namedFolders(blocks) },
     ) {
         Column(modifier) {
-            for ((index, block) in blocks.withIndex()) {
+            // One node per block, not one per block plus a wrapping Column; an index loop keeps
+            // the composition free of an IndexedValue per block.
+            for (index in blocks.indices) {
+                val block = blocks[index]
                 key(block.id) {
                     androidx.compose.runtime.CompositionLocalProvider(ai.opencode.feature.media.LocalAgentImageBlock provides block.id) {
-                    Column {
-                    MarkdownBlockView(
-                        block,
-                        gap = style.gap(if (index == 0) null else blocks[index - 1].kind, block.kind),
-                        arrivals = arrivals[block.id].orEmpty(),
-                        isGrowingTail = isGrowing && index == blocks.size - 1,
-                        selectionItemID = selectionItemID,
-                    )
-                    imageLinks[block.id]?.let { ai.opencode.feature.transcript.links.BlockImageLinks(block, it) }
-                    }
+                        MarkdownBlockView(
+                            block,
+                            gap = style.gap(if (index == 0) null else blocks[index - 1].kind, block.kind),
+                            arrivals = arrivals[block.id].orEmpty(),
+                            isGrowingTail = isGrowing && index == blocks.size - 1,
+                            selectionItemID = selectionItemID,
+                        )
+                        imageLinks[block.id]?.let { ai.opencode.feature.transcript.links.BlockImageLinks(block, it) }
                     }
                 }
             }
