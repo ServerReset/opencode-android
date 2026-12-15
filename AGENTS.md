@@ -7,12 +7,12 @@
 This fork adds driving surfaces on top of upstream:
 
 - `:feature:drive` - shared session/message models and the `DriveClient`.
-- `:feature:auto` - the Android Auto / Automotive Car App Library service.
+- `:feature:auto` - the custom car UI (no Android Auto template/media components).
 
 `settings.gradle.kts` is intentionally extended with those modules (the "never
 edit" rule below is upstream's). The fork-only `.github/workflows/drive-ci.yml`
-runs the driving checks on a GitHub-hosted runner, since upstream's Blacksmith
-runner doesn't exist for a fork. See `DRIVE.md` and `PLAY.md`.
+runs the car checks on a GitHub-hosted runner, since upstream's Blacksmith
+runner doesn't exist for a fork. See `DRIVE.md`.
 
 The OpenCode app for Android (Kotlin, Jetpack Compose, Material 3 Expressive).
 Lives at github.com/anomalyco/opencode-android. Work goes on a feature branch → squash-merged PR

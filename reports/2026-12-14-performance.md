@@ -46,5 +46,5 @@ The benchmark tests now fail over these per-frame budgets:
 |---|---|---|---|
 | RollingNumber frame | 1,453.9 B | 1,800 B | 2,390.8 B |
 | MotionRole.curve | 0 B/call | 8 B | 44.4 B |
-| Gyro render | 5,838.7 B | 8,000 B | 9,746.8 B |
-| Gyro renderInto | 3,296.6 B | 3,800 B | - |
+| Gyro render | 2,942.3 B | 4,000 B | 9,746.8 B |
+| Gyro renderInto | 459.6 B | 1,000 B | 3,296.6 B |

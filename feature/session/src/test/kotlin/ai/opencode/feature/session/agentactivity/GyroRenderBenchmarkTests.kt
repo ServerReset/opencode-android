@@ -36,12 +36,12 @@ class GyroRenderBenchmarkTests {
 
         val fresh = ActivityGyro(AgentActivity.tool)
         repeat(500) { fresh.render(cells, 1.0 / 60.0) }
-        val render = measure("render", bean, budget = 8_000.0) { fresh.render(cells, 1.0 / 60.0) }
+        val render = measure("render", bean, budget = 4_000.0) { fresh.render(cells, 1.0 / 60.0) }
 
         val into = ActivityGyro(AgentActivity.tool)
         val field = GyroField(mutableListOf(), 0.0, emptyMap())
         repeat(500) { into.renderInto(cells, 1.0 / 60.0, field) }
-        val renderInto = measure("renderInto", bean, budget = 3_800.0) { into.renderInto(cells, 1.0 / 60.0, field) }
+        val renderInto = measure("renderInto", bean, budget = 1_000.0) { into.renderInto(cells, 1.0 / 60.0, field) }
 
         val text = render + "\n" + renderInto + "\n"
         File("build/gyro-render-benchmark.txt").apply { parentFile?.mkdirs() }.writeText(text)

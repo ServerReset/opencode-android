@@ -9,6 +9,7 @@ import ai.opencode.core.sharing.SharedStore
 import ai.opencode.core.sharing.shared
 import ai.opencode.core.store.Reducer
 import ai.opencode.core.store.TestStore
+import ai.opencode.feature.composer.BuiltinCommands
 import ai.opencode.feature.composer.ComposerAutocompleteAction
 import ai.opencode.feature.composer.modelpicker.ModelDisplayNames
 import ai.opencode.server.OpenCodeServer
@@ -186,6 +187,13 @@ internal fun SessionFeature.State.readingCommands(): SessionFeature.State =
 internal suspend fun TestStore<SessionFeature.State, SessionFeature.Action>.receiveNoCommands() {
     val key = state.effectiveDirectory ?: ""
     receive(SessionFeature.Action.Autocomplete(ComposerAutocompleteAction.CommandsLoaded(key, emptyList()))) {
-        it.copy(autocomplete = it.autocomplete.copy(isLoadingCommands = false, loadingCommandsDirectoryKey = null, loadedCommandsDirectoryKey = key))
+        it.copy(
+            autocomplete = it.autocomplete.copy(
+                isLoadingCommands = false,
+                loadingCommandsDirectoryKey = null,
+                loadedCommandsDirectoryKey = key,
+                commands = BuiltinCommands.merge(emptyList()),
+            ),
+        )
     }
 }
