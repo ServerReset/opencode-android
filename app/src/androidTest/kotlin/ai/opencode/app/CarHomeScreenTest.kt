@@ -271,6 +271,15 @@ class CarHomeScreenTest {
     }
 
     @Test
+    fun noVoiceFallsBackToTheParkedKeyboard() {
+        setContent(voice = CarVoiceInput { false })
+        openFirstSession()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("car-speak").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("car-speak").click()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("car-composer").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
     fun aPendingPermissionCanBeApproved() {
         val replies = CopyOnWriteArrayList<OpenCodePermissionReply>()
         setContent(

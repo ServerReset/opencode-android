@@ -281,7 +281,8 @@ fun CarHomeScreen(
     }
 
     fun speak() {
-        if (!voice.speak(::send)) {
+        // A car with no recognizer (or a broken one) falls back to the parked keyboard.
+        if (!runCatching { voice.speak(::send) }.getOrDefault(false)) {
             manualParked = true
             wantsKeyboard = true
             notice = resources.getString(R.string.car_no_voice)
@@ -292,10 +293,10 @@ fun CarHomeScreen(
         val newest = messages.firstOrNull() ?: return@LaunchedEffect
         if (isParked || isMuted || newest.id == spokenID) return@LaunchedEffect
         spokenID = newest.id
-        speaker.speak(carPlainText(newest.text))
+        runCatching { speaker.speak(carPlainText(newest.text)) }
     }
     LaunchedEffect(isParked, isMuted) {
-        if (isParked || isMuted) speaker.stop()
+        if (isParked || isMuted) runCatching { speaker.stop() }
     }
 
     // The car's restrictions, when this is an Automotive OS device; otherwise this stays Unknown
@@ -835,6 +836,8 @@ private fun MessageCard(message: DriveMessage, isNewest: Boolean) {
     val shape = OpenCodeShape.card
     // The mobile app's own Markdown renderer, not a car-only copy of it.
     val blocks = rememberMarkdownBlocks(message.id, message.text, isStreaming = false)
+    // A renderer that yields nothing must not hide the reply: show its text.
+    val fallsBackToText = blocks.isEmpty() && message.text.isNotBlank()
     Column(
         Modifier
             .fillMaxWidth()
@@ -850,13 +853,17 @@ private fun MessageCard(message: DriveMessage, isNewest: Boolean) {
     ) {
         Text(stringResource(R.string.car_assistant), style = OpenCodeTextStyles.caption1, color = colors.tertiaryText)
         Spacer(Modifier.height(OpenCodeSpacing.s4))
-        MarkdownBlocksView(
-            blocks,
-            Modifier.fillMaxWidth(),
-            rowID = message.id,
-            isGrowing = false,
-            selectionItemID = message.id,
-        )
+        if (fallsBackToText) {
+            Text(carPlainText(message.text), style = OpenCodeTextStyles.body, color = colors.text)
+        } else {
+            MarkdownBlocksView(
+                blocks,
+                Modifier.fillMaxWidth(),
+                rowID = message.id,
+                isGrowing = false,
+                selectionItemID = message.id,
+            )
+        }
     }
 }
 
