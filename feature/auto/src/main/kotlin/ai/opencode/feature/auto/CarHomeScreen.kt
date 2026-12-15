@@ -47,6 +47,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -69,6 +70,9 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -680,7 +684,9 @@ private fun Chat(
                         )
                     }
                 }
-                items(messages, key = { it.id }) { message -> MessageCard(message) }
+                itemsIndexed(messages, key = { _, message -> message.id }) { index, message ->
+                    MessageCard(message, isNewest = index == 0)
+                }
             }
         }
 
@@ -747,7 +753,7 @@ private fun EmptyChat(modifier: Modifier, connected: Boolean, onRetry: () -> Uni
 }
 
 @Composable
-private fun MessageCard(message: DriveMessage) {
+private fun MessageCard(message: DriveMessage, isNewest: Boolean) {
     val colors = OpenCodeTheme.colors
     val shape = OpenCodeShape.card
     Column(
@@ -760,7 +766,13 @@ private fun MessageCard(message: DriveMessage) {
     ) {
         Text(stringResource(R.string.car_assistant), style = OpenCodeTextStyles.caption1, color = colors.tertiaryText)
         Spacer(Modifier.height(OpenCodeSpacing.s4))
-        Text(carPlainText(message.text), style = OpenCodeTextStyles.body, color = colors.text)
+        Text(
+            carPlainText(message.text),
+            style = OpenCodeTextStyles.body,
+            color = colors.text,
+            // The newest reply announces itself to TalkBack as it arrives.
+            modifier = if (isNewest) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier,
+        )
     }
 }
 
