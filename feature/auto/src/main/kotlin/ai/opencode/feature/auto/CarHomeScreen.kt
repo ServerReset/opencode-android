@@ -48,6 +48,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -77,6 +79,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -853,6 +856,7 @@ private fun PermissionCard(pending: DrivePermission, onApprove: () -> Unit, onRe
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Composer(
     scale: Float,
@@ -871,27 +875,35 @@ private fun Composer(
                 modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("car-composer"),
                 placeholder = stringResource(R.string.car_message_hint),
                 maxLines = 3,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                keyboardActions = KeyboardActions(onSend = { if (draft.isNotBlank()) onSend(draft) }),
             )
             Spacer(Modifier.height(OpenCodeSpacing.s8))
         }
         val promptContinue = stringResource(R.string.car_prompt_continue)
         val promptStatus = stringResource(R.string.car_prompt_status)
         val promptFix = stringResource(R.string.car_prompt_fix)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OpenCodeSpacing.s10)) {
-            if (input == CarInput.Voice) {
+        if (input == CarInput.Voice) {
+            // The prompts wrap on a narrow window; the mic keeps its own row.
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(OpenCodeSpacing.s8),
+                verticalArrangement = Arrangement.spacedBy(OpenCodeSpacing.s8),
+            ) {
                 QuickAction(stringResource(R.string.car_quick_continue)) { onSend(promptContinue) }
                 QuickAction(stringResource(R.string.car_quick_status)) { onSend(promptStatus) }
                 QuickAction(stringResource(R.string.car_quick_fix)) { onSend(promptFix) }
             }
-            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.height(OpenCodeSpacing.s8))
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
             if (input == CarInput.Keyboard) {
                 OpenCodePrimaryButton(
                     text = stringResource(R.string.car_send),
                     onClick = { onSend(draft) },
                     enabled = draft.isNotBlank(),
                 )
-                Spacer(Modifier.width(OpenCodeSpacing.s8))
             }
+            Spacer(Modifier.weight(1f))
             SpeakButton(size = (72f * scale).dp, onClick = onSpeak)
         }
     }
