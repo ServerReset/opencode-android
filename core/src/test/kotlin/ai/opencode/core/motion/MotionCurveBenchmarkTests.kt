@@ -3,6 +3,7 @@ package ai.opencode.core.motion
 import java.io.File
 import java.lang.management.ManagementFactory
 import java.util.Locale
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -40,8 +41,11 @@ class MotionCurveBenchmarkTests {
         loop()
         val nanos = System.nanoTime() - started
         val bytes = bean.getThreadAllocatedBytes(thread) - bytesBefore
+        val bytesPerCall = bytes.toDouble() / calls
+        // The curve cache: steady state allocates nothing.
+        assertTrue("bytesPerCall=$bytesPerCall", bytesPerCall <= 8.0)
         val line = "calls=$calls nsPerCall=${"%.2f".format(Locale.US, nanos.toDouble() / calls)} " +
-            "bytesPerCall=${"%.2f".format(Locale.US, bytes.toDouble() / calls)}"
+            "bytesPerCall=${"%.2f".format(Locale.US, bytesPerCall)}"
         File("build/motion-curve-benchmark.txt").apply { parentFile?.mkdirs() }.writeText(line + "\n")
         println(line)
     }
