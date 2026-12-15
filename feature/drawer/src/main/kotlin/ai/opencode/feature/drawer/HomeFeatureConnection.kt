@@ -253,6 +253,7 @@ private fun HomeFeature.snapshotRefreshed(state: State, action: Action.SnapshotR
     // Server copies don't carry the first prompt an unnamed session is shown by; keep what's known.
     s = s.copy(sessions = snapshotSessions.keepingFirstPrompts(s.sessions) + carried, activeSessionIDs = snapshotActive)
     if (!keepsOlderPages && !s.sessionPages.older.isLoading) {
+        AppLog.network.info { "drawer cursor from snapshot next=${incoming.nextCursor != null}" }
         s = s.copy(sessionPages = s.sessionPages.copy(older = s.sessionPages.older.copy(next = incoming.nextCursor, failed = false)))
     }
     // A search typed before the list knew it had more pages asks now.
