@@ -59,6 +59,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -109,9 +110,9 @@ fun CarHomeScreen(
     var autoParked by remember { mutableStateOf<Boolean?>(null) }
     var manualParked by remember { mutableStateOf<Boolean?>(null) }
     val isParked = carParked(autoParked, manualParked)
-    var wantsKeyboard by remember { mutableStateOf(false) }
-    var draft by remember { mutableStateOf("") }
-    var filter by remember { mutableStateOf("") }
+    var wantsKeyboard by rememberSaveable { mutableStateOf(false) }
+    var draft by rememberSaveable { mutableStateOf("") }
+    var filter by rememberSaveable { mutableStateOf("") }
     var isMuted by remember { mutableStateOf(false) }
     var spokenID by remember { mutableStateOf<String?>(null) }
     val keyboardFocus = remember { FocusRequester() }
@@ -304,9 +305,11 @@ fun CarHomeScreen(
                 scale = scale,
                 title = selected?.title ?: stringResource(R.string.car_app_name),
                 subtitle = when {
-                    selected == null -> if (loadingSessions) stringResource(R.string.car_loading_sessions) else stringResource(R.string.car_pick_session)
-                    running -> stringResource(R.string.car_working)
-                    else -> stringResource(R.string.car_idle)
+                    selected != null && running -> stringResource(R.string.car_working)
+                    selected != null -> stringResource(R.string.car_idle)
+                    loadingSessions -> stringResource(R.string.car_loading_sessions)
+                    server != null -> stringResource(R.string.car_server_pick, server!!.displayName)
+                    else -> stringResource(R.string.car_no_server)
                 },
                 running = running,
                 opening = openingSession,
@@ -592,6 +595,13 @@ private fun Chat(
     onShowSessions: (() -> Unit)?,
 ) {
     val colors = OpenCodeTheme.colors
+    var confirmStop by remember { mutableStateOf(false) }
+    LaunchedEffect(confirmStop) {
+        if (confirmStop) {
+            delay(3_000)
+            confirmStop = false
+        }
+    }
     Column(modifier.padding(horizontal = OpenCodeSpacing.s24, vertical = OpenCodeSpacing.s16)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (onShowSessions != null) {
@@ -631,8 +641,15 @@ private fun Chat(
             }
             if (running) {
                 OpenCodeSecondaryButton(
-                    text = stringResource(R.string.car_stop),
-                    onClick = onStop,
+                    text = stringResource(if (confirmStop) R.string.car_stop_confirm else R.string.car_stop),
+                    onClick = {
+                        if (confirmStop) {
+                            confirmStop = false
+                            onStop()
+                        } else {
+                            confirmStop = true
+                        }
+                    },
                     role = ai.opencode.core.ui.OpenCodeButtonRole.Destructive,
                 )
             } else {
