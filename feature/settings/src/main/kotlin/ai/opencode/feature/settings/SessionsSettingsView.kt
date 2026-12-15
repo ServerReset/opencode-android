@@ -28,14 +28,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import kotlin.math.roundToInt
 
 /**
  * Settings › Sessions: Composer (Return Key Sends, Agent Selection, Dictation), Transcript (Verbosity, Show Thinking) and
@@ -103,33 +100,10 @@ fun SessionsSettingsView(store: SettingsStore) {
             header = liveActivityHeader,
             footer = footerText(liveActivityFooter),
         ) {
-            val colors = OpenCodeTheme.colors
-            SettingsValueRow(stringResource(R.string.settings_sessions_live_activity_count), activityLimit.title)
-            Row(
-                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                OpenCodeIcon(SFSymbol.BoltSlashFill, contentDescription = null, tint = colors.secondaryText)
-                Slider(
-                    value = activityLimit.ordinal.toFloat(),
-                    onValueChange = { value ->
-                        val next = SessionActivityLimit.sliderValues[value.roundToInt()]
-                        if (next != activityLimit) send(HomeSettingsFeature.Action.SessionActivityLimitChanged(next))
-                    },
-                    valueRange = 0f..(SessionActivityLimit.sliderValues.size - 1).toFloat(),
-                    steps = SessionActivityLimit.sliderValues.size - 2,
-                    colors = SliderDefaults.colors(
-                        thumbColor = colors.selection,
-                        activeTrackColor = colors.selection,
-                        activeTickColor = colors.onSelection.copy(alpha = 0.6f),
-                        inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        inactiveTickColor = colors.secondaryText.copy(alpha = 0.6f),
-                    ),
-                    modifier = Modifier.weight(1f),
-                )
-                OpenCodeIcon(SFSymbol.BoltFill, contentDescription = null, tint = colors.secondaryText)
-            }
+            LiveActivityLimitRow(
+                limit = activityLimit,
+                onLimitChange = { limit -> send(HomeSettingsFeature.Action.SessionActivityLimitChanged(limit)) },
+            )
         }
         if (ExperimentalFeature.sessionList.isActive(sessionList)) {
             settingsSection(key = "session-list", header = sessionListHeader, footer = footerText(openSessionsFooter)) {
