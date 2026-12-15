@@ -55,6 +55,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -78,6 +79,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -666,6 +668,8 @@ private fun Chat(
                     Modifier.testTag("car-sessions"),
                 )
             }
+            OpenCodeMark(size = 28.dp, tint = colors.text)
+            Spacer(Modifier.width(OpenCodeSpacing.s10))
             Column(Modifier.weight(1f)) {
                 Text(title, style = OpenCodeTextStyles.title2, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Row(
@@ -785,6 +789,17 @@ private fun Chat(
     }
 }
 
+/** The OpenCode mark, from the app's own brand asset. */
+@Composable
+private fun OpenCodeMark(size: Dp, tint: Color) {
+    Icon(
+        painter = painterResource(R.drawable.opencode_mark),
+        contentDescription = null,
+        modifier = Modifier.size(size),
+        tint = tint,
+    )
+}
+
 @Composable
 private fun EmptyChat(modifier: Modifier, connected: Boolean, onRetry: () -> Unit) {
     val colors = OpenCodeTheme.colors
@@ -793,7 +808,7 @@ private fun EmptyChat(modifier: Modifier, connected: Boolean, onRetry: () -> Uni
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        OpenCodeIcon(SFSymbol.BubbleLeftAndTextBubbleRight, contentDescription = null, size = OpenCodeIconSize.hero, tint = colors.tertiaryText)
+        OpenCodeMark(size = OpenCodeIconSize.hero, tint = colors.tertiaryText)
         Spacer(Modifier.height(OpenCodeSpacing.s12))
         Text(
             stringResource(if (connected) R.string.car_pick_session else R.string.car_no_server_title),
