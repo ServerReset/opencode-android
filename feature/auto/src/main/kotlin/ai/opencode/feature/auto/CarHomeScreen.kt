@@ -105,6 +105,7 @@ fun CarHomeScreen(
     var server by remember { mutableStateOf(initialServer) }
 
     var sessions by remember { mutableStateOf<List<DriveSession>>(emptyList()) }
+    var projectDirectories by remember { mutableStateOf<List<String>>(emptyList()) }
     var selected by remember { mutableStateOf<OpenCodeSession?>(null) }
     var messages by remember { mutableStateOf<List<DriveMessage>>(emptyList()) }
     var permission by remember { mutableStateOf<DrivePermission?>(null) }
@@ -137,7 +138,9 @@ fun CarHomeScreen(
         scope.launch {
             loadingSessions = true
             try {
-                sessions = drive.sessions(srv).sessions
+                val page = drive.sessions(srv)
+                sessions = page.sessions
+                projectDirectories = page.projectDirectories
                 error = null
             } catch (failure: Exception) {
                 fail(failure)
@@ -159,6 +162,36 @@ fun CarHomeScreen(
                 error = null
             } catch (failure: Exception) {
                 fail(failure)
+            }
+        }
+    }
+
+    fun newSession() {
+        val srv = server ?: return
+        val directory = selected?.directory
+            ?: sessions.firstOrNull()?.directory
+            ?: projectDirectories.firstOrNull()
+        if (directory == null) {
+            notice = resources.getString(R.string.car_new_session_no_folder)
+            return
+        }
+        scope.launch {
+            openingSession = true
+            try {
+                val created = drive.newSession(srv, directory)
+                selected = created
+                messages = emptyList()
+                permission = null
+                running = false
+                filter = ""
+                val page = drive.sessions(srv)
+                sessions = page.sessions
+                projectDirectories = page.projectDirectories
+                notice = null
+            } catch (failure: Exception) {
+                notice = resources.getString(R.string.car_new_session_failed, failure.message)
+            } finally {
+                openingSession = false
             }
         }
     }
@@ -301,6 +334,7 @@ fun CarHomeScreen(
                     canFilter = isParked,
                     serverName = server?.displayName,
                     onRefresh = ::loadSessions,
+                    onNewSession = ::newSession,
                     onOpen = ::open,
                     modifier = Modifier.width(CarHomeLayout.railWidthDp(scale).dp).fillMaxHeight(),
                 )
@@ -358,6 +392,7 @@ fun CarHomeScreen(
                 canFilter = isParked,
                 serverName = server?.displayName,
                 onRefresh = ::loadSessions,
+                onNewSession = ::newSession,
                 onOpen = {
                     open(it)
                     showRail = false
@@ -461,6 +496,7 @@ private fun SessionRail(
     canFilter: Boolean,
     serverName: String?,
     onRefresh: () -> Unit,
+    onNewSession: () -> Unit,
     onOpen: (DriveSession) -> Unit,
     modifier: Modifier = Modifier,
     onClose: (() -> Unit)? = null,
@@ -475,6 +511,12 @@ private fun SessionRail(
                     Text(serverName, style = OpenCodeTextStyles.footnote, color = colors.secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
+            RailIcon(
+                SFSymbol.Plus,
+                stringResource(R.string.car_new_session),
+                onNewSession,
+                Modifier.testTag("car-new-session"),
+            )
             RailIcon(SFSymbol.ArrowClockwise, stringResource(R.string.car_refresh_sessions), onRefresh)
             if (onClose != null) RailIcon(SFSymbol.Xmark, stringResource(R.string.car_close_sessions), onClose)
         }

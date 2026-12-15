@@ -59,6 +59,7 @@ class CarHomeScreenTest {
     private fun drive(
         pending: OpenCodePendingRequests = OpenCodePendingRequests(emptyList()),
         onPermission: (OpenCodePermissionReply) -> Unit = {},
+        onNewSession: (String) -> Unit = {},
     ): DriveClient = DriveClient(
         OpenCodeClient.testValue.copy(
             homeSnapshot = {
@@ -77,6 +78,10 @@ class CarHomeScreenTest {
                 "msg_1"
             },
             replyPermission = { _, _, _, reply, _ -> onPermission(reply) },
+            createSession = { _, directory, _ ->
+                onNewSession(directory)
+                session
+            },
         ),
     )
 
@@ -103,7 +108,7 @@ class CarHomeScreenTest {
     }
 
     /** The rail is a pane on a wide window and an overlay below the breakpoint. */
-    private fun openFirstSession() {
+    private fun openRail() {
         compose.waitUntil(5_000) {
             compose.onAllNodesWithTag("car-session-ses_1").fetchSemanticsNodes().isNotEmpty() ||
                 compose.onAllNodesWithTag("car-sessions").fetchSemanticsNodes().isNotEmpty()
@@ -112,7 +117,21 @@ class CarHomeScreenTest {
             compose.onNodeWithTag("car-sessions").click()
         }
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("car-session-ses_1").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun openFirstSession() {
+        openRail()
         compose.onNodeWithTag("car-session-ses_1").click()
+    }
+
+    @Test
+    fun aNewSessionStartsInTheFoldersDirectory() {
+        val created = CopyOnWriteArrayList<String>()
+        setContent(client = drive(onNewSession = { created += it }))
+        openRail()
+        compose.onNodeWithTag("car-new-session").click()
+        compose.waitUntil(5_000) { created.isNotEmpty() }
+        assertEquals("/work/app", created.first())
     }
 
     @Test

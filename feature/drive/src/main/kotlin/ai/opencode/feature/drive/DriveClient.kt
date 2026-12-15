@@ -35,6 +35,7 @@ class DriveClient(
             sessions = snapshot.sessions.map { it.toDriveSession(busy, projects[it.projectID]?.name) },
             nextCursor = snapshot.nextCursor,
             busyRootIDs = busy,
+            projectDirectories = snapshot.projects.map { it.directory },
         )
     }
 
@@ -47,6 +48,10 @@ class DriveClient(
             busyRootIDs = busyRootIDs,
         )
     }
+
+    /** Starts a session in [directory]. */
+    suspend fun newSession(server: OpenCodeServer, directory: String): OpenCodeSession =
+        client.createSession(server, directory, null)
 
     /** Sessions whose title matches [query], newest first. */
     suspend fun search(server: OpenCodeServer, query: String, limit: Int = 20): List<DriveSession> =

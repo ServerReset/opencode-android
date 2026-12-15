@@ -34,6 +34,8 @@ data class DriveSessions(
     val nextCursor: String? = null,
     /** Root sessions with a run going, for the list's "Working" marks. */
     val busyRootIDs: Set<String> = emptySet(),
+    /** The folders the server knows, for starting a session where none is open. */
+    val projectDirectories: List<String> = emptyList(),
 ) {
     val activeCount: Int get() = busyRootIDs.size
 }
