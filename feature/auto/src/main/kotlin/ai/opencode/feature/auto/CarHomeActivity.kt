@@ -16,13 +16,21 @@ import androidx.activity.enableEdgeToEdge
  * Automotive OS launcher when the activity gets one.
  */
 class CarHomeActivity : ComponentActivity() {
+    companion object {
+        /** QA preview: `am start ... -e preview Driving` (or Parked) renders that car state. */
+        const val EXTRA_PREVIEW = "preview"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        val preview = intent.getStringExtra(EXTRA_PREVIEW)?.let { name ->
+            runCatching { CarRestriction.valueOf(name) }.getOrNull()
+        }
         setContent {
             OpenCodeAppTheme {
-                CarHomeScreen()
+                CarHomeScreen(previewRestriction = preview)
             }
         }
     }

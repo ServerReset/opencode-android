@@ -33,9 +33,12 @@ interface CarRestrictions : AutoCloseable {
     override fun close() {}
 
     companion object {
-        fun unavailable(): CarRestrictions = object : CarRestrictions {
-            override val isAvailable = false
-            override fun restriction() = CarRestriction.Unknown
+        fun unavailable(): CarRestrictions = preview(CarRestriction.Unknown)
+
+        /** A fixed state, for the car UI's QA preview (`CarHomeActivity`'s `preview` extra). */
+        fun preview(value: CarRestriction): CarRestrictions = object : CarRestrictions {
+            override val isAvailable = value != CarRestriction.Unknown
+            override fun restriction() = value
         }
 
         fun from(context: Context): CarRestrictions = AndroidCarRestrictions.from(context) ?: unavailable()
