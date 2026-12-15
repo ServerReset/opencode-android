@@ -12,6 +12,9 @@
     <string name="car_app_name">OpenCode</string>
     <string name="auto_car_mode">Car mode</string>
     <string name="car_sessions">Sessions</string>
+    <string name="car_new_session">New session</string>
+    <string name="car_new_session_failed">Couldn’t start a session: %1$s</string>
+    <string name="car_new_session_no_folder">No project folder to start a session in.</string>
     <string name="car_refresh_sessions">Refresh sessions</string>
     <string name="car_close_sessions">Close sessions</string>
     <string name="car_filter_sessions">Filter sessions</string>
