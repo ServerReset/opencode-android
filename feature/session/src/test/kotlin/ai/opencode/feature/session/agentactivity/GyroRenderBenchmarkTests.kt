@@ -4,6 +4,7 @@ import ai.opencode.feature.session.AgentActivity
 import java.io.File
 import java.lang.management.ManagementFactory
 import java.util.Locale
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -15,16 +16,18 @@ class GyroRenderBenchmarkTests {
     private val frames = 20_000
     private val cells = GyroCell.seven
 
-    private fun measure(label: String, bean: com.sun.management.ThreadMXBean, block: () -> Unit): String {
+    private fun measure(label: String, bean: com.sun.management.ThreadMXBean, budget: Double, block: () -> Unit): String {
         val thread = Thread.currentThread().id
         val bytesBefore = bean.getThreadAllocatedBytes(thread)
         val started = System.nanoTime()
         repeat(frames) { block() }
         val nanos = System.nanoTime() - started
         val bytes = bean.getThreadAllocatedBytes(thread) - bytesBefore
+        val bytesPerFrame = bytes.toDouble() / frames
+        assertTrue("$label bytesPerFrame=$bytesPerFrame", bytesPerFrame <= budget)
         return "$label frames=$frames cells=${cells.size} " +
             "nsPerFrame=${"%.1f".format(Locale.US, nanos.toDouble() / frames)} " +
-            "bytesPerFrame=${"%.1f".format(Locale.US, bytes.toDouble() / frames)}"
+            "bytesPerFrame=${"%.1f".format(Locale.US, bytesPerFrame)}"
     }
 
     @Test
@@ -33,12 +36,12 @@ class GyroRenderBenchmarkTests {
 
         val fresh = ActivityGyro(AgentActivity.tool)
         repeat(500) { fresh.render(cells, 1.0 / 60.0) }
-        val render = measure("render", bean) { fresh.render(cells, 1.0 / 60.0) }
+        val render = measure("render", bean, budget = 8_000.0) { fresh.render(cells, 1.0 / 60.0) }
 
         val into = ActivityGyro(AgentActivity.tool)
         val field = GyroField(mutableListOf(), 0.0, emptyMap())
         repeat(500) { into.renderInto(cells, 1.0 / 60.0, field) }
-        val renderInto = measure("renderInto", bean) { into.renderInto(cells, 1.0 / 60.0, field) }
+        val renderInto = measure("renderInto", bean, budget = 3_800.0) { into.renderInto(cells, 1.0 / 60.0, field) }
 
         val text = render + "\n" + renderInto + "\n"
         File("build/gyro-render-benchmark.txt").apply { parentFile?.mkdirs() }.writeText(text)

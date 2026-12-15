@@ -3,6 +3,7 @@ package ai.opencode.core.ui
 import java.io.File
 import java.lang.management.ManagementFactory
 import java.util.Locale
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -42,8 +43,11 @@ class RollingNumberBenchmarkTests {
         val nanos = System.nanoTime() - started
         val bytes = bean.getThreadAllocatedBytes(thread) - bytesBefore
         val frames = 200 * 240
+        val bytesPerFrame = bytes.toDouble() / frames
+        // Guards the win from 2390.8 B; a frame that allocates more than this is a regression.
+        assertTrue("bytesPerFrame=$bytesPerFrame", bytesPerFrame <= 1_800.0)
         val line = "frames=$frames nsPerFrame=${"%.1f".format(Locale.US, nanos.toDouble() / frames)} " +
-            "bytesPerFrame=${"%.1f".format(Locale.US, bytes.toDouble() / frames)}"
+            "bytesPerFrame=${"%.1f".format(Locale.US, bytesPerFrame)}"
         File("build/rolling-number-benchmark.txt").apply { parentFile?.mkdirs() }.writeText(line + "\n")
         println(line)
     }
