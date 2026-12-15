@@ -60,6 +60,8 @@ class CarHomeScreenTest {
         pending: OpenCodePendingRequests = OpenCodePendingRequests(emptyList()),
         onPermission: (OpenCodePermissionReply) -> Unit = {},
         onNewSession: (String) -> Unit = {},
+        active: Boolean = false,
+        onStop: () -> Unit = {},
     ): DriveClient = DriveClient(
         OpenCodeClient.testValue.copy(
             homeSnapshot = {
@@ -71,7 +73,7 @@ class CarHomeScreenTest {
             },
             getSession = { _, _ -> session },
             transcript = { _, _, _ -> listOf(OpenCodeTranscriptItem.AssistantMarkdown("m1", "Running the tests")) },
-            isSessionActive = { _, _ -> false },
+            isSessionActive = { _, _ -> active },
             familyPendingRequests = { _, _, _ -> pending },
             sendDeliveredPrompt = { _, _, text, _ ->
                 sent += text
@@ -81,6 +83,10 @@ class CarHomeScreenTest {
             createSession = { _, directory, _ ->
                 onNewSession(directory)
                 session
+            },
+            interrupt = { _, _ ->
+                onStop()
+                true
             },
         ),
     )
@@ -179,6 +185,34 @@ class CarHomeScreenTest {
     private class FakeRestrictions(private val value: CarRestriction) : CarRestrictions {
         override val isAvailable = true
         override fun restriction() = value
+    }
+
+    @Test
+    fun stopNeedsASecondTap() {
+        val stops = CopyOnWriteArrayList<String>()
+        setContent(client = drive(active = true, onStop = { stops += "stop" }))
+        openFirstSession()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Stop").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Stop").click()
+        compose.waitForIdle()
+        assertTrue("the first tap only arms it", stops.isEmpty())
+        compose.onNodeWithText("Tap again").click()
+        compose.waitUntil(5_000) { stops.isNotEmpty() }
+    }
+
+    @Test
+    fun theWorkingSpinnerShowsOnlyWhileRunning() {
+        setContent(client = drive(active = true))
+        openFirstSession()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("car-working-spinner").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun anIdleSessionHasNoWorkingSpinner() {
+        setContent(client = drive(active = false))
+        openFirstSession()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Idle").fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodesWithTag("car-working-spinner").assertCountEquals(0)
     }
 
     @Test

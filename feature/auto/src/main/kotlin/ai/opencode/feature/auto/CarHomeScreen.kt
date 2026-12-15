@@ -674,7 +674,7 @@ private fun Chat(
                 ) {
                     if (running) {
                         CircularProgressIndicator(
-                            modifier = Modifier.size(12.dp),
+                            modifier = Modifier.size(12.dp).testTag("car-working-spinner"),
                             strokeWidth = 2.dp,
                             color = colors.secondaryText,
                         )
