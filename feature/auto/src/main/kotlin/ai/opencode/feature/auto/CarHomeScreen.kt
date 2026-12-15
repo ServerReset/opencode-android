@@ -102,6 +102,8 @@ fun CarHomeScreen(
     voice: CarVoiceInput = rememberCarVoiceInput(),
     speaker: CarSpeaker = rememberCarSpeaker(),
     restrictions: CarRestrictions = rememberCarRestrictions(),
+    /** QA preview: render this car state instead of the device's. */
+    previewRestriction: CarRestriction? = null,
 ) {
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
@@ -117,6 +119,7 @@ fun CarHomeScreen(
     var openingSession by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
+    val carRestrictions = if (previewRestriction != null) remember(previewRestriction) { CarRestrictions.preview(previewRestriction) } else restrictions
     var autoParked by remember { mutableStateOf<Boolean?>(null) }
     var manualParked by remember { mutableStateOf<Boolean?>(null) }
     val isParked = carParked(autoParked, manualParked)
@@ -295,10 +298,10 @@ fun CarHomeScreen(
 
     // The car's restrictions, when this is an Automotive OS device; otherwise this stays Unknown
     // and the manual toggle is the only source.
-    LaunchedEffect(restrictions) {
-        if (!restrictions.isAvailable) return@LaunchedEffect
+    LaunchedEffect(carRestrictions) {
+        if (!carRestrictions.isAvailable) return@LaunchedEffect
         while (true) {
-            autoParked = when (restrictions.restriction()) {
+            autoParked = when (carRestrictions.restriction()) {
                 CarRestriction.Parked -> true
                 CarRestriction.Driving -> false
                 CarRestriction.Unknown -> null

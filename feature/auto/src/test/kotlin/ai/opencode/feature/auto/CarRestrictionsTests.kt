@@ -21,6 +21,14 @@ class CarRestrictionsTests {
     }
 
     @Test
+    fun aPreviewReportsTheGivenState() {
+        assertEquals(CarRestriction.Driving, CarRestrictions.preview(CarRestriction.Driving).restriction())
+        assertEquals(true, CarRestrictions.preview(CarRestriction.Driving).isAvailable)
+        assertEquals(CarRestriction.Parked, CarRestrictions.preview(CarRestriction.Parked).restriction())
+        assertEquals(false, CarRestrictions.preview(CarRestriction.Unknown).isAvailable)
+    }
+
+    @Test
     fun withoutACarTheProbeIsUnknownAndReleasesSafely() {
         val probe = CarRestrictions.unavailable()
         assertEquals(CarRestriction.Unknown, probe.restriction())
