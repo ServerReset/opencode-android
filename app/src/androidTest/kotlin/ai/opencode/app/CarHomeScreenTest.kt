@@ -181,8 +181,8 @@ class CarHomeScreenTest {
     fun aNewReplyIsALiveRegionForTalkBack() {
         setContent()
         openFirstSession()
-        compose.waitUntil(5_000) { compose.onAllNodesWithText("Running the tests").fetchSemanticsNodes().isNotEmpty() }
-        val node = compose.onNodeWithText("Running the tests").fetchSemanticsNode()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("car-message-m1").fetchSemanticsNodes().isNotEmpty() }
+        val node = compose.onNodeWithTag("car-message-m1").fetchSemanticsNode()
         assertEquals(LiveRegionMode.Polite, node.config[SemanticsProperties.LiveRegion])
     }
 

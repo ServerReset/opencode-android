@@ -8,6 +8,7 @@ android {
 
 dependencies {
     implementation(project(":feature:drive"))
+    implementation(project(":feature:transcript"))
     implementation(libs.androidx.activity.compose)
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)

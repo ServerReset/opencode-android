@@ -16,6 +16,8 @@ import ai.opencode.feature.drive.DriveClient
 import ai.opencode.feature.drive.DriveMessage
 import ai.opencode.feature.drive.DrivePermission
 import ai.opencode.feature.drive.DriveSession
+import ai.opencode.feature.transcript.markdown.rememberMarkdownBlocks
+import ai.opencode.feature.transcript.markdown.ui.MarkdownBlocksView
 import ai.opencode.server.OpenCodeServer
 import ai.opencode.server.model.OpenCodePermissionReply
 import ai.opencode.server.model.OpenCodeSession
@@ -756,22 +758,29 @@ private fun EmptyChat(modifier: Modifier, connected: Boolean, onRetry: () -> Uni
 private fun MessageCard(message: DriveMessage, isNewest: Boolean) {
     val colors = OpenCodeTheme.colors
     val shape = OpenCodeShape.card
+    // The mobile app's own Markdown renderer, not a car-only copy of it.
+    val blocks = rememberMarkdownBlocks(message.id, message.text, isStreaming = false)
     Column(
         Modifier
             .fillMaxWidth()
             .clip(shape)
             .background(colors.groupedCard)
             .border(1.dp, colors.border, shape)
-            .padding(OpenCodeSpacing.s16),
+            .padding(OpenCodeSpacing.s16)
+            .testTag("car-message-${message.id}")
+            // The newest reply announces itself to TalkBack as it arrives.
+            .semantics(mergeDescendants = true) {
+                if (isNewest) liveRegion = LiveRegionMode.Polite
+            },
     ) {
         Text(stringResource(R.string.car_assistant), style = OpenCodeTextStyles.caption1, color = colors.tertiaryText)
         Spacer(Modifier.height(OpenCodeSpacing.s4))
-        Text(
-            carPlainText(message.text),
-            style = OpenCodeTextStyles.body,
-            color = colors.text,
-            // The newest reply announces itself to TalkBack as it arrives.
-            modifier = if (isNewest) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier,
+        MarkdownBlocksView(
+            blocks,
+            Modifier.fillMaxWidth(),
+            rowID = message.id,
+            isGrowing = false,
+            selectionItemID = message.id,
         )
     }
 }
