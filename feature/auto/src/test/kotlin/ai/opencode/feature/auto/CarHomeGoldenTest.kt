@@ -55,7 +55,10 @@ class CarHomeGoldenTest {
         updatedAt = Instant.parse("2026-12-08T12:00:00Z"),
     )
 
-    private fun chatDrive(pending: OpenCodePendingRequests = OpenCodePendingRequests(emptyList())): DriveClient = DriveClient(
+    private fun chatDrive(
+        pending: OpenCodePendingRequests = OpenCodePendingRequests(emptyList()),
+        active: Boolean = false,
+    ): DriveClient = DriveClient(
         OpenCodeClient.testValue.copy(
             homeSnapshot = {
                 OpenCodeHomeSnapshot(projects = emptyList(), sessions = listOf(chatSession), activeSessionIDs = emptySet())
@@ -64,7 +67,7 @@ class CarHomeGoldenTest {
             transcript = { _, _, _ ->
                 listOf(OpenCodeTranscriptItem.AssistantMarkdown("m1", "Running **the** tests.\n\n```kotlin\nval x = 1\n```"))
             },
-            isSessionActive = { _, _ -> false },
+            isSessionActive = { _, _ -> active },
             familyPendingRequests = { _, _, _ -> pending },
         ),
     )
@@ -117,9 +120,12 @@ class CarHomeGoldenTest {
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("car-message-m1").fetchSemanticsNodes().isNotEmpty() }
     }
 
-    private fun chatScreen(pending: OpenCodePendingRequests = OpenCodePendingRequests(emptyList())): @Composable () -> Unit = {
+    private fun chatScreen(
+        pending: OpenCodePendingRequests = OpenCodePendingRequests(emptyList()),
+        active: Boolean = false,
+    ): @Composable () -> Unit = {
         CarHomeScreen(
-            drive = chatDrive(pending),
+            drive = chatDrive(pending, active),
             initialServer = OpenCodeServer(url = "http://127.0.0.1:4096", username = "", password = ""),
             voice = CarVoiceInput { true },
             speaker = CarSpeaker {},
@@ -154,6 +160,24 @@ class CarHomeGoldenTest {
         )
     }
 
+    /**
+     * The running header with its indeterminate spinner: the clock is frozen and advanced a
+     * fixed number of frames, so the spinner's phase is the same on every run.
+     */
+    @Test
+    fun carRunningMatchesItsGolden() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            OpenCodeAppTheme {
+                chatScreen(active = true)()
+            }
+        }
+        repeat(20) { compose.mainClock.advanceTimeByFrame() }
+        compose.onNodeWithTag("car-session-ses_1").performSemanticsAction(SemanticsActions.OnClick)
+        repeat(20) { compose.mainClock.advanceTimeByFrame() }
+        compare("car-home-running-golden.png", compose.onRoot().captureToImage().asAndroidBitmap())
+    }
+
     private fun capture(name: String, beforeCapture: () -> Unit = {}, content: @Composable () -> Unit) {
         compose.setContent {
             OpenCodeAppTheme {
@@ -163,7 +187,10 @@ class CarHomeGoldenTest {
         compose.waitForIdle()
         beforeCapture()
         compose.waitForIdle()
-        val actual = compose.onRoot().captureToImage().asAndroidBitmap()
+        compare(name, compose.onRoot().captureToImage().asAndroidBitmap())
+    }
+
+    private fun compare(name: String, actual: Bitmap) {
         val goldenFile = File("src/test/resources/$name")
         val record = System.getProperty("car.golden.record") == "true" || !goldenFile.exists()
         if (record) {
