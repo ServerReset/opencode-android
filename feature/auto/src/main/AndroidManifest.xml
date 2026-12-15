@@ -2,44 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-
     <application>
-        <!-- The library reads this from the application's metadata, not the service's. -->
-        <meta-data
-            android:name="androidx.car.app.minCarApiLevel"
-            android:value="1" />
-
-        <!-- Android Auto and Automotive find the app through this service. -->
-        <service
-            android:name=".OpenCodeCarAppService"
-            android:exported="true"
-            tools:ignore="ExportedService">
-            <intent-filter>
-                <action android:name="androidx.car.app.CarAppService" />
-                <category android:name="androidx.car.app.category.MESSAGING" />
-            </intent-filter>
-        </service>
-
-        <!-- The media surface a retail head unit does show (see DriveMediaService). -->
-        <service
-            android:name=".DriveMediaService"
-            android:exported="true"
-            android:foregroundServiceType="mediaPlayback"
-            tools:ignore="ExportedService">
-            <intent-filter>
-                <action android:name="androidx.media3.session.MediaSessionService" />
-                <action android:name="android.media.browse.MediaBrowserService" />
-            </intent-filter>
-        </service>
-
-        <meta-data
-            android:name="com.google.android.gms.car.application"
-            android:resource="@xml/automotive_app_desc" />
-
-        <!-- The app's own car UI (not the template host). -->
+        <!-- The app's own car UI. There is no Android Auto template or media component. -->
         <activity
             android:name=".CarHomeActivity"
             android:exported="true"
@@ -85,9 +49,5 @@
                 android:name="android.service.quicksettings.TOGGLEABLE_TILE"
                 android:value="false" />
         </service>
-
-        <receiver
-            android:name=".SessionReplyReceiver"
-            android:exported="false" />
     </application>
 </manifest>
