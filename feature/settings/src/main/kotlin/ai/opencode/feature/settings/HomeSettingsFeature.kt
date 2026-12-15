@@ -8,6 +8,7 @@ import ai.opencode.core.haptics.HapticsClient
 import ai.opencode.core.sharing.AllExperiments
 import ai.opencode.core.sharing.SharedKey
 import ai.opencode.core.sharing.SessionListGrouping
+import ai.opencode.core.sharing.SessionActivityLimit
 import ai.opencode.core.sharing.SharedKeys
 import ai.opencode.core.sharing.TranscriptVerbosity
 import ai.opencode.core.sharing.allExperimentsSkips
@@ -86,6 +87,7 @@ class HomeSettingsFeature : Reducer<HomeSettingsFeature.State, HomeSettingsFeatu
         /** Settings › Language: null follows the system. */
         data class AppLanguageChanged(val locale: Locale?) : Action
         data class ReturnKeySendsChanged(val on: Boolean) : Action
+        data class SessionActivityLimitChanged(val limit: SessionActivityLimit) : Action
         data class ShowThinkingChanged(val on: Boolean) : Action
         data class TranscriptVerbosityChanged(val verbosity: TranscriptVerbosity) : Action
         data class AgentSelectionChanged(val on: Boolean) : Action
@@ -223,6 +225,7 @@ class HomeSettingsFeature : Reducer<HomeSettingsFeature.State, HomeSettingsFeatu
                 return Reduced(state, Effect.run { client.set(action.locale) })
             }
             is Action.ReturnKeySendsChanged -> setShared(SharedKeys.returnKeySends, action.on)
+            is Action.SessionActivityLimitChanged -> setShared(SharedKeys.sessionActivityLimit, action.limit)
             is Action.ShowThinkingChanged -> setShared(SharedKeys.showThinking, action.on)
             is Action.TranscriptVerbosityChanged -> setShared(SharedKeys.transcriptVerbosity, action.verbosity)
             is Action.AgentSelectionChanged -> setShared(SharedKeys.agentSelection, action.on)

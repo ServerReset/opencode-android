@@ -214,7 +214,7 @@ internal fun HomeFeature.stopSessionActivity(state: State): HomeReduced {
         state.copy(sessionActivity = null),
         Effect.merge(
             Effect.cancel(CancelID.SessionActivityWait),
-            Effect.run { client.update(null, null) },
+            Effect.run { client.update(null, state.sessionActivity?.attributes) },
         ),
     )
 }

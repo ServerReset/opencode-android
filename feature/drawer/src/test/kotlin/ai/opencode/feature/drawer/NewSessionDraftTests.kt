@@ -2,6 +2,7 @@ package ai.opencode.feature.drawer
 
 import ai.opencode.core.dependencies.DateClient
 import ai.opencode.core.store.TestStore
+import ai.opencode.feature.composer.BuiltinCommands
 import ai.opencode.feature.composer.ComposerAutocompleteAction
 import ai.opencode.feature.composer.DictationFeature
 import ai.opencode.feature.composer.modelpicker.ModelDisplayNames
@@ -138,7 +139,10 @@ class NewSessionDraftTests {
                 it.detail { d ->
                     d.copy(
                         autocomplete = d.autocomplete.copy(
-                            isLoadingCommands = false, loadingCommandsDirectoryKey = null, loadedCommandsDirectoryKey = directory,
+                            isLoadingCommands = false,
+                            loadingCommandsDirectoryKey = null,
+                            loadedCommandsDirectoryKey = directory,
+                            commands = BuiltinCommands.merge(emptyList()),
                         ),
                     )
                 }

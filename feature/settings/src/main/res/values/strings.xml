@@ -66,6 +66,9 @@
     <!-- Sessions -->
     <string name="settings_sessions_title">Sessions</string>
     <string name="settings_sessions_composer_header">Composer</string>
+    <string name="settings_sessions_live_activity_header">Live Activities</string>
+    <string name="settings_sessions_live_activity_count">Sessions shown</string>
+    <string name="settings_sessions_live_activity_footer">How many sessions can show a Live Activity at once. Off hides them; Maximum follows every session.</string>
     <string name="settings_sessions_return_key_sends">Return Key Sends</string>
     <string name="settings_sessions_dictation">Dictation</string>
     <string name="settings_sessions_transcript_header">Transcript</string>

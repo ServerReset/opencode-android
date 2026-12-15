@@ -60,7 +60,7 @@ class SessionLiveActivityTests {
     private val title = "Fix upload"
 
     private val attributes: SessionActivityAttributes
-        get() = SessionActivityAttributes(serverKey = SessionDirectory.serverKey(server.persistenceID), sessionID = open.id)
+        get() = SessionActivityAttributes(serverKey = SessionDirectory.serverKey(server.persistenceID), sessionID = open.id, serverID = server.persistenceID)
 
     private fun content(phase: Phase, step: String? = null, preview: String? = null) =
         SessionActivityAttributes.ContentState(title = title, phase = phase, step = step, preview = preview, startedAt = t0)
@@ -383,9 +383,9 @@ class SessionLiveActivityTests {
         }
         store.exhaustive = false
         store.send(Action.ServerEvent(OpenCodeServerEvent.ExecutionEnded(open.id)))
-        assertNull(store.state.sessionActivity)
+        assertEquals(Phase.stopped, store.state.sessionActivity?.content?.phase)
         eventually { pushes.value.isNotEmpty() }
-        assertEquals(listOf<SessionActivityAttributes.ContentState?>(null), pushes.value)
+        assertEquals(listOf<SessionActivityAttributes.ContentState?>(content(Phase.stopped)), pushes.value)
         store.skipInFlightEffects()
     }
 
