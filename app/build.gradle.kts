@@ -41,7 +41,9 @@ android {
     }
     buildTypes {
         debug {
-            applicationIdSuffix = ".debug"
+            // -PdriveDebugAsRelease=true installs the debuggable build over the release package
+            // (same id, same key), keeping its data for heap dumps.
+            if (providers.gradleProperty("driveDebugAsRelease").orNull != "true") applicationIdSuffix = ".debug"
             if (driveUploadStoreFile != null) signingConfig = signingConfigs.getByName("driveUpload")
         }
         release {
