@@ -6,6 +6,7 @@ import ai.opencode.server.OpenCodeClient
 import ai.opencode.server.OpenCodeServer
 import ai.opencode.server.model.OpenCodeHomeSnapshot
 import ai.opencode.server.model.OpenCodePendingRequests
+import ai.opencode.server.model.OpenCodePermissionRequest
 import ai.opencode.server.model.OpenCodeSession
 import ai.opencode.server.model.OpenCodeTranscriptItem
 import android.graphics.Bitmap
@@ -17,7 +18,9 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import java.io.File
@@ -52,7 +55,7 @@ class CarHomeGoldenTest {
         updatedAt = Instant.parse("2026-12-08T12:00:00Z"),
     )
 
-    private fun chatDrive(): DriveClient = DriveClient(
+    private fun chatDrive(pending: OpenCodePendingRequests = OpenCodePendingRequests(emptyList())): DriveClient = DriveClient(
         OpenCodeClient.testValue.copy(
             homeSnapshot = {
                 OpenCodeHomeSnapshot(projects = emptyList(), sessions = listOf(chatSession), activeSessionIDs = emptySet())
@@ -62,7 +65,7 @@ class CarHomeGoldenTest {
                 listOf(OpenCodeTranscriptItem.AssistantMarkdown("m1", "Running **the** tests.\n\n```kotlin\nval x = 1\n```"))
             },
             isSessionActive = { _, _ -> false },
-            familyPendingRequests = { _, _, _ -> OpenCodePendingRequests(emptyList()) },
+            familyPendingRequests = { _, _, _ -> pending },
         ),
     )
 
@@ -103,21 +106,53 @@ class CarHomeGoldenTest {
     @Test
     fun carChatMatchesItsGolden() = capture(
         name = "car-home-chat-golden.png",
-        content = {
-            CarHomeScreen(
-                drive = chatDrive(),
-                initialServer = OpenCodeServer(url = "http://127.0.0.1:4096", username = "", password = ""),
-                voice = CarVoiceInput { true },
-                speaker = CarSpeaker {},
-                restrictions = CarRestrictions.unavailable(),
-            )
-        },
-        beforeCapture = {
-            compose.waitUntil(5_000) { compose.onAllNodesWithTag("car-session-ses_1").fetchSemanticsNodes().isNotEmpty() }
-            compose.onNodeWithTag("car-session-ses_1").performSemanticsAction(SemanticsActions.OnClick)
-            compose.waitUntil(5_000) { compose.onAllNodesWithTag("car-message-m1").fetchSemanticsNodes().isNotEmpty() }
-        },
+        content = chatScreen(),
+        beforeCapture = { openChat() },
     )
+
+    /** Opens the one fake session and waits for its reply. */
+    private fun openChat() {
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("car-session-ses_1").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("car-session-ses_1").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("car-message-m1").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun chatScreen(pending: OpenCodePendingRequests = OpenCodePendingRequests(emptyList())): @Composable () -> Unit = {
+        CarHomeScreen(
+            drive = chatDrive(pending),
+            initialServer = OpenCodeServer(url = "http://127.0.0.1:4096", username = "", password = ""),
+            voice = CarVoiceInput { true },
+            speaker = CarSpeaker {},
+            restrictions = CarRestrictions.unavailable(),
+        )
+    }
+
+    @Test
+    fun carKeyboardComposerMatchesItsGolden() = capture(
+        name = "car-home-keyboard-golden.png",
+        beforeCapture = {
+            openChat()
+            compose.onNodeWithText("Driving").performSemanticsAction(SemanticsActions.OnClick)
+            compose.onNodeWithText("Keyboard").performSemanticsAction(SemanticsActions.OnClick)
+            compose.waitForIdle()
+        },
+        content = chatScreen(),
+    )
+
+    @Test
+    fun carPermissionMatchesItsGolden() {
+        val pending = OpenCodePendingRequests(
+            listOf(OpenCodePermissionRequest(id = "perm_1", sessionID = "ses_1", action = "bash", resources = listOf("rm -rf /tmp/x"))),
+        )
+        capture(
+            name = "car-home-permission-golden.png",
+            beforeCapture = {
+                openChat()
+                compose.waitUntil(5_000) { compose.onAllNodesWithText("Approval needed").fetchSemanticsNodes().isNotEmpty() }
+            },
+            content = chatScreen(pending),
+        )
+    }
 
     private fun capture(name: String, beforeCapture: () -> Unit = {}, content: @Composable () -> Unit) {
         compose.setContent {
