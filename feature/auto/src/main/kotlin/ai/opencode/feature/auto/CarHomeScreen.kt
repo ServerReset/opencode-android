@@ -668,7 +668,19 @@ private fun Chat(
             }
             Column(Modifier.weight(1f)) {
                 Text(title, style = OpenCodeTextStyles.title2, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(subtitle, style = OpenCodeTextStyles.footnote, color = colors.secondaryText)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(OpenCodeSpacing.s6),
+                ) {
+                    if (running) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(12.dp),
+                            strokeWidth = 2.dp,
+                            color = colors.secondaryText,
+                        )
+                    }
+                    Text(subtitle, style = OpenCodeTextStyles.footnote, color = colors.secondaryText)
+                }
             }
         }
         Spacer(Modifier.height(OpenCodeSpacing.s8))

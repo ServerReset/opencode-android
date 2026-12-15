@@ -92,6 +92,13 @@ class SessionLiveActivityTests {
         assertEquals("All green", SessionLiveActivity.content(done, settled)?.preview)
     }
 
+    @Test fun aStoppedRunReadsStopped() {
+        val display = SessionRunDisplay(settled(Phase.stopped))
+        assertEquals("Stopped", display.status)
+        assertEquals("Stopped", display.shortStatus)
+        assertEquals(ai.opencode.core.ui.SFSymbol.StopFill, display.symbol)
+    }
+
     @Test fun theStepNamesTheToolOrWhatTheAgentIsDoingNeverText() {
         assertEquals(
             "Shell",
