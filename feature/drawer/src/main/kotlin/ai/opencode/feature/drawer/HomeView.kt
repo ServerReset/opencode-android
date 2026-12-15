@@ -125,10 +125,10 @@ fun HomeView(
     BoxWithConstraints(modifier.fillMaxSize()) {
         // A large window lists the sessions in a sidebar beside the session and floats
         // Settings over them; anything smaller slides the phone's drawer under it.
-        val usesSidebar = maxWidth >= SidebarMetrics.minimumWindowWidth && maxHeight >= SidebarMetrics.minimumWindowHeight
+        val usesSidebar = SidebarMetrics.usesSidebar(maxWidth, maxHeight)
         // Android: Material's modal drawer width (at most 360 dp, leaving 56 dp of the
         // session beside it to tap shut).
-        val drawerWidth = if (usesSidebar) SidebarMetrics.width else min(maxWidth - 56.dp, 360.dp)
+        val drawerWidth = if (usesSidebar) SidebarMetrics.widthFor(maxWidth) else min(maxWidth - 56.dp, 360.dp)
         SettingsPresentation(
             isShown = settingsShown,
             atRoot = settingsAtRoot,

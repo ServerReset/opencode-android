@@ -31,10 +31,24 @@ import kotlinx.coroutines.launch
  * sidebar beside the session instead of a drawer under it.
  */
 object SidebarMetrics {
-    /** Material's expanded width, so the session beside the sidebar stays wider than a phone. */
-    val minimumWindowWidth: Dp = 840.dp
+    /** Material's medium width: a tablet, a foldable's inner screen, or a large phone in landscape. */
+    val minimumWindowWidth: Dp = 600.dp
     val minimumWindowHeight: Dp = 480.dp
+
+    /** The rail on an expanded window (840 dp and up). */
     val width: Dp = 320.dp
+
+    /** The rail on a medium window (600-839 dp), so the session beside it keeps room. */
+    val mediumWidth: Dp = 280.dp
+
+    /** Material's breakpoint: expanded gets the full rail, medium a narrower one. */
+    val expandedWidth: Dp = 840.dp
+
+    fun usesSidebar(windowWidth: Dp, windowHeight: Dp): Boolean =
+        windowWidth >= minimumWindowWidth && windowHeight >= minimumWindowHeight
+
+    /** The rail's width for [windowWidth] when [usesSidebar] is true. */
+    fun widthFor(windowWidth: Dp): Dp = if (windowWidth >= expandedWidth) width else mediumWidth
 }
 
 /**
