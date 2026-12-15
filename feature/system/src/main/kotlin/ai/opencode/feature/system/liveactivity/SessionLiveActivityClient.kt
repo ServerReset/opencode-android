@@ -421,9 +421,8 @@ class LiveSessionActivity internal constructor(private val system: LiveUpdateTra
                     return
                 }
                 // Re-inserting moves this session to the newest place in the order.
-                val run = runs.remove(sessionID) ?: Run(sessionID)
-                runs[sessionID] = run
-                trimTo(limit)
+                val run = runs[sessionID] ?: Run(sessionID)
+                for (evicted in runs.touchAndTrim(sessionID, run, limit)) evicted.end()
                 run.update(content, attributes)
                 if (runs.values.any { it.unsettled }) runner.startHeartbeat { apply(Request.Refresh) }
             }
@@ -447,6 +446,8 @@ class LiveSessionActivity internal constructor(private val system: LiveUpdateTra
         }
     }
 
+
+
     private fun endAll() {
         runner.stopHeartbeat()
         for (run in runs.values.toList()) run.end()
@@ -466,4 +467,16 @@ class LiveSessionActivity internal constructor(private val system: LiveUpdateTra
             LiveSessionActivity(LiveUpdateSystem.sessionRun(context), context)
         }
     }
+}
+
+/**
+ * Marks [sessionID] as newest in this order map, drops the oldest past [limit], and returns
+ * what was dropped. The map's first key is the least recently used.
+ */
+internal fun <T> LinkedHashMap<String, T>.touchAndTrim(sessionID: String, value: T, limit: Int): List<T> {
+    remove(sessionID)
+    this[sessionID] = value
+    val dropped = mutableListOf<T>()
+    while (size > limit) dropped += remove(keys.first()) ?: continue
+    return dropped
 }
