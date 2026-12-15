@@ -1,6 +1,6 @@
 name: Drive CI
 
-# Fork-only: builds the Android Auto module on a GitHub-hosted runner. The
+# Fork-only: builds and checks the car UI on a GitHub-hosted runner. The
 # upstream CI uses the organization's Blacksmith runner, which a fork does not
 # have.
 
@@ -30,9 +30,15 @@ jobs:
         run: install -Dm644 .github/gradle/maven-mirror.init.gradle.kts "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d/maven-mirror.init.gradle.kts"
       - name: Drive checks
         run: ./gradlew :app:assembleDebug :feature:drive:testDebugUnitTest :feature:auto:testDebugUnitTest --console=plain
-      - name: Verify the Android Auto service is in the phone APK
+      - name: Verify the phone APK has no Android Auto components
         run: |
-          "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump xmltree app/build/outputs/apk/debug/app-debug.apk --file AndroidManifest.xml | grep -q OpenCodeCarAppService
+          MANIFEST=$("$ANDROID_HOME/build-tools/37.0.0/aapt2" dump xmltree app/build/outputs/apk/debug/app-debug.apk --file AndroidManifest.xml)
+          if echo "$MANIFEST" | grep -q -E "CarAppService|MediaSessionService|MediaBrowserService|com.google.android.gms.car.application"; then
+            echo "Android Auto components found in the APK" >&2
+            exit 1
+          fi
+          echo "$MANIFEST" | grep -q CarHomeActivity
+          echo "No Android Auto components; the custom car UI is present."
       - uses: actions/upload-artifact@v4
         with:
           name: drive-apks
