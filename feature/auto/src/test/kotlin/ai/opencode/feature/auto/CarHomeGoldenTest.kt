@@ -1,16 +1,27 @@
 package ai.opencode.feature.auto
 
 import ai.opencode.core.ui.OpenCodeAppTheme
-import ai.opencode.server.OpenCodeClient
 import ai.opencode.feature.drive.DriveClient
+import ai.opencode.server.OpenCodeClient
+import ai.opencode.server.OpenCodeServer
+import ai.opencode.server.model.OpenCodeHomeSnapshot
+import ai.opencode.server.model.OpenCodePendingRequests
+import ai.opencode.server.model.OpenCodeSession
+import ai.opencode.server.model.OpenCodeTranscriptItem
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performSemanticsAction
 import java.io.File
+import java.time.Instant
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -22,9 +33,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * A rendered-UI assertion: CarHomeScreen is drawn at 1920x720 and compared with the golden
- * PNG. The first run (or a run with `-Dcar.golden.record=true`) writes the golden into
- * `src/test/resources` and fails; later runs compare with a small tolerance.
+ * Rendered-UI assertions: CarHomeScreen is drawn at 1920x720 and compared with the golden
+ * PNGs. A missing golden (or a run with `-Dcar.golden.record=true`) is written and fails;
+ * later runs compare with a 0.5% mean tolerance.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -38,27 +49,89 @@ class CarHomeGoldenTest {
         override fun restriction() = value
     }
 
-    @Test
-    fun carHomeMatchesItsGolden() = capture(CarRestrictions.unavailable(), "car-home-golden.png")
+    private val chatSession = OpenCodeSession(
+        id = "ses_1",
+        serverTitle = "Fix the build",
+        projectID = "prj_1",
+        directory = "/work/app",
+        updatedAt = Instant.parse("2026-12-08T12:00:00Z"),
+    )
+
+    private fun chatDrive(): DriveClient = DriveClient(
+        OpenCodeClient.testValue.copy(
+            homeSnapshot = {
+                OpenCodeHomeSnapshot(projects = emptyList(), sessions = listOf(chatSession), activeSessionIDs = emptySet())
+            },
+            getSession = { _, _ -> chatSession },
+            transcript = { _, _, _ ->
+                listOf(OpenCodeTranscriptItem.AssistantMarkdown("m1", "Running **the** tests.\n\n```kotlin\nval x = 1\n```"))
+            },
+            isSessionActive = { _, _ -> false },
+            familyPendingRequests = { _, _, _ -> OpenCodePendingRequests(emptyList()) },
+        ),
+    )
 
     @Test
-    fun carDrivenDrivingMatchesItsGolden() = capture(FakeRestrictions(CarRestriction.Driving), "car-home-driving-golden.png")
+    fun carHomeMatchesItsGolden() = capture("car-home-golden.png") {
+        CarHomeScreen(
+            drive = DriveClient(OpenCodeClient.testValue),
+            initialServer = null,
+            voice = CarVoiceInput { true },
+            speaker = CarSpeaker {},
+            restrictions = CarRestrictions.unavailable(),
+        )
+    }
 
     @Test
-    fun carDrivenParkedMatchesItsGolden() = capture(FakeRestrictions(CarRestriction.Parked), "car-home-parked-golden.png")
+    fun carDrivenDrivingMatchesItsGolden() = capture("car-home-driving-golden.png") {
+        CarHomeScreen(
+            drive = DriveClient(OpenCodeClient.testValue),
+            initialServer = null,
+            voice = CarVoiceInput { true },
+            speaker = CarSpeaker {},
+            restrictions = FakeRestrictions(CarRestriction.Driving),
+        )
+    }
 
-    private fun capture(restrictions: CarRestrictions, name: String) {
+    @Test
+    fun carDrivenParkedMatchesItsGolden() = capture("car-home-parked-golden.png") {
+        CarHomeScreen(
+            drive = DriveClient(OpenCodeClient.testValue),
+            initialServer = null,
+            voice = CarVoiceInput { true },
+            speaker = CarSpeaker {},
+            restrictions = FakeRestrictions(CarRestriction.Parked),
+        )
+    }
+
+    /** The chat itself: a session picked and its reply drawn by the mobile Markdown renderer. */
+    @Test
+    fun carChatMatchesItsGolden() = capture(
+        name = "car-home-chat-golden.png",
+        content = {
+            CarHomeScreen(
+                drive = chatDrive(),
+                initialServer = OpenCodeServer(url = "http://127.0.0.1:4096", username = "", password = ""),
+                voice = CarVoiceInput { true },
+                speaker = CarSpeaker {},
+                restrictions = CarRestrictions.unavailable(),
+            )
+        },
+        beforeCapture = {
+            compose.waitUntil(5_000) { compose.onAllNodesWithTag("car-session-ses_1").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithTag("car-session-ses_1").performSemanticsAction(SemanticsActions.OnClick)
+            compose.waitUntil(5_000) { compose.onAllNodesWithTag("car-message-m1").fetchSemanticsNodes().isNotEmpty() }
+        },
+    )
+
+    private fun capture(name: String, beforeCapture: () -> Unit = {}, content: @Composable () -> Unit) {
         compose.setContent {
             OpenCodeAppTheme {
-                CarHomeScreen(
-                    drive = DriveClient(OpenCodeClient.testValue),
-                    initialServer = null,
-                    voice = CarVoiceInput { true },
-                    speaker = CarSpeaker {},
-                    restrictions = restrictions,
-                )
+                content()
             }
         }
+        compose.waitForIdle()
+        beforeCapture()
         compose.waitForIdle()
         val actual = compose.onRoot().captureToImage().asAndroidBitmap()
         val goldenFile = File("src/test/resources/$name")
