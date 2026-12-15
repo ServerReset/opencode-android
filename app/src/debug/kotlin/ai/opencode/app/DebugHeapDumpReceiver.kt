@@ -25,7 +25,7 @@ class DebugHeapDumpReceiver : BroadcastReceiver() {
                 val file = File(context.cacheDir, "debug-heap.hprof")
                 file.delete()
                 Debug.dumpHprofData(file.absolutePath)
-                AppLog.app.notice { "Debug heap dump: ${file.length()} bytes" }
+                AppLog.app.notice { "Debug heap dump: ${file.length()} bytes, limit=${Runtime.getRuntime().maxMemory()}" }
             } catch (failure: Throwable) {
                 AppLog.app.error { "Debug heap dump failed: ${failure::class.java.simpleName}" }
             } finally {
