@@ -72,7 +72,7 @@ class CarHomeGoldenTest {
         assertEquals("golden width", golden.width, actual.width)
         assertEquals("golden height", golden.height, actual.height)
         val difference = difference(actual, golden)
-        assertTrue("mean difference ${"%.2f".format(difference)}% is over 2%", difference <= 2.0)
+        assertTrue("mean difference ${"%.2f".format(difference)}% is over 0.5%", difference <= 0.5)
     }
 
     /** Mean per-channel difference in percent, sampled every second pixel. */
