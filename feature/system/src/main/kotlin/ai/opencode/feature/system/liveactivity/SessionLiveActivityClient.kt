@@ -10,6 +10,7 @@ import ai.opencode.core.sharing.shared
 import ai.opencode.core.strings.localized
 import ai.opencode.feature.system.R
 import ai.opencode.feature.system.notifications.SessionAttentionNotifications
+import ai.opencode.feature.system.notifications.SystemNotificationChannels
 import ai.opencode.feature.system.liveactivity.SessionActivityAttributes.ContentState.Phase
 import ai.opencode.server.OpenCodeLiveContentEvent
 import ai.opencode.server.model.OpenCodeToolCall
@@ -245,7 +246,7 @@ private val sessionActivityStepThrottle: SessionActivityStepThrottle by lazy {
  * Android has no background task to hold: the settle window runs on this object's scope, and a
  * settled run's notification is re-posted not ongoing with [SETTLED_LINGER] as its timeout.
  */
-class LiveSessionActivity internal constructor(private val system: LiveUpdateTracker, private val context: android.content.Context) {
+class LiveSessionActivity internal constructor(private val trackers: List<LiveUpdateTracker>, private val context: android.content.Context) {
     typealias Content = SessionActivityAttributes.ContentState
 
     sealed interface Request {
@@ -262,10 +263,10 @@ class LiveSessionActivity internal constructor(private val system: LiveUpdateTra
     /** In use order: the first is the oldest and goes first over the limit. */
     private val runs = LinkedHashMap<String, Run>()
 
-    private val capacity: Int get() = shared(SharedKeys.sessionActivityLimit).value.capacity
+    private val capacity: Int get() = shared(SharedKeys.sessionActivityLimit).value.capacity.coerceAtMost(trackers.size)
 
     /** One session's notification, and everything that follows its run. */
-    private inner class Run(val sessionID: String) {
+    private inner class Run(val sessionID: String, val tracker: LiveUpdateTracker) {
         private var activityID: String? = null
         private var attributes: SessionActivityAttributes? = null
         private var content: Content? = null
@@ -302,7 +303,7 @@ class LiveSessionActivity internal constructor(private val system: LiveUpdateTra
         fun refresh() {
             val content = content
             val id = activityID
-            if (content == null || content.phase.isSettled || id == null || system.state(id)?.isShowing != true) return
+            if (content == null || content.phase.isSettled || id == null || tracker.state(id)?.isShowing != true) return
             post(id, content, LiveVoiceActivity.staleDate())
         }
 
@@ -321,7 +322,7 @@ class LiveSessionActivity internal constructor(private val system: LiveUpdateTra
             cancelPendingEnd()
             activityID?.let { id ->
                 record("session_activity_ended", "id=$id")
-                system.end(id)
+                tracker.end(id)
             }
             activityID = null
             attributes = null
@@ -335,7 +336,7 @@ class LiveSessionActivity internal constructor(private val system: LiveUpdateTra
             if (!content.phase.isSettled) cancelPendingEnd()
             val id = activityID
             if (id != null) {
-                if (system.state(id)?.isShowing == true) {
+                if (tracker.state(id)?.isShowing == true) {
                     post(id, content, staleDate(content))
                     if (content.phase.isSettled) settle(id)
                     return
@@ -349,7 +350,7 @@ class LiveSessionActivity internal constructor(private val system: LiveUpdateTra
             val attributes = attributes
             if (isDeclined || content.phase.isSettled || attributes == null) return
             try {
-                val newID = system.request(LiveVoiceActivity.staleDate()) { activityID, timeout ->
+                val newID = tracker.request(LiveVoiceActivity.staleDate()) { activityID, timeout ->
                     SessionRunLiveActivity.notification(context, activityID, attributes, content, timeout)
                 }
                 activityID = newID
@@ -363,7 +364,7 @@ class LiveSessionActivity internal constructor(private val system: LiveUpdateTra
 
         private fun post(id: String, content: Content, staleDate: Instant, ended: Boolean = false) {
             val attributes = attributes ?: return
-            system.update(id, staleDate) { activityID, timeout ->
+            tracker.update(id, staleDate) { activityID, timeout ->
                 SessionRunLiveActivity.notification(context, activityID, attributes, content, timeout, ended)
             }
         }
@@ -421,7 +422,7 @@ class LiveSessionActivity internal constructor(private val system: LiveUpdateTra
                     return
                 }
                 // Re-inserting moves this session to the newest place in the order.
-                val run = runs[sessionID] ?: Run(sessionID)
+                val run = runs[sessionID] ?: Run(sessionID, nextTracker())
                 for (evicted in runs.touchAndTrim(sessionID, run, limit)) evicted.end()
                 run.update(content, attributes)
                 if (runs.values.any { it.unsettled }) runner.startHeartbeat { apply(Request.Refresh) }
@@ -432,7 +433,7 @@ class LiveSessionActivity internal constructor(private val system: LiveUpdateTra
             }
             is Request.FinishSettled -> runs.values.firstOrNull { it.owns(request.activityID) }?.finishSettled()
             is Request.Dismissed -> {
-                system.dismissed(request.activityID)
+                runs.values.firstOrNull { it.owns(request.activityID) }?.tracker?.dismissed(request.activityID)
                 runs.entries.removeAll { it.value.owns(request.activityID) }
             }
         }
@@ -448,11 +449,20 @@ class LiveSessionActivity internal constructor(private val system: LiveUpdateTra
 
 
 
+    /** A tracker no live run holds; at capacity the oldest run ends first. */
+    private fun nextTracker(): LiveUpdateTracker {
+        val used = runs.values.mapTo(HashSet()) { it.tracker }
+        trackers.firstOrNull { it !in used }?.let { return it }
+        runs.remove(runs.keys.first())?.end()
+        val after = runs.values.mapTo(HashSet()) { it.tracker }
+        return trackers.first { it !in after }
+    }
+
     private fun endAll() {
         runner.stopHeartbeat()
         for (run in runs.values.toList()) run.end()
         runs.clear()
-        system.endAll()
+        trackers.forEach { it.endAll() }
     }
 
     private fun record(name: String, detail: String) = AppLog.voice.info { "$name $detail" }
@@ -462,9 +472,19 @@ class LiveSessionActivity internal constructor(private val system: LiveUpdateTra
         val SETTLE_WINDOW: Duration = 3.seconds
         val SETTLED_LINGER: Duration = 4.minutes
 
+        /** Notification slots: one Live Activity each, [NotificationID] plus the slot. */
+        const val MAX_ACTIVITIES = 8
+
         internal val shared: LiveSessionActivity by lazy {
             val context = dependency(AppContext).applicationContext
-            LiveSessionActivity(LiveUpdateSystem.sessionRun(context), context)
+            val trackers = (0 until MAX_ACTIVITIES).map { slot ->
+                if (slot == 0) {
+                    LiveUpdateSystem.sessionRun(context)
+                } else {
+                    LiveUpdateTracker(context, SessionRunLiveActivity.NOTIFICATION_ID + slot, SystemNotificationChannels.SESSION_RUN)
+                }
+            }
+            LiveSessionActivity(trackers, context)
         }
     }
 }
