@@ -30,6 +30,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.time.Instant
@@ -173,6 +175,15 @@ class CarHomeScreenTest {
         setContent(restrictions = FakeRestrictions(CarRestriction.Parked))
         compose.waitUntil(5_000) { compose.onAllNodesWithText("Parked").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Keyboard").assertExists()
+    }
+
+    @Test
+    fun aNewReplyIsALiveRegionForTalkBack() {
+        setContent()
+        openFirstSession()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Running the tests").fetchSemanticsNodes().isNotEmpty() }
+        val node = compose.onNodeWithText("Running the tests").fetchSemanticsNode()
+        assertEquals(LiveRegionMode.Polite, node.config[SemanticsProperties.LiveRegion])
     }
 
     @Test
