@@ -16,10 +16,11 @@
                 <action android:name="ai.opencode.feature.auto.CAR_HOME" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
-            <!-- Parked-only on Automotive OS: the custom UI has no driving restrictions. -->
+            <!-- Allowed on the road: the UI enforces the car's driving restrictions itself
+                 (voice-only while driving, the keyboard only while parked, read-aloud). -->
             <meta-data
                 android:name="distractionOptimized"
-                android:value="false" />
+                android:value="true" />
         </activity>
 
         <!-- The Automotive OS launcher entry. Disabled by default and enabled by
