@@ -364,6 +364,30 @@ class CarHomeGoldenTest {
 
     @Test
     @Config(qualifiers = "w950dp-h800dp-mdpi")
+    fun anEmptyServerInvitesTheFirstSession() {
+        compose.setContent {
+            OpenCodeAppTheme {
+                CarHomeScreen(
+                    drive = DriveClient(
+                        OpenCodeClient.testValue.copy(
+                            homeSnapshot = {
+                                OpenCodeHomeSnapshot(projects = emptyList(), sessions = emptyList(), activeSessionIDs = emptySet())
+                            },
+                        ),
+                    ),
+                    initialServer = OpenCodeServer(url = "http://127.0.0.1:4096", username = "", password = ""),
+                    voice = CarVoiceInput { true },
+                    speaker = CarSpeaker {},
+                    restrictions = CarRestrictions.unavailable(),
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("No sessions yet.").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    @Config(qualifiers = "w950dp-h800dp-mdpi")
     fun theNoServerStateOffersRetry() {
         compose.setContent {
             OpenCodeAppTheme {
