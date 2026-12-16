@@ -69,7 +69,7 @@ Releases (signed with the project key, so they install over each other) are at
   pass on the `car-emulator` VM's Android Automotive emulator:
 
   ```sh
-  adb install -r app-debug.apk app-debug-androidTest.apk
+  adb install-multiple -r app-debug.apk app-debug-androidTest.apk
   adb shell am instrument --user 10 -w -e class ai.opencode.app.CarHomeScreenTest \
       ai.opencode.drive.debug.test/androidx.test.runner.AndroidJUnitRunner
   # OK (16 tests)
