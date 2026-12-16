@@ -67,4 +67,11 @@ class AutoTemplateTest {
         val template = VoiceReplyScreen(carContext).onGetTemplate()
         assertTrue("expected a search template, was ${template::class.java.simpleName}", template is SearchTemplate)
     }
+
+    @Test
+    fun theVoiceReplyHintInvitesSpeechOrText() {
+        val carContext = carContext()
+        val template = VoiceReplyScreen(carContext).onGetTemplate() as SearchTemplate
+        assertEquals("Speak or type your reply", template.searchHint)
+    }
 }
