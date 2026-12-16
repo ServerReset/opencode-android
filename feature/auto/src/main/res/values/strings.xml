@@ -65,5 +65,7 @@
     <string name="car_no_server_title">No server connected</string>
     <string name="car_no_server_detail">Pair your computer in the OpenCode app, then come back.</string>
     <string name="car_retry">Retry</string>
+    <string name="car_connecting_title">Connecting…</string>
+    <string name="car_connecting_detail">Looking for your computer.</string>
     <string name="car_session_empty">No messages yet.</string>
 </resources>
