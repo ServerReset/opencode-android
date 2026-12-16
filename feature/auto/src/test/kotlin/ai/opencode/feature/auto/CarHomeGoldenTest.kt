@@ -28,6 +28,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import java.io.File
 import java.time.Instant
 import kotlin.math.abs
@@ -499,6 +500,24 @@ class CarHomeGoldenTest {
         compose.onNodeWithText("Keyboard").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         compose.onNodeWithText("Send").assertIsNotEnabled()
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h720dp-mdpi")
+    fun aDraftEnablesTheSendButton() {
+        compose.setContent {
+            OpenCodeAppTheme {
+                chatScreen()()
+            }
+        }
+        compose.waitForIdle()
+        openChat()
+        compose.onNodeWithText("Driving").performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithText("Keyboard").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        compose.onNodeWithTag("car-composer").performTextInput("Run the tests")
+        compose.waitForIdle()
+        compose.onNodeWithText("Send").assertIsEnabled()
     }
 
     @Test
