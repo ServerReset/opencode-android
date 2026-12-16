@@ -67,6 +67,9 @@ Releases (signed with the project key, so they install over each other) are at
   `:feature:media` 13 - 3318 tests, 0 failures. One timing assertion in
   `AgentFileLoadingTests` failed once on the loaded shared VM and passed on
   rerun; it measures a JSON-formatting duration, not behaviour.
+- On a foldable AVD (Fold-in, 7.6 in, API 37, 1768x2208): 0.22.1 installs,
+  pairs with a live server and renders the sessions list and the session
+  pane - the form factor a reported device failure needed.
 - `CarRestrictionsTests` - restriction mapping, manual precedence, and the
   unavailable probe on phones.
 - `CarHomeGoldenTest` - renders `CarHomeScreen` with Robolectric at 1920x720 and
