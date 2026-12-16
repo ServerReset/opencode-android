@@ -372,6 +372,23 @@ class CarHomeGoldenTest {
     }
 
     @Test
+    @Config(qualifiers = "w950dp-h800dp-night-mdpi")
+    fun thePermissionCardComposesAtNight() {
+        val pending = OpenCodePendingRequests(
+            listOf(OpenCodePermissionRequest(id = "perm_1", sessionID = "ses_1", action = "bash", resources = listOf("rm -rf /tmp/x"))),
+        )
+        compose.setContent {
+            OpenCodeAppTheme {
+                chatScreen(pending)()
+            }
+        }
+        compose.waitForIdle()
+        openChat()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Approve bash?").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Approve").assertExists()
+    }
+
+    @Test
     @Config(qualifiers = "w950dp-h800dp-mdpi")
     fun theEmptyPaneInvitesASession() {
         compose.setContent {
