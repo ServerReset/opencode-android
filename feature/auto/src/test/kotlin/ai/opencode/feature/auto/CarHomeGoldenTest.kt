@@ -130,12 +130,13 @@ class CarHomeGoldenTest {
         pending: OpenCodePendingRequests = OpenCodePendingRequests(emptyList()),
         active: Boolean = false,
         voice: CarVoiceInput = CarVoiceInput { true },
+        speaker: CarSpeaker = CarSpeaker {},
     ): @Composable () -> Unit = {
         CarHomeScreen(
             drive = chatDrive(pending, active),
             initialServer = OpenCodeServer(url = "http://127.0.0.1:4096", username = "", password = ""),
             voice = voice,
-            speaker = CarSpeaker {},
+            speaker = speaker,
             restrictions = CarRestrictions.unavailable(),
         )
     }
@@ -393,6 +394,30 @@ class CarHomeGoldenTest {
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("car-speak").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("car-speak").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("car-composer").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    @Config(qualifiers = "w950dp-h800dp-mdpi")
+    fun theNewestReplyIsReadAloudWhileDriving() {
+        val spoken = mutableListOf<String>()
+        compose.setContent {
+            OpenCodeAppTheme {
+                chatScreen(
+                    speaker = object : CarSpeaker {
+                        override fun speak(text: String) {
+                            spoken += text
+                        }
+                    },
+                )()
+            }
+        }
+        compose.waitForIdle()
+        openChat()
+        compose.waitUntil(5_000) { spoken.isNotEmpty() }
+        assertTrue(
+            "the newest reply is read aloud, flattened for speech",
+            spoken.single().let { it.startsWith("Running the tests.") && it.contains("val x = 1") },
+        )
     }
 
     @Test
