@@ -18,6 +18,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -276,6 +278,20 @@ class CarHomeGoldenTest {
         compose.waitForIdle()
         openChat()
         compose.waitUntil(5_000) { compose.onAllNodesWithText("Approval needed").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    @Config(qualifiers = "w950dp-h800dp-mdpi")
+    fun theRailRefreshWaitsForASession() {
+        compose.setContent {
+            OpenCodeAppTheme {
+                chatScreen()()
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Refresh").assertIsNotEnabled()
+        openChat()
+        compose.onNodeWithText("Refresh").assertIsEnabled()
     }
 
     @Test
