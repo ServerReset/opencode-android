@@ -278,6 +278,22 @@ class CarHomeGoldenTest {
     }
 
     @Test
+    @Config(qualifiers = "w480dp-h320dp-mdpi")
+    fun theStopControlFitsTheTinyHeadUnit() {
+        compose.setContent {
+            OpenCodeAppTheme {
+                chatScreen(active = true)()
+            }
+        }
+        compose.waitForIdle()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("car-sessions").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("car-sessions").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("car-session-ses_1").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("car-session-ses_1").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Stop").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
     @Config(qualifiers = "w480dp-h960dp-mdpi")
     fun theCarUiComposesInATallNarrowWindow() {
         compose.setContent {
