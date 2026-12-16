@@ -46,4 +46,11 @@ class AutoTemplateTest {
         val template = ReplyScreen(carContext) { }.onGetTemplate()
         assertTrue("expected a list template, was ${template::class.java.simpleName}", template is ListTemplate)
     }
+
+    @Test
+    fun theVoiceReplyScreenAsksForSpeechOrText() {
+        val carContext = carContext()
+        val template = VoiceReplyScreen(carContext).onGetTemplate()
+        assertTrue("expected a search template, was ${template::class.java.simpleName}", template is SearchTemplate)
+    }
 }
