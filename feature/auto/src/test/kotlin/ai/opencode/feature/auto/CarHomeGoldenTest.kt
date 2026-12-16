@@ -284,6 +284,22 @@ class CarHomeGoldenTest {
 
     @Test
     @Config(qualifiers = "w950dp-h800dp-mdpi")
+    fun theWideLayoutHasNoSessionsOverlayControl() {
+        compose.setContent {
+            OpenCodeAppTheme {
+                chatScreen()()
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("car-session-ses_1").assertExists()
+        assertTrue(
+            "the rail is a pane on wide layouts",
+            compose.onAllNodesWithTag("car-sessions").fetchSemanticsNodes().isEmpty(),
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "w950dp-h800dp-mdpi")
     fun stopAsksForASecondTap() {
         compose.setContent {
             OpenCodeAppTheme {
