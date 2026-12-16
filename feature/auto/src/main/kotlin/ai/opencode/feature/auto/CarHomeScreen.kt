@@ -293,9 +293,9 @@ fun CarHomeScreen(
         }
     }
 
-    LaunchedEffect(messages, isParked, isMuted) {
+    LaunchedEffect(messages, isParked, isMuted, running) {
         val newest = messages.firstOrNull() ?: return@LaunchedEffect
-        if (isParked || isMuted || newest.id == spokenID) return@LaunchedEffect
+        if (isParked || isMuted || running || newest.id == spokenID) return@LaunchedEffect
         spokenID = newest.id
         runCatching { speaker.speak(carPlainText(newest.text)) }
     }
