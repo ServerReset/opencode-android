@@ -16,3 +16,8 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.junit)
 }
+
+// `-Dcar.golden.record=true` re-records the car UI goldens (see CarHomeGoldenTest).
+tasks.withType<Test>().configureEach {
+    systemProperty("car.golden.record", System.getProperty("car.golden.record", "false"))
+}
