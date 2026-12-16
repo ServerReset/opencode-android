@@ -70,15 +70,16 @@ class CarHomeGoldenTest {
     private fun chatDrive(
         pending: OpenCodePendingRequests = OpenCodePendingRequests(emptyList()),
         active: Boolean = false,
+        transcript: List<OpenCodeTranscriptItem> = listOf(
+            OpenCodeTranscriptItem.AssistantMarkdown("m1", "Running **the** tests.\n\n```kotlin\nval x = 1\n```"),
+        ),
     ): DriveClient = DriveClient(
         OpenCodeClient.testValue.copy(
             homeSnapshot = {
                 OpenCodeHomeSnapshot(projects = emptyList(), sessions = listOf(chatSession), activeSessionIDs = emptySet())
             },
             getSession = { _, _ -> chatSession },
-            transcript = { _, _, _ ->
-                listOf(OpenCodeTranscriptItem.AssistantMarkdown("m1", "Running **the** tests.\n\n```kotlin\nval x = 1\n```"))
-            },
+            transcript = { _, _, _ -> transcript },
             isSessionActive = { _, _ -> active },
             familyPendingRequests = { _, _, _ -> pending },
         ),
@@ -404,6 +405,26 @@ class CarHomeGoldenTest {
         }
         compose.waitForIdle()
         compose.waitUntil(5_000) { compose.onAllNodesWithText("No sessions yet.").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    @Config(qualifiers = "w950dp-h800dp-mdpi")
+    fun anEmptySessionSaysThereAreNoRecentReplies() {
+        compose.setContent {
+            OpenCodeAppTheme {
+                CarHomeScreen(
+                    drive = chatDrive(transcript = emptyList()),
+                    initialServer = OpenCodeServer(url = "http://127.0.0.1:4096", username = "", password = ""),
+                    voice = CarVoiceInput { true },
+                    speaker = CarSpeaker {},
+                    restrictions = CarRestrictions.unavailable(),
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("car-session-ses_1").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("car-session-ses_1").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("No recent replies yet.").fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test
