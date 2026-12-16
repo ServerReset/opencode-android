@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -213,6 +214,25 @@ class CarHomeGoldenTest {
             "the filter is offered while parked",
             compose.onAllNodesWithText("Filter sessions", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty(),
         )
+    }
+
+    @Test
+    @Config(qualifiers = "w950dp-h800dp-mdpi")
+    fun aFilterWithNoMatchesShowsTheEmptyRailHint() {
+        compose.setContent {
+            OpenCodeAppTheme {
+                chatScreen()()
+            }
+        }
+        compose.waitForIdle()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Driving").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Driving").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        compose.onNode(hasSetTextAction()).performTextInput("zzz")
+        compose.waitForIdle()
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithText("No matching sessions.").fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     @Test
