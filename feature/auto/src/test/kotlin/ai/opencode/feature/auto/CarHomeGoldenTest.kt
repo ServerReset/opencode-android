@@ -336,6 +336,30 @@ class CarHomeGoldenTest {
 
     @Test
     @Config(qualifiers = "w950dp-h800dp-mdpi")
+    fun mutingStopsTheReadAloud() {
+        var stopped = false
+        compose.setContent {
+            OpenCodeAppTheme {
+                chatScreen(
+                    speaker = object : CarSpeaker {
+                        override fun speak(text: String) {}
+                        override fun stop() {
+                            stopped = true
+                        }
+                    },
+                )()
+            }
+        }
+        compose.waitForIdle()
+        openChat()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Mute").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Mute").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertTrue("muting stops the spoken reply", stopped)
+    }
+
+    @Test
+    @Config(qualifiers = "w950dp-h800dp-mdpi")
     fun stopAsksForASecondTap() {
         compose.setContent {
             OpenCodeAppTheme {
