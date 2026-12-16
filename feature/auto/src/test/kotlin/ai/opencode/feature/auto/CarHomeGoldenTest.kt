@@ -340,6 +340,27 @@ class CarHomeGoldenTest {
 
     @Test
     @Config(qualifiers = "w950dp-h800dp-mdpi")
+    fun theNoServerStateOffersRetry() {
+        compose.setContent {
+            OpenCodeAppTheme {
+                CarHomeScreen(
+                    drive = DriveClient(OpenCodeClient.testValue),
+                    initialServer = null,
+                    voice = CarVoiceInput { true },
+                    speaker = CarSpeaker {},
+                    restrictions = CarRestrictions.unavailable(),
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText("No server connected").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Retry").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w950dp-h800dp-mdpi")
     fun theWideLayoutHasNoSessionsOverlayControl() {
         compose.setContent {
             OpenCodeAppTheme {
