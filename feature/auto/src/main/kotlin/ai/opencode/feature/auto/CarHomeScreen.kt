@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -669,6 +670,7 @@ private fun CarChip(selected: Boolean, label: String, onClick: () -> Unit, enabl
         selected = selected,
         onClick = onClick,
         enabled = enabled,
+        modifier = Modifier.heightIn(min = 48.dp),
         label = { Text(label, style = OpenCodeTextStyles.footnote) },
         shape = OpenCodeShape.capsule,
         colors = FilterChipDefaults.filterChipColors(
