@@ -55,6 +55,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
@@ -391,6 +393,15 @@ fun CarHomeScreen(
                     onRefresh = ::loadSessions,
                     onNewSession = ::newSession,
                     onOpen = ::open,
+                    isParked = isParked,
+                    onParkedChange = {
+                        manualParked = it
+                        if (!it) wantsKeyboard = false
+                    },
+                    input = input,
+                    onKeyboardToggle = { wantsKeyboard = !wantsKeyboard },
+                    onRefreshSession = ::refreshSession,
+                    hasSession = selected != null,
                     modifier = Modifier.width(CarHomeLayout.railWidthDp(scale).dp).fillMaxHeight(),
                 )
                 Box(Modifier.width(1.dp).fillMaxHeight().background(OpenCodeTheme.colors.border))
@@ -454,6 +465,15 @@ fun CarHomeScreen(
                     showRail = false
                 },
                 onClose = { showRail = false },
+                isParked = isParked,
+                onParkedChange = {
+                    manualParked = it
+                    if (!it) wantsKeyboard = false
+                },
+                input = input,
+                onKeyboardToggle = { wantsKeyboard = !wantsKeyboard },
+                onRefreshSession = ::refreshSession,
+                hasSession = selected != null,
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -556,6 +576,12 @@ private fun SessionRail(
     onOpen: (DriveSession) -> Unit,
     modifier: Modifier = Modifier,
     onClose: (() -> Unit)? = null,
+    isParked: Boolean = true,
+    onParkedChange: (Boolean) -> Unit = {},
+    input: CarInput = CarInput.Voice,
+    onKeyboardToggle: () -> Unit = {},
+    onRefreshSession: () -> Unit = {},
+    hasSession: Boolean = false,
 ) {
     val colors = OpenCodeTheme.colors
     val shown = if (filter.isBlank()) sessions else sessions.filter { it.title.contains(filter, ignoreCase = true) }
@@ -575,6 +601,30 @@ private fun SessionRail(
             )
             RailIcon(SFSymbol.ArrowClockwise, stringResource(R.string.car_refresh_sessions), onRefresh)
             if (onClose != null) RailIcon(SFSymbol.Xmark, stringResource(R.string.car_close_sessions), onClose)
+        }
+        Spacer(Modifier.height(OpenCodeSpacing.s8))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(OpenCodeSpacing.s8),
+            verticalArrangement = Arrangement.spacedBy(OpenCodeSpacing.s6),
+        ) {
+            CarChip(
+                selected = isParked,
+                label = stringResource(if (isParked) R.string.car_parked else R.string.car_driving),
+                onClick = { onParkedChange(!isParked) },
+            )
+            if (isParked) {
+                CarChip(
+                    selected = input == CarInput.Keyboard,
+                    label = stringResource(if (input == CarInput.Keyboard) R.string.car_voice else R.string.car_keyboard),
+                    onClick = onKeyboardToggle,
+                )
+            }
+            CarChip(
+                selected = false,
+                label = stringResource(R.string.car_refresh),
+                onClick = onRefreshSession,
+                enabled = hasSession,
+            )
         }
         if (canFilter) {
             Spacer(Modifier.height(OpenCodeSpacing.s8))
@@ -610,6 +660,30 @@ private fun SessionRail(
             }
         }
     }
+}
+
+@Composable
+private fun CarChip(selected: Boolean, label: String, onClick: () -> Unit, enabled: Boolean = true) {
+    val scheme = OpenCodeTheme.colorScheme
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        enabled = enabled,
+        label = { Text(label, style = OpenCodeTextStyles.footnote) },
+        shape = OpenCodeShape.capsule,
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = Color.Transparent,
+            labelColor = scheme.onSurfaceVariant,
+            selectedContainerColor = scheme.secondaryContainer,
+            selectedLabelColor = scheme.onSecondaryContainer,
+        ),
+        border = FilterChipDefaults.filterChipBorder(
+            enabled = enabled,
+            selected = selected,
+            borderColor = scheme.outlineVariant,
+            selectedBorderColor = scheme.secondary,
+        ),
+    )
 }
 
 @Composable
@@ -742,16 +816,6 @@ private fun Chat(
             verticalArrangement = Arrangement.spacedBy(OpenCodeSpacing.s8),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            OpenCodeSecondaryButton(
-                text = stringResource(if (isParked) R.string.car_parked else R.string.car_driving),
-                onClick = { onParkedChange(!isParked) },
-            )
-            if (isParked) {
-                OpenCodeSecondaryButton(
-                    text = stringResource(if (input == CarInput.Keyboard) R.string.car_voice else R.string.car_keyboard),
-                    onClick = onKeyboardToggle,
-                )
-            }
             if (!isParked) {
                 OpenCodeSecondaryButton(
                     text = stringResource(if (isMuted) R.string.car_unmute else R.string.car_mute),
@@ -771,8 +835,6 @@ private fun Chat(
                     },
                     role = ai.opencode.core.ui.OpenCodeButtonRole.Destructive,
                 )
-            } else {
-                OpenCodeSecondaryButton(text = stringResource(R.string.car_refresh), onClick = onRefresh, enabled = hasSession)
             }
         }
         Spacer(Modifier.height(OpenCodeSpacing.s12))
