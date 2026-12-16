@@ -25,6 +25,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -515,6 +516,26 @@ class CarHomeGoldenTest {
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("car-session-ses_1").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("car-session-ses_1").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("car-speak").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    @Config(qualifiers = "w480dp-h320dp-mdpi")
+    fun theSessionsOverlayCloses() {
+        compose.setContent {
+            OpenCodeAppTheme {
+                chatScreen()()
+            }
+        }
+        compose.waitForIdle()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("car-sessions").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("car-sessions").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("car-session-ses_1").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("Close sessions").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertTrue(
+            "the sessions overlay is gone",
+            compose.onAllNodesWithTag("car-session-ses_1").fetchSemanticsNodes().isEmpty(),
+        )
     }
 
     @Test
