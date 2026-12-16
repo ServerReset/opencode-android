@@ -193,6 +193,28 @@ class CarHomeGoldenTest {
 
     @Test
     @Config(qualifiers = "w950dp-h800dp-mdpi")
+    fun theSessionFilterIsOnlyOfferedWhileParked() {
+        compose.setContent {
+            OpenCodeAppTheme {
+                chatScreen()()
+            }
+        }
+        compose.waitForIdle()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Driving").fetchSemanticsNodes().isNotEmpty() }
+        assertTrue(
+            "the filter is hidden while driving",
+            compose.onAllNodesWithText("Filter sessions", useUnmergedTree = true).fetchSemanticsNodes().isEmpty(),
+        )
+        compose.onNodeWithText("Driving").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertTrue(
+            "the filter is offered while parked",
+            compose.onAllNodesWithText("Filter sessions", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty(),
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "w950dp-h800dp-mdpi")
     fun theParkedChipOffersTheKeyboard() {
         compose.setContent {
             OpenCodeAppTheme {
