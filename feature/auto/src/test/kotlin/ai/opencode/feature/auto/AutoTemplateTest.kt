@@ -3,9 +3,11 @@ package ai.opencode.feature.auto
 import android.content.Context
 import androidx.car.app.model.ListTemplate
 import androidx.car.app.model.MessageTemplate
+import androidx.car.app.model.Row
 import androidx.car.app.model.SearchTemplate
 import androidx.car.app.testing.TestCarContext
 import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,6 +47,11 @@ class AutoTemplateTest {
         val carContext = carContext()
         val template = ReplyScreen(carContext) { }.onGetTemplate()
         assertTrue("expected a list template, was ${template::class.java.simpleName}", template is ListTemplate)
+        assertEquals(
+            listOf("Speak a reply", "Continue", "Fix what failed and continue", "What’s the status?", "Run the tests"),
+            (template as ListTemplate).singleList?.items.orEmpty()
+                .map { (it as Row).title?.toCharSequence().toString() },
+        )
     }
 
     @Test
