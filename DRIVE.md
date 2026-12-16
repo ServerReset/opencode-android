@@ -61,6 +61,12 @@ Releases (signed with the project key, so they install over each other) are at
 - `:app`'s own JVM suite (`./gradlew :app:testDebugUnitTest`) - 182 tests,
   0 failures on the 0.22.1 tree (the pairing, server-switching, notification
   and live-activity reducers included).
+- The remaining module suites on the same tree - `:core` 143, `:server` 378,
+  `:feature:settings` 127, `:feature:session` 877, `:feature:drawer` 553,
+  `:feature:transcript` 250, `:feature:composer` 217, `:feature:voice` 760,
+  `:feature:media` 13 - 3318 tests, 0 failures. One timing assertion in
+  `AgentFileLoadingTests` failed once on the loaded shared VM and passed on
+  rerun; it measures a JSON-formatting duration, not behaviour.
 - `CarRestrictionsTests` - restriction mapping, manual precedence, and the
   unavailable probe on phones.
 - `CarHomeGoldenTest` - renders `CarHomeScreen` with Robolectric at 1920x720 and
