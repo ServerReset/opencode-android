@@ -165,6 +165,22 @@ class CarHomeGoldenTest {
     }
 
     @Test
+    @Config(qualifiers = "w950dp-h800dp-mdpi")
+    fun thePermissionCardFitsTheTwoPaneBoundary() {
+        val pending = OpenCodePendingRequests(
+            listOf(OpenCodePermissionRequest(id = "perm_1", sessionID = "ses_1", action = "bash", resources = listOf("rm -rf /tmp/x"))),
+        )
+        compose.setContent {
+            OpenCodeAppTheme {
+                chatScreen(pending)()
+            }
+        }
+        compose.waitForIdle()
+        openChat()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Approval needed").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
     @Config(qualifiers = "w480dp-h320dp-mdpi")
     fun thePermissionCardFitsATinyHeadUnit() {
         val pending = OpenCodePendingRequests(
