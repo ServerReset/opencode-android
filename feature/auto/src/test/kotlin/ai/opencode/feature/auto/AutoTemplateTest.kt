@@ -1,6 +1,7 @@
 package ai.opencode.feature.auto
 
 import android.content.Context
+import androidx.car.app.model.ListTemplate
 import androidx.car.app.model.MessageTemplate
 import androidx.car.app.model.SearchTemplate
 import androidx.car.app.testing.TestCarContext
@@ -37,5 +38,12 @@ class AutoTemplateTest {
         val carContext = carContext()
         val template = SearchSessionsScreen(carContext).onGetTemplate()
         assertTrue("expected a search template, was ${template::class.java.simpleName}", template is SearchTemplate)
+    }
+
+    @Test
+    fun aReplyScreenListsItsQuickReplies() {
+        val carContext = carContext()
+        val template = ReplyScreen(carContext) { }.onGetTemplate()
+        assertTrue("expected a list template, was ${template::class.java.simpleName}", template is ListTemplate)
     }
 }
