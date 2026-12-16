@@ -278,6 +278,8 @@ class CarHomeGoldenTest {
         compose.waitForIdle()
         openChat()
         compose.waitUntil(5_000) { compose.onAllNodesWithText("Approval needed").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Approve").assertExists()
+        compose.onNodeWithText("Reject").assertExists()
     }
 
     @Test
