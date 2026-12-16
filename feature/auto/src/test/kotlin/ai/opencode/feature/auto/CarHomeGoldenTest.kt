@@ -165,6 +165,25 @@ class CarHomeGoldenTest {
     }
 
     @Test
+    @Config(qualifiers = "w480dp-h320dp-mdpi")
+    fun thePermissionCardFitsATinyHeadUnit() {
+        val pending = OpenCodePendingRequests(
+            listOf(OpenCodePermissionRequest(id = "perm_1", sessionID = "ses_1", action = "bash", resources = listOf("rm -rf /tmp/x"))),
+        )
+        compose.setContent {
+            OpenCodeAppTheme {
+                chatScreen(pending)()
+            }
+        }
+        compose.waitForIdle()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("car-sessions").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("car-sessions").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("car-session-ses_1").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("car-session-ses_1").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Approval needed").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
     fun theKeyboardComposerSurvivesTheAccessibilityFontScale() {
         compose.setContent {
             OpenCodeAppTheme {
