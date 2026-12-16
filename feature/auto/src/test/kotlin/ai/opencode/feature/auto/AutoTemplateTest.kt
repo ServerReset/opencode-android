@@ -29,6 +29,13 @@ class AutoTemplateTest {
     }
 
     @Test
+    fun sessionsWithoutAPairedServerOffersRetry() {
+        val carContext = carContext()
+        val template = SessionsScreen(carContext).onGetTemplate() as MessageTemplate
+        assertEquals(listOf("Retry"), template.actions.map { it.title?.toCharSequence()?.toString() })
+    }
+
+    @Test
     fun aSessionWithoutAPairedServerAsksToPair() {
         val carContext = carContext()
         val template = SessionScreen(carContext, "ses_test").onGetTemplate()
