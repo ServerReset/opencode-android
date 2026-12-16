@@ -787,6 +787,31 @@ class CarHomeGoldenTest {
     }
 
     @Test
+    @Config(qualifiers = "w1280dp-h720dp-mdpi")
+    fun theComposerHintDisappearsWithADraft() {
+        compose.setContent {
+            OpenCodeAppTheme {
+                chatScreen()()
+            }
+        }
+        compose.waitForIdle()
+        openChat()
+        compose.onNodeWithText("Driving").performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithText("Keyboard").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertTrue(
+            "the empty composer shows its hint",
+            compose.onAllNodesWithText("Message OpenCode", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty(),
+        )
+        compose.onNodeWithTag("car-composer").performTextInput("Hi")
+        compose.waitForIdle()
+        assertTrue(
+            "the hint goes away once there is a draft",
+            compose.onAllNodesWithText("Message OpenCode", useUnmergedTree = true).fetchSemanticsNodes().isEmpty(),
+        )
+    }
+
+    @Test
     @Config(qualifiers = "w950dp-h800dp-mdpi")
     fun theQuickPromptsAreVoiceOnly() {
         compose.setContent {
