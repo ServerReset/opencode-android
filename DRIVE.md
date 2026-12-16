@@ -23,6 +23,8 @@ is built from OpenCode's design system instead.
   it, and on a phone the manual toggle is the only source.
 - **Agent replies only**: the chat lists just the agent's messages, flattened
   from Markdown for the car (`carPlainText`).
+- **Honest startup**: until the saved server finishes loading from disk the
+  pane says Connecting…, not "No server connected".
 - Data goes through `:feature:drive`, the same OpenCode server client the phone
   app uses.
 
@@ -69,7 +71,8 @@ Releases (signed with the project key, so they install over each other) are at
   rerun; it measures a JSON-formatting duration, not behaviour.
 - On a foldable AVD (Fold-in, 7.6 in, API 37, 1768x2208): 0.22.1 installs,
   pairs with a live server and renders the sessions list and the session
-  pane - the form factor a reported device failure needed.
+  pane, and the 16 `CarHomeScreenTest` cases pass there too - the form
+  factor a reported device failure needed.
 - `CarRestrictionsTests` - restriction mapping, manual precedence, and the
   unavailable probe on phones.
 - `CarHomeGoldenTest` - renders `CarHomeScreen` with Robolectric at 1920x720 and
@@ -81,7 +84,8 @@ Releases (signed with the project key, so they install over each other) are at
   pass on the `car-emulator` VM's Android Automotive emulator:
 
   ```sh
-  adb install-multiple -r app-debug.apk app-debug-androidTest.apk
+  adb install -r app-debug.apk
+  adb install -r app-debug-androidTest.apk
   adb shell am instrument --user 10 -w -e class ai.opencode.app.CarHomeScreenTest \
       ai.opencode.drive.debug.test/androidx.test.runner.AndroidJUnitRunner
   # OK (16 tests)
