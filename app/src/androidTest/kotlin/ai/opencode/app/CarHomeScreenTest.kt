@@ -249,6 +249,15 @@ class CarHomeScreenTest {
     }
 
     @Test
+    fun aRunningReplyWaitsForItsFinalTextBeforeBeingReadAloud() {
+        val spoken = CopyOnWriteArrayList<String>()
+        setContent(client = drive(active = true), speaker = CarSpeaker { spoken += it })
+        openFirstSession()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Running the tests").fetchSemanticsNodes().isNotEmpty() }
+        assertTrue("a reply still streaming is not read aloud", spoken.isEmpty())
+    }
+
+    @Test
     fun parkedRepliesAreNotReadAloud() {
         val spoken = CopyOnWriteArrayList<String>()
         setContent(speaker = CarSpeaker { spoken += it })
