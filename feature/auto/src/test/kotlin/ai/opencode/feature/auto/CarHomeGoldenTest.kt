@@ -238,6 +238,27 @@ class CarHomeGoldenTest {
 
     @Test
     @Config(qualifiers = "w950dp-h800dp-mdpi")
+    fun theFilterMatchesTitlesIgnoringCase() {
+        compose.setContent {
+            OpenCodeAppTheme {
+                chatScreen()()
+            }
+        }
+        compose.waitForIdle()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Driving").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Driving").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        compose.onNode(hasSetTextAction()).performTextInput("fix")
+        compose.waitForIdle()
+        compose.onNodeWithTag("car-session-ses_1").assertExists()
+        assertTrue(
+            "no empty hint while a session matches",
+            compose.onAllNodesWithText("No matching sessions.").fetchSemanticsNodes().isEmpty(),
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "w950dp-h800dp-mdpi")
     fun theParkedChipOffersTheKeyboard() {
         compose.setContent {
             OpenCodeAppTheme {
