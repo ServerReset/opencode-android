@@ -166,6 +166,29 @@ class CarHomeGoldenTest {
 
     @Test
     @Config(qualifiers = "w700dp-h800dp-mdpi")
+    fun theDrivingChipsFitTheOnePaneWidth() {
+        compose.setContent {
+            OpenCodeAppTheme {
+                chatScreen()()
+            }
+        }
+        compose.waitForIdle()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("car-sessions").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("car-sessions").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithText("Parked").fetchSemanticsNodes().isNotEmpty() ||
+                compose.onAllNodesWithText("Driving").fetchSemanticsNodes().isNotEmpty()
+        }
+        if (compose.onAllNodesWithText("Parked").fetchSemanticsNodes().isNotEmpty()) {
+            compose.onNodeWithText("Parked").performSemanticsAction(SemanticsActions.OnClick)
+            compose.waitForIdle()
+        }
+        assertTrue("the Mute control is offered while driving", compose.onAllNodesWithText("Mute").fetchSemanticsNodes().isNotEmpty())
+        assertTrue("the keyboard is not offered while driving", compose.onAllNodesWithText("Keyboard").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    @Config(qualifiers = "w700dp-h800dp-mdpi")
     fun thePermissionCardFitsTheOnePaneWidth() {
         val pending = OpenCodePendingRequests(
             listOf(OpenCodePermissionRequest(id = "perm_1", sessionID = "ses_1", action = "bash", resources = listOf("rm -rf /tmp/x"))),
