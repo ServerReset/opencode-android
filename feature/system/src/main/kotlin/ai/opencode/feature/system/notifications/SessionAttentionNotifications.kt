@@ -28,6 +28,7 @@ object SessionAttentionNotifications {
     const val EXTRA_SERVER_KEY = "server_key"
     const val ACTION_REPLY = "ai.opencode.session.REPLY"
     const val ACTION_STOP = "ai.opencode.session.STOP"
+    const val ACTION_CONTINUE = "ai.opencode.session.CONTINUE"
 
     enum class Kind(val channel: String, val title: Int, val message: Int) {
         Done(SystemNotificationChannels.PUSH_FINISHED, R.string.system_attention_done_title, R.string.system_attention_done_message),
@@ -100,6 +101,20 @@ object SessionAttentionNotifications {
                 PendingIntent.getActivity(context, id, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE),
             )
         }
+        val continueIntent = Intent(context, SessionAttentionReceiver::class.java).apply {
+            action = ACTION_CONTINUE
+            putExtra(EXTRA_SESSION_ID, attributes.sessionID)
+            putExtra(EXTRA_SERVER_KEY, attributes.serverKey)
+        }
+        val continuePending = PendingIntent.getBroadcast(
+            context,
+            id + 2,
+            continueIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        builder.addAction(
+            NotificationCompat.Action.Builder(0, context.getString(R.string.system_attention_continue), continuePending).build(),
+        )
         if (content.phase == Phase.needsInput || content.phase == Phase.working) {
             val stopIntent = Intent(context, SessionAttentionReceiver::class.java).apply {
                 action = ACTION_STOP

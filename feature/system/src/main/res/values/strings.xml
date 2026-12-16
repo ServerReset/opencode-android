@@ -81,6 +81,7 @@
     <string name="system_attention_input_title">Session needs input</string>
     <string name="system_attention_input_message">The agent is waiting on you.</string>
     <string name="system_attention_stop">Stop run</string>
+    <string name="system_attention_continue">Continue</string>
 
     <!-- Session notifications -->
     <string name="system_notification_placeholder_body">New activity</string>
