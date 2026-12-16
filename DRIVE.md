@@ -65,7 +65,21 @@ Releases (signed with the project key, so they install over each other) are at
   Parked) within a 0.5% mean-channel tolerance.
 - `CarHomeScreenTest` (instrumentation, in `:app`) - session selection, the
   parked-only composer, a fake voice result that sends a prompt, approving a
-  permission, read-aloud and mute, and touch-target/label assertions.
+  permission, read-aloud and mute, and touch-target/label assertions. All 16
+  pass on the `car-emulator` VM's Android Automotive emulator:
+
+  ```sh
+  adb install -r app-debug.apk app-debug-androidTest.apk
+  adb shell am instrument --user 10 -w -e class ai.opencode.app.CarHomeScreenTest \
+      ai.opencode.drive.debug.test/androidx.test.runner.AndroidJUnitRunner
+  # OK (16 tests)
+  ```
+
+  Keep the car parked first: an injected VHAL drive event can leave
+  `CarDrivingState` latched in MOVING, and the distraction-optimized overlay
+  then covers the test activity mid-test (`No compose hierarchies found`).
+  Check `adb shell dumpsys car_service | grep 'Current Driving State'`
+  (0 = parked) and inject gear/speed changes back to park before running.
 
 The car UI was also exercised at 1920x720 and 800x480 on a Pixel, and on an
 Automotive OS emulator (launcher alias started, restriction probe observed
