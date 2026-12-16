@@ -2,6 +2,7 @@
 # here; add a new entry (with a one-line justification in AGENTS.md) rather than
 # hard-coding coordinates in a module build file.
 [versions]
+carApp = "1.7.0"
 agp = "9.4.1"
 kotlin = "2.4.21"
 coroutines = "1.11.0"
@@ -38,6 +39,10 @@ androidxRunner = "1.7.0"
 androidxTestRules = "1.7.0"
 
 [libraries]
+# :feature:auto (Android Auto via the Car App Library)
+androidx-car-app = { module = "androidx.car.app:app", version.ref = "carApp" }
+androidx-car-app-projected = { module = "androidx.car.app:app-projected", version.ref = "carApp" }
+androidx-car-app-testing = { module = "androidx.car.app:app-testing", version.ref = "carApp" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
