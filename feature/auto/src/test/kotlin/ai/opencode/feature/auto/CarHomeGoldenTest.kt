@@ -447,6 +447,22 @@ class CarHomeGoldenTest {
     }
 
     @Test
+    @Config(qualifiers = "w1280dp-h720dp-mdpi")
+    fun theEmptyKeyboardDraftCannotBeSent() {
+        compose.setContent {
+            OpenCodeAppTheme {
+                chatScreen()()
+            }
+        }
+        compose.waitForIdle()
+        openChat()
+        compose.onNodeWithText("Driving").performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithText("Keyboard").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        compose.onNodeWithText("Send").assertIsNotEnabled()
+    }
+
+    @Test
     fun carPermissionMatchesItsGolden() {
         val pending = OpenCodePendingRequests(
             listOf(OpenCodePermissionRequest(id = "perm_1", sessionID = "ses_1", action = "bash", resources = listOf("rm -rf /tmp/x"))),
