@@ -24,7 +24,11 @@ is built from OpenCode's design system instead.
 - **Agent replies only**: the chat lists just the agent's messages, flattened
   from Markdown for the car (`carPlainText`).
 - **Honest startup**: until the saved server finishes loading from disk the
-  pane says Connecting…, not "No server connected".
+  pane says Connecting…, not "No server connected"; returning to the app
+  re-reads the server and the open session.
+- **Hands-off while driving**: with a session open and the agent running, the
+  car UI refreshes it every 3 s (bounded) so the newest reply is read aloud
+  without the driver touching Refresh.
 - Data goes through `:feature:drive`, the same OpenCode server client the phone
   app uses.
 
