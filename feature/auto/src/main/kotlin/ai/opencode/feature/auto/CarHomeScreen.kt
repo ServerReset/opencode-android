@@ -118,6 +118,7 @@ fun CarHomeScreen(
     var permission by remember { mutableStateOf<DrivePermission?>(null) }
     var running by remember { mutableStateOf(false) }
     var loadingSessions by remember { mutableStateOf(true) }
+    var connecting by remember { mutableStateOf(server == null) }
     var openingSession by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
@@ -313,7 +314,18 @@ fun CarHomeScreen(
         }
     }
 
-    LaunchedEffect(Unit) { loadSessions() }
+    LaunchedEffect(Unit) {
+        // The shared store fills its keys from disk after the first read, so on a cold
+        // head unit a paired server can be missing for a moment: wait before saying so.
+        var attempts = 0
+        while (server == null && attempts < 40) {
+            delay(250)
+            server = AutoServers.saved()
+            attempts++
+        }
+        connecting = false
+        loadSessions()
+    }
     LaunchedEffect(isParked, wantsKeyboard) {
         if (isParked && wantsKeyboard) {
             delay(150)
@@ -367,6 +379,7 @@ fun CarHomeScreen(
                 permission = permission,
                 error = error,
                 hasServer = server != null,
+                connecting = connecting,
                 notice = notice,
                 isParked = isParked,
                 isMuted = isMuted,
@@ -632,6 +645,7 @@ private fun Chat(
     permission: DrivePermission?,
     error: String?,
     hasServer: Boolean,
+    connecting: Boolean,
     notice: String?,
     isParked: Boolean,
     isMuted: Boolean,
@@ -730,7 +744,7 @@ private fun Chat(
         Spacer(Modifier.height(OpenCodeSpacing.s12))
 
         if (!hasSession) {
-            EmptyChat(Modifier.weight(1f), connected = hasServer, onRetry = onRetry)
+            EmptyChat(Modifier.weight(1f), connected = hasServer, connecting = connecting, onRetry = onRetry)
         } else {
             LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -802,7 +816,7 @@ private fun OpenCodeMark(size: Dp, tint: Color) {
 }
 
 @Composable
-private fun EmptyChat(modifier: Modifier, connected: Boolean, onRetry: () -> Unit) {
+private fun EmptyChat(modifier: Modifier, connected: Boolean, connecting: Boolean, onRetry: () -> Unit) {
     val colors = OpenCodeTheme.colors
     Column(
         modifier.fillMaxWidth(),
@@ -812,18 +826,30 @@ private fun EmptyChat(modifier: Modifier, connected: Boolean, onRetry: () -> Uni
         OpenCodeMark(size = OpenCodeIconSize.hero, tint = colors.tertiaryText)
         Spacer(Modifier.height(OpenCodeSpacing.s12))
         Text(
-            stringResource(if (connected) R.string.car_pick_session else R.string.car_no_server_title),
+            stringResource(
+                when {
+                    connected -> R.string.car_pick_session
+                    connecting -> R.string.car_connecting_title
+                    else -> R.string.car_no_server_title
+                },
+            ),
             style = OpenCodeTextStyles.title3,
             color = colors.text,
         )
         Spacer(Modifier.height(OpenCodeSpacing.s4))
         Text(
-            stringResource(if (connected) R.string.car_pick_from_list else R.string.car_no_server_detail),
+            stringResource(
+                when {
+                    connected -> R.string.car_pick_from_list
+                    connecting -> R.string.car_connecting_detail
+                    else -> R.string.car_no_server_detail
+                },
+            ),
             style = OpenCodeTextStyles.body,
             color = colors.secondaryText,
             textAlign = TextAlign.Center,
         )
-        if (!connected) {
+        if (!connected && !connecting) {
             Spacer(Modifier.height(OpenCodeSpacing.s12))
             OpenCodeSecondaryButton(text = stringResource(R.string.car_retry), onClick = onRetry)
         }
