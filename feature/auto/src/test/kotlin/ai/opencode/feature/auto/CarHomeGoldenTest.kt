@@ -165,6 +165,18 @@ class CarHomeGoldenTest {
     }
 
     @Test
+    @Config(qualifiers = "ar-ldrtl-w950dp-h800dp-mdpi")
+    fun theCarUiComposesInAnRtlLocale() {
+        compose.setContent {
+            OpenCodeAppTheme {
+                chatScreen()()
+            }
+        }
+        compose.waitForIdle()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Mute").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
     @Config(qualifiers = "w950dp-h800dp-night-mdpi")
     fun theCarUiComposesInNightMode() {
         compose.setContent {
