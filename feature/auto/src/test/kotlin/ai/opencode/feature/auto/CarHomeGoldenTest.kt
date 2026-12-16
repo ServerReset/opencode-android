@@ -350,6 +350,23 @@ class CarHomeGoldenTest {
 
     @Test
     @Config(qualifiers = "w950dp-h800dp-mdpi")
+    fun theRunningHeaderShowsTheWorkingSpinner() {
+        compose.setContent {
+            OpenCodeAppTheme {
+                chatScreen(active = true)()
+            }
+        }
+        compose.waitForIdle()
+        openChat()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("car-working-spinner").fetchSemanticsNodes().isNotEmpty() }
+        assertTrue(
+            "the header says the agent is working",
+            compose.onAllNodesWithText("Working…").fetchSemanticsNodes().isNotEmpty(),
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "w950dp-h800dp-mdpi")
     fun theRailRefreshWaitsForASession() {
         compose.setContent {
             OpenCodeAppTheme {
