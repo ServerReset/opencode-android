@@ -16,10 +16,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
@@ -525,6 +527,19 @@ class CarHomeGoldenTest {
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("car-speak").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("car-speak").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("car-composer").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h720dp-mdpi")
+    fun theSpeakTargetIsTheBaseSizeOnTheReferenceHeadUnit() {
+        compose.setContent {
+            OpenCodeAppTheme {
+                chatScreen()()
+            }
+        }
+        compose.waitForIdle()
+        openChat()
+        compose.onNodeWithTag("car-speak").assertHeightIsEqualTo(72.dp)
     }
 
     @Test
