@@ -23,4 +23,11 @@ class AutoTemplateTest {
         val template = SessionsScreen(carContext).onGetTemplate()
         assertTrue("expected the pairing message, was ${template::class.java.simpleName}", template is MessageTemplate)
     }
+
+    @Test
+    fun aSessionWithoutAPairedServerAsksToPair() {
+        val carContext = carContext()
+        val template = SessionScreen(carContext, "ses_test").onGetTemplate()
+        assertTrue("expected the pairing message, was ${template::class.java.simpleName}", template is MessageTemplate)
+    }
 }
