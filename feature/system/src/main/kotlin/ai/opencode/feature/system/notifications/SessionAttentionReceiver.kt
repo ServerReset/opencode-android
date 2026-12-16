@@ -38,6 +38,8 @@ class SessionAttentionReceiver : BroadcastReceiver() {
                             client.sendPromptConfirming(server, sessionID, text, OpenCodeDelivery.Steer)
                         }
                     SessionAttentionNotifications.ACTION_STOP -> client.interrupt(server, sessionID)
+                    SessionAttentionNotifications.ACTION_CONTINUE ->
+                        client.sendPromptConfirming(server, sessionID, "Continue", OpenCodeDelivery.Steer)
                 }
             } catch (_: Exception) {
                 // The notification is gone either way; the session screen shows the failure.
