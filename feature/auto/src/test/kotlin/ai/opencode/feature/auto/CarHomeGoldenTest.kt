@@ -502,6 +502,30 @@ class CarHomeGoldenTest {
     }
 
     @Test
+    @Config(qualifiers = "w950dp-h800dp-mdpi")
+    fun theQuickPromptsAreVoiceOnly() {
+        compose.setContent {
+            OpenCodeAppTheme {
+                chatScreen()()
+            }
+        }
+        compose.waitForIdle()
+        openChat()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Continue").fetchSemanticsNodes().isNotEmpty() }
+        assertTrue(
+            "voice mode offers the quick prompts",
+            listOf("Status", "Fix it").all { compose.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty() },
+        )
+        compose.onNodeWithText("Driving").performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithText("Keyboard").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertTrue(
+            "the keyboard hides the quick prompts",
+            compose.onAllNodesWithText("Continue").fetchSemanticsNodes().isEmpty(),
+        )
+    }
+
+    @Test
     fun carPermissionMatchesItsGolden() {
         val pending = OpenCodePendingRequests(
             listOf(OpenCodePermissionRequest(id = "perm_1", sessionID = "ses_1", action = "bash", resources = listOf("rm -rf /tmp/x"))),
