@@ -606,6 +606,33 @@ class CarHomeGoldenTest {
 
     @Test
     @Config(qualifiers = "w950dp-h800dp-mdpi")
+    fun repliesAreNotReadAloudWhileParked() {
+        val spoken = mutableListOf<String>()
+        compose.setContent {
+            OpenCodeAppTheme {
+                chatScreen(
+                    speaker = object : CarSpeaker {
+                        override fun speak(text: String) {
+                            spoken += text
+                        }
+                    },
+                )()
+            }
+        }
+        compose.waitForIdle()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Driving").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Driving").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        openChat()
+        compose.waitForIdle()
+        assertTrue("a parked driver gets no read-aloud", spoken.isEmpty())
+        compose.onNodeWithText("Parked").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Mute").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(5_000) { spoken.isNotEmpty() }
+    }
+
+    @Test
+    @Config(qualifiers = "w950dp-h800dp-mdpi")
     fun theNewestReplyIsALiveRegion() {
         compose.setContent {
             OpenCodeAppTheme {
