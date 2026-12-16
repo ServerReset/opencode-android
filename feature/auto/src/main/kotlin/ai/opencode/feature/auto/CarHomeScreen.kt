@@ -74,7 +74,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalResources
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -300,6 +303,18 @@ fun CarHomeScreen(
         if (isParked || isMuted) runCatching { speaker.stop() }
     }
 
+    // While the car drives and the agent works, keep the open session fresh: the newest reply
+    // is what gets read aloud, and the driver shouldn't have to tap Refresh. Bounded so a
+    // stalled run can't poll forever.
+    LaunchedEffect(selected?.id, running, isParked) {
+        if (selected == null || !running || isParked) return@LaunchedEffect
+        repeat(40) {
+            delay(3_000)
+            refreshSession()
+            if (!running) return@LaunchedEffect
+        }
+    }
+
     // The car's restrictions, when this is an Automotive OS device; otherwise this stays Unknown
     // and the manual toggle is the only source.
     LaunchedEffect(carRestrictions) {
@@ -325,6 +340,25 @@ fun CarHomeScreen(
         }
         connecting = false
         loadSessions()
+    }
+
+    // Pairing happens in the phone app ("then come back"), and a run can finish while the car
+    // UI is behind another app: re-read the server and the open session on every return.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var resumedOnce by remember { mutableStateOf(false) }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event != Lifecycle.Event.ON_RESUME) return@LifecycleEventObserver
+            if (!resumedOnce) {
+                resumedOnce = true
+                return@LifecycleEventObserver
+            }
+            server = server ?: AutoServers.saved()
+            loadSessions()
+            if (selected != null) refreshSession()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     LaunchedEffect(isParked, wantsKeyboard) {
         if (isParked && wantsKeyboard) {
