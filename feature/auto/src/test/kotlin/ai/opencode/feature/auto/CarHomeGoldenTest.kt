@@ -126,11 +126,12 @@ class CarHomeGoldenTest {
     private fun chatScreen(
         pending: OpenCodePendingRequests = OpenCodePendingRequests(emptyList()),
         active: Boolean = false,
+        voice: CarVoiceInput = CarVoiceInput { true },
     ): @Composable () -> Unit = {
         CarHomeScreen(
             drive = chatDrive(pending, active),
             initialServer = OpenCodeServer(url = "http://127.0.0.1:4096", username = "", password = ""),
-            voice = CarVoiceInput { true },
+            voice = voice,
             speaker = CarSpeaker {},
             restrictions = CarRestrictions.unavailable(),
         )
@@ -275,6 +276,21 @@ class CarHomeGoldenTest {
         compose.waitForIdle()
         openChat()
         compose.waitUntil(5_000) { compose.onAllNodesWithText("Approval needed").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    @Config(qualifiers = "w950dp-h800dp-mdpi")
+    fun speakWithoutARecognizerFallsBackToTheKeyboard() {
+        compose.setContent {
+            OpenCodeAppTheme {
+                chatScreen(voice = CarVoiceInput { false })()
+            }
+        }
+        compose.waitForIdle()
+        openChat()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("car-speak").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("car-speak").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("car-composer").fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test
