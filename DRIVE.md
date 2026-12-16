@@ -58,6 +58,9 @@ Releases (signed with the project key, so they install over each other) are at
 - `CarHomeLayoutTests` - pane breakpoint, display scale, parked-only keyboard,
   rail width, type caps.
 - `CarTextTests` - the Markdown flattening.
+- `:app`'s own JVM suite (`./gradlew :app:testDebugUnitTest`) - 182 tests,
+  0 failures on the 0.22.1 tree (the pairing, server-switching, notification
+  and live-activity reducers included).
 - `CarRestrictionsTests` - restriction mapping, manual precedence, and the
   unavailable probe on phones.
 - `CarHomeGoldenTest` - renders `CarHomeScreen` with Robolectric at 1920x720 and
