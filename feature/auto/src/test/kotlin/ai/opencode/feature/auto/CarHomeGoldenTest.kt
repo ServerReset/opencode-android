@@ -149,6 +149,22 @@ class CarHomeGoldenTest {
     )
 
     @Test
+    @Config(qualifiers = "w480dp-h320dp-mdpi")
+    fun theCarUiComposesOnATinyHeadUnit() {
+        compose.setContent {
+            OpenCodeAppTheme {
+                chatScreen()()
+            }
+        }
+        compose.waitForIdle()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("car-sessions").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("car-sessions").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("car-session-ses_1").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("car-session-ses_1").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("car-speak").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
     fun theKeyboardComposerSurvivesTheAccessibilityFontScale() {
         compose.setContent {
             OpenCodeAppTheme {
