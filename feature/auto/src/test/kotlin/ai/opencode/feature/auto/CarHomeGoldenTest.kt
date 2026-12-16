@@ -166,6 +166,22 @@ class CarHomeGoldenTest {
 
     @Test
     @Config(qualifiers = "w950dp-h800dp-mdpi")
+    fun theParkedChipOffersTheKeyboard() {
+        compose.setContent {
+            OpenCodeAppTheme {
+                chatScreen()()
+            }
+        }
+        compose.waitForIdle()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Driving").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Driving").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertTrue("the keyboard is offered while parked", compose.onAllNodesWithText("Keyboard").fetchSemanticsNodes().isNotEmpty())
+        assertTrue("Mute is not offered while parked", compose.onAllNodesWithText("Mute").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    @Config(qualifiers = "w950dp-h800dp-mdpi")
     fun mutingFlipsTheChipToUnmute() {
         compose.setContent {
             OpenCodeAppTheme {
