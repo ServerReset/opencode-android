@@ -677,6 +677,29 @@ class CarHomeGoldenTest {
     }
 
     @Test
+    @Config(qualifiers = "w480dp-h320dp-mdpi")
+    fun theKeyboardComposerSurvivesTheFontScaleOnATinyHeadUnit() {
+        compose.setContent {
+            OpenCodeAppTheme {
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
+                    chatScreen()()
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("car-sessions").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("car-sessions").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Driving").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Driving").performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithText("Keyboard").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("car-session-ses_1").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("car-session-ses_1").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        compose.onNodeWithTag("car-composer").assertExists()
+    }
+
+    @Test
     @Config(qualifiers = "w1280dp-h720dp-mdpi")
     fun theEmptyKeyboardDraftCannotBeSent() {
         compose.setContent {
