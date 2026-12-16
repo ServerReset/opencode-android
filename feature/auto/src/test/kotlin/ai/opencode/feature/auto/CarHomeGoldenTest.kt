@@ -282,6 +282,22 @@ class CarHomeGoldenTest {
 
     @Test
     @Config(qualifiers = "w950dp-h800dp-mdpi")
+    fun stopAsksForASecondTap() {
+        compose.setContent {
+            OpenCodeAppTheme {
+                chatScreen(active = true)()
+            }
+        }
+        compose.waitForIdle()
+        openChat()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Stop").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Stop").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertTrue("the button now asks for confirmation", compose.onAllNodesWithText("Tap again").fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test
+    @Config(qualifiers = "w950dp-h800dp-mdpi")
     fun theRailRefreshWaitsForASession() {
         compose.setContent {
             OpenCodeAppTheme {
