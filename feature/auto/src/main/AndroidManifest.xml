@@ -3,7 +3,31 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <application>
-        <!-- The app's own car UI. There is no Android Auto template or media component. -->
+        <!-- The library reads this from the application's metadata, not the service's. -->
+        <meta-data
+            android:name="androidx.car.app.minCarApiLevel"
+            android:value="1" />
+
+        <!-- Android Auto finds the template app through this service. -->
+        <service
+            android:name=".OpenCodeCarAppService"
+            android:exported="true"
+            tools:ignore="ExportedService">
+            <intent-filter>
+                <action android:name="androidx.car.app.CarAppService" />
+                <category android:name="androidx.car.app.category.MESSAGING" />
+            </intent-filter>
+        </service>
+
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+
+        <receiver
+            android:name=".SessionReplyReceiver"
+            android:exported="false" />
+
+        <!-- The app's own car UI on Automotive OS; Android Auto uses the template app above. -->
         <activity
             android:name=".CarHomeActivity"
             android:exported="true"
