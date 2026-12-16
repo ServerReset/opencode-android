@@ -32,8 +32,9 @@ is built from OpenCode's design system instead.
   **Settings → Car mode** or the **Car mode** Quick Settings tile.
 - **Automotive OS**: the `CarHomeLauncher` activity alias appears in the car
   launcher when the device reports `FEATURE_AUTOMOTIVE` (phones keep a single
-  OpenCode icon). The activity declares itself parked-only
-  (`distractionOptimized=false`).
+  OpenCode icon). The activity is `distractionOptimized=true`: it enforces the
+  driving restrictions itself (voice-only driving, the keyboard only while
+  parked, read-aloud), so the car keeps it on screen while moving.
 - **Not Android Auto projection**: a fully custom UI cannot be shown there -
   Android Auto only draws its own templates and media surfaces. This fork
   intentionally has none of those components.
@@ -68,6 +69,7 @@ Releases (signed with the project key, so they install over each other) are at
 
 The car UI was also exercised at 1920x720 and 800x480 on a Pixel, and on an
 Automotive OS emulator (launcher alias started, restriction probe observed
-Parked → Driving → Parked). The AAOS emulator does not keep the activity on
-screen long enough for a screenshot while driving; the goldens and fakes cover
-that state.
+Parked → Driving → Parked). On the `car-emulator` VM's Android Automotive
+emulator (API 36.1) it pairs with a live server, lists and opens real
+sessions, and stays on screen while the VHAL reports drive (the filter row
+and keyboard disappear; they return in park) - see the 0.22.1 release notes.
