@@ -13,6 +13,9 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.captureToImage
@@ -144,6 +147,23 @@ class CarHomeGoldenTest {
         },
         content = chatScreen(),
     )
+
+    @Test
+    fun theKeyboardComposerSurvivesTheAccessibilityFontScale() {
+        compose.setContent {
+            OpenCodeAppTheme {
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
+                    chatScreen()()
+                }
+            }
+        }
+        compose.waitForIdle()
+        openChat()
+        compose.onNodeWithText("Driving").performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithText("Keyboard").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        compose.onNodeWithTag("car-composer").assertExists()
+    }
 
     @Test
     fun carPermissionMatchesItsGolden() {
