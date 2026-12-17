@@ -47,6 +47,7 @@ fun OpenCodeTheme(
     highContrast: Boolean = rememberHighContrast(),
     strongBorders: Boolean = highContrast || rememberHighContrastText(),
     reduceMotion: Boolean = rememberReduceMotion(),
+    skin: AppSkin = AppSkin.OpenCode,
     content: @Composable () -> Unit,
 ) {
     val isDark = appearance.resolveIsDark(isSystemInDarkTheme())
@@ -63,7 +64,9 @@ fun OpenCodeTheme(
             OpenCodeColors.resolve(theme, isDark, highContrast, strongBorders)
         }
     }
-    val colorScheme = remember(colors, dynamicScheme) { dynamicScheme ?: colors.toColorScheme() }
+    val colorScheme = remember(colors, dynamicScheme, skin, isDark) {
+        if (skin == AppSkin.Material) MaterialSkin.colorScheme(isDark) else dynamicScheme ?: colors.toColorScheme()
+    }
     val motionScheme = remember(reduceMotion) { OpenCodeMotionScheme(reduceMotion) }
     CompositionLocalProvider(LocalOpenCodeColors provides colors) {
         MaterialExpressiveTheme(
@@ -83,8 +86,9 @@ fun OpenCodeTheme(
 @Composable
 fun OpenCodeAppTheme(content: @Composable () -> Unit) {
     val appearance = rememberAppAppearance()
+    val skin = rememberAppSkin()
     SystemBarAppearance(isDark = appearance.colorScheme.resolveIsDark(isSystemInDarkTheme()))
-    OpenCodeTheme(theme = appearance.theme, appearance = appearance.colorScheme, content = content)
+    OpenCodeTheme(theme = appearance.theme, appearance = appearance.colorScheme, skin = skin, content = content)
 }
 
 /**
@@ -110,6 +114,13 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()
     else -> null
+}
+
+/** Observes the Settings → Appearance skin choice (read-only; mutate from the Settings reducer). */
+@Composable
+fun rememberAppSkin(): AppSkin {
+    val skinShared = remember { shared(ThemeSharedKeys.appSkin) }
+    return skinShared.flow.collectAsState().value
 }
 
 /** The persisted Settings → Appearance choice. */
