@@ -105,6 +105,13 @@ class MainActivity : ComponentActivity() {
         }
         // Debug lab hooks run before anything reads the store.
         if (savedInstanceState == null) LabLaunch.apply(intent)
+        if (savedInstanceState == null) {
+            // QA: `am start … -e skin material|opencode` picks the UI skin for captures.
+            when (intent?.getStringExtra(EXTRA_SKIN)) {
+                "material" -> shared(ThemeSharedKeys.appSkin).set(ai.opencode.core.ui.AppSkin.Material)
+                "opencode" -> shared(ThemeSharedKeys.appSkin).set(ai.opencode.core.ui.AppSkin.OpenCode)
+            }
+        }
         // The transcript cache decodes off the main thread; the store's first read takes it.
         dependency(TranscriptCachePersistence).prefetch()
         // The window's store: the first window's, or a further window's on its own session.
@@ -278,6 +285,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handle(intent: Intent?) {
+        if (intent?.getStringExtra(EXTRA_OPEN) == "settings") {
+            store.send(AppFeature.Action.Home(HomeFeature.Action.SettingsTapped))
+            return
+        }
         val action = route(intent) ?: return
         LaunchBloomController.completeColdLaunch()
         if (action is AppFeature.Action.NotificationOpened) {
@@ -292,6 +303,12 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        /** `am start … -e open settings` opens Settings (QA and screenshots). */
+        const val EXTRA_OPEN = "open"
+
+        /** `am start … -e skin material` picks the UI skin (QA and screenshots). */
+        const val EXTRA_SKIN = "skin"
+
         /** One ask per process; a pairing attempt still asks again if this was denied. */
         @Volatile
         private var askedLocalNetwork = false
