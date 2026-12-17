@@ -57,12 +57,13 @@ fun OpenCodeTheme(
     val dynamicScheme: ColorScheme? = remember(theme, isDark, context, configuration) {
         if (theme == AppTheme.System) DynamicSystemTheme.colorScheme(context, isDark) else null
     }
-    val colors = remember(theme, isDark, highContrast, strongBorders, dynamicScheme) {
-        if (dynamicScheme != null) {
+    val colors = remember(theme, isDark, highContrast, strongBorders, dynamicScheme, skin) {
+        val base = if (dynamicScheme != null) {
             DynamicSystemTheme.colors(dynamicScheme, isDark, highContrast, strongBorders)
         } else {
             OpenCodeColors.resolve(theme, isDark, highContrast, strongBorders)
         }
+        if (skin == AppSkin.Material) MaterialSkin.colors(base, isDark) else base
     }
     val colorScheme = remember(colors, dynamicScheme, skin, isDark) {
         if (skin == AppSkin.Material) MaterialSkin.colorScheme(isDark) else dynamicScheme ?: colors.toColorScheme()

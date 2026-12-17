@@ -23,8 +23,7 @@ object MaterialSkin {
     private val Cream = Color(0xFFFAF9F5)
     private val Ink = Color(0xFF1F1E1D)
 
-    fun colorScheme(isDark: Boolean): ColorScheme = if (isDark) {
-        darkColorScheme(
+    fun colorScheme(isDark: Boolean): ColorScheme = if (isDark) {        darkColorScheme(
             primary = Clay,
             onPrimary = Ink,
             primaryContainer = Color(0xFF4A2F26),
@@ -58,4 +57,19 @@ object MaterialSkin {
             outlineVariant = Color(0xFFE5E2DA),
         )
     }
+
+    /** The OpenCode semantic roles re-tinted to the skin's palette. */
+    fun colors(base: OpenCodeColors, isDark: Boolean): OpenCodeColors = base.copy(
+        canvas = if (isDark) Color(0xFF262624) else Cream,
+        groupedCanvas = if (isDark) Color(0xFF2E2D2B) else Color(0xFFF5F3ED),
+        groupedCard = if (isDark) Color(0xFF30302E) else Color(0xFFFFFFFF),
+        text = if (isDark) Color(0xFFF5F4EF) else Ink,
+        strongText = if (isDark) Color(0xFFFFFFFF) else Color(0xFF121211),
+        secondaryText = if (isDark) Color(0xFFC9C5BA) else Color(0xFF6B6A64),
+        tertiaryText = if (isDark) Color(0xFF8C887D) else Color(0xFF9A978E),
+        border = if (isDark) Color(0xFF4A4844) else Color(0xFFE5E2DA),
+        accent = Clay,
+        sendButtonBackground = Clay,
+        sendButtonForeground = Color.White,
+    )
 }
