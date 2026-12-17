@@ -15,6 +15,7 @@ import ai.opencode.core.ui.OpenCodeIconButton
 import ai.opencode.core.ui.OpenCodeIconButtonStyle
 import ai.opencode.core.ui.OpenCodeTheme
 import ai.opencode.core.ui.SFSymbol
+import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.feature.drawer.catchup.CatchUpChrome
 import ai.opencode.feature.drawer.catchup.CatchUpFeature
 import ai.opencode.feature.drawer.catchup.CatchUpStage
@@ -76,6 +77,10 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
@@ -91,6 +96,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -245,11 +252,19 @@ private fun HomeLayout(
         isSheetPresented = settingsShown || sheetPresented,
         content = {
             ai.opencode.feature.composer.OpenCodeSheetPane(ComposerTunables.horizontalMargin.dp, Modifier.fillMaxSize()) {
-                HomeSessionStack(store, view, usesSidebar, onCatchUpOpen = {
-                    controller.captureCardThen {
-                        if (store.state.catchUp != null) store.send(HomeFeature.Action.catchUpOpenTapped)
+                Box(Modifier.fillMaxSize()) {
+                    HomeSessionStack(store, view, usesSidebar, onCatchUpOpen = {
+                        controller.captureCardThen {
+                            if (store.state.catchUp != null) store.send(HomeFeature.Action.catchUpOpenTapped)
+                        }
+                    })
+                    if (!usesSidebar) {
+                        HomeSessionsFab(
+                            onClick = { view.isSessionDrawerPresented = true },
+                            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                        )
                     }
-                })
+                }
             }
         },
         // The drawer's panel; Home hosts the delete confirmation. The drawer's selection reaches
@@ -411,7 +426,7 @@ private fun HomeSessionStack(
         root = {
             SessionView(
                 root,
-                navigationIcon = { HomeDrawerButton(store, view, usesSidebar) },
+                navigationIcon = if (usesSidebar) ({ HomeDrawerButton(store, view, usesSidebar) }) else ({}),
                 listContext = listContext,
                 onCatchUpOpen = if (catchingUp) onCatchUpOpen else null,
                 onConnectionAction = { action -> store.send(serverConnectionAction(action, store.state.server)) },
@@ -478,6 +493,23 @@ internal fun serverConnectionAction(action: ServerConnectionNotice.Action, serve
         ServerConnectionNotice.Action.pairAgain -> HomeFeature.Action.Delegate(HomeFeature.DelegateAction.PairServerRequested)
         ServerConnectionNotice.Action.editServer -> HomeFeature.Action.Delegate(HomeFeature.DelegateAction.EditServerRequested(server))
     }
+
+/** The phone session screen's floating sessions button, over the content at the bottom end. */
+@Composable
+private fun HomeSessionsFab(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    FloatingActionButton(
+        onClick = onClick,
+        modifier = modifier,
+        shape = CircleShape,
+        containerColor = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    ) {
+        OpenCodeIcon(
+            SFSymbol.Line3Horizontal,
+            contentDescription = stringResource(R.string.drawer_button_open_sessions_description),
+        )
+    }
+}
 
 /**
  * The session header's drawer button: opens the drawer, or toggles the sidebar beside a wide
