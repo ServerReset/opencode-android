@@ -1,9 +1,12 @@
 package ai.opencode.core.ui
 
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 
 /** The two UI skins Settings → Appearance offers. */
 enum class AppSkin {
@@ -57,6 +60,15 @@ object MaterialSkin {
             outlineVariant = Color(0xFFE5E2DA),
         )
     }
+
+    /** The expressive shape scale: soft, large radii rather than the desktop's small ones. */
+    val shapes = Shapes(
+        extraSmall = RoundedCornerShape(10.dp),
+        small = RoundedCornerShape(14.dp),
+        medium = RoundedCornerShape(18.dp),
+        large = RoundedCornerShape(26.dp),
+        extraLarge = RoundedCornerShape(34.dp),
+    )
 
     /** The OpenCode semantic roles re-tinted to the skin's palette. */
     fun colors(base: OpenCodeColors, isDark: Boolean): OpenCodeColors = base.copy(
