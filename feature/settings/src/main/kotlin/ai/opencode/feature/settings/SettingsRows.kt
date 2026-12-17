@@ -48,6 +48,8 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -313,6 +315,19 @@ fun SettingsRow(
     badge: String? = null,
     onClick: (() -> Unit)? = null,
 ) {
+    if (rememberAppSkin() == AppSkin.Material) {
+        ListItem(
+            headlineContent = { Text(title) },
+            supportingContent = value?.let { { Text(it) } },
+            leadingContent = symbol?.let { { SettingsIcon(it, tint) } },
+            trailingContent = badge?.let { { SettingsBadge(it) } },
+            modifier = modifier.then(
+                if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier,
+            ),
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        )
+        return
+    }
     SettingsRowFrame(modifier, onClick = onClick) {
         if (symbol != null) SettingsIcon(symbol, tint)
         SettingsRowText(title, value, Modifier.weight(1f))
