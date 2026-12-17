@@ -48,6 +48,7 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -339,6 +340,10 @@ fun SettingsRow(
 /** A row's status as a small pill (subtle fill, hairline) at its end (“2 On”), as the desktop's settings badges. */
 @Composable
 fun SettingsBadge(text: String, modifier: Modifier = Modifier) {
+    if (rememberAppSkin() == AppSkin.Material) {
+        AssistChip(onClick = {}, enabled = false, label = { Text(text) }, modifier = modifier)
+        return
+    }
     Text(
         text,
         style = OpenCodeTextStyles.caption1,
@@ -357,6 +362,15 @@ fun SettingsBadge(text: String, modifier: Modifier = Modifier) {
  */
 @Composable
 fun SettingsChoiceRow(title: String, value: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    if (rememberAppSkin() == AppSkin.Material) {
+        ListItem(
+            headlineContent = { Text(title) },
+            supportingContent = { Text(value) },
+            modifier = modifier.clickable(role = Role.Button, onClick = onClick),
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        )
+        return
+    }
     SettingsRowFrame(modifier, onClick = onClick) {
         SettingsTitleAndValue(title, value)
     }
