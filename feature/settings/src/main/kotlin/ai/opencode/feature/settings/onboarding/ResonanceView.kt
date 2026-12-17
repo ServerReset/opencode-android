@@ -4,7 +4,9 @@ import ai.opencode.core.R as CoreR
 import ai.opencode.core.motion.rememberReduceMotion
 import ai.opencode.core.tuning.TuningContext
 import ai.opencode.core.tuning.TuningContextEffect
+import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.ui.OpenCodeIcon
+import ai.opencode.core.ui.rememberAppSkin
 import ai.opencode.core.ui.OpenCodeShape
 import ai.opencode.core.ui.openCodeControlShape
 import ai.opencode.core.ui.OpenCodeTheme
@@ -53,6 +55,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -408,6 +413,19 @@ private fun ResonanceModePicker(
         ResonanceFeature.Mode.desktop to stringResource(R.string.settings_resonance_mode_desktop),
         ResonanceFeature.Mode.cli to stringResource(R.string.settings_resonance_mode_cli),
     )
+    if (rememberAppSkin() == AppSkin.Material) {
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().semantics { contentDescription = label }) {
+            options.forEachIndexed { index, (option, text) ->
+                SegmentedButton(
+                    selected = option == mode,
+                    onClick = { if (option != mode) onSelect(option) },
+                    shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
+                    label = { Text(text) },
+                )
+            }
+        }
+        return
+    }
     Layout(
         modifier = Modifier.semantics { contentDescription = label }.selectableGroup(),
         content = {
