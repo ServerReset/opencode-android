@@ -10,7 +10,9 @@ import ai.opencode.core.ui.OpenCodeTypography
 import androidx.compose.foundation.BorderStroke
 import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.core.ui.OpenCodeRadius
+import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.ui.OpenCodeTheme
+import ai.opencode.core.ui.rememberAppSkin
 import ai.opencode.core.ui.SFSymbol
 import androidx.compose.foundation.clickable
 import androidx.compose.animation.animateContentSize
@@ -47,6 +49,9 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
@@ -558,6 +563,19 @@ fun <T> SettingsSegmentedControl(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (rememberAppSkin() == AppSkin.Material) {
+        SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth()) {
+            options.forEachIndexed { index, option ->
+                SegmentedButton(
+                    selected = option == selected,
+                    onClick = { onSelect(option) },
+                    shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
+                    label = { Text(title(option)) },
+                )
+            }
+        }
+        return
+    }
     val colors = OpenCodeTheme.colors
     val shape = RoundedCornerShape(OpenCodeRadius.sm)
     // Desktop: track bg-layer-01, chosen segment bg-base, edges border-base / border-strong.
