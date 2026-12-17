@@ -54,6 +54,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
@@ -384,6 +385,18 @@ fun SettingsToggleRow(
     enabled: Boolean = true,
 ) {
     val stateText = if (checked) stringResource(R.string.settings_value_on) else stringResource(R.string.settings_value_off)
+    if (rememberAppSkin() == AppSkin.Material) {
+        ListItem(
+            headlineContent = { Text(title) },
+            leadingContent = symbol?.let { { SettingsIcon(it, tint) } },
+            trailingContent = { Switch(checked = checked, onCheckedChange = null, enabled = enabled) },
+            modifier = modifier
+                .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+                .semantics { stateDescription = stateText },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        )
+        return
+    }
     SettingsRowFrame(
         modifier
             .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
