@@ -22,6 +22,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -79,7 +81,27 @@ fun DrawerButton(
     val attentionState = stringResource(R.string.drawer_button_attention_state)
     val unreadState = stringResource(R.string.drawer_button_unread_state)
     Box(modifier.size(size), contentAlignment = Alignment.CenterStart) {
-        Surface(
+        if (sidebarShown == null) {
+            FloatingActionButton(
+                onClick = onOpenSessions,
+                modifier = Modifier
+                    .size(size)
+                    .semantics {
+                        contentDescription = description
+                        stateDescription = when (badge) {
+                            DrawerBadge.Attention -> attentionState
+                            DrawerBadge.Unread -> unreadState
+                            null -> ""
+                        }
+                    },
+                shape = CircleShape,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            ) {
+                OpenCodeIcon(SFSymbol.Line3Horizontal, contentDescription = null)
+            }
+        } else {
+            Surface(
             shape = OpenCodeShape.control,
             color = Color.Transparent,
             contentColor = OpenCodeTheme.colors.text,
@@ -101,6 +123,7 @@ fun DrawerButton(
             ) {
                 OpenCodeIcon(SFSymbol.Line3Horizontal, contentDescription = null)
             }
+        }
         }
         // Outside the button's surface.
         Box(Modifier.size(size), contentAlignment = Alignment.TopEnd) {
