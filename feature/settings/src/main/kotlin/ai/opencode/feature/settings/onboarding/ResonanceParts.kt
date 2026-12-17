@@ -33,6 +33,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -429,12 +432,22 @@ internal object ResonanceLayout {
  * A bar with a leading control and a title. The title centres on the bar while it fits beside the
  * control on both sides, and otherwise starts after the control and wraps.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ResonanceNavBar(
     modifier: Modifier = Modifier,
     leading: @Composable () -> Unit,
     title: @Composable () -> Unit,
 ) {
+    if (rememberAppSkin() == AppSkin.Material) {
+        CenterAlignedTopAppBar(
+            title = { title() },
+            navigationIcon = { leading() },
+            modifier = modifier,
+            colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = Color.Transparent),
+        )
+        return
+    }
     Layout(contents = listOf(leading, title), modifier = modifier) { (leadingMeasurables, titleMeasurables), constraints ->
         val width = constraints.maxWidth
         val gap = 8.dp.roundToPx()
