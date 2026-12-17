@@ -13,7 +13,7 @@ import kotlin.math.abs
  * `OpenCodeTheme.colors`; roles Material has are also in `MaterialTheme.colorScheme`.
  */
 @Immutable
-class OpenCodeColors(
+data class OpenCodeColors(
     val theme: AppTheme,
     val isDark: Boolean,
     val highContrast: Boolean,
