@@ -289,6 +289,10 @@ class MainActivity : ComponentActivity() {
             store.send(AppFeature.Action.Home(HomeFeature.Action.SettingsTapped))
             return
         }
+        if (intent?.getStringExtra(EXTRA_OPEN) == "catchup") {
+            store.send(AppFeature.Action.Home(HomeFeature.Action.catchUpTapped))
+            return
+        }
         val action = route(intent) ?: return
         LaunchBloomController.completeColdLaunch()
         if (action is AppFeature.Action.NotificationOpened) {
