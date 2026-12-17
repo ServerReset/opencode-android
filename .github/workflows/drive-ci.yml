@@ -10,7 +10,7 @@ on:
     branches: [dev, drive/auto-wear]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   drive:
@@ -42,3 +42,11 @@ jobs:
           name: drive-apks
           path: |
             app/build/outputs/apk/debug/app-debug.apk
+      - name: Publish the APK as the drive-latest release
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view drive-latest >/dev/null 2>&1 || \
+            gh release create drive-latest --prerelease --title "Drive latest" --notes "The car UI APK built from the latest push."
+          gh release upload drive-latest app/build/outputs/apk/debug/app-debug.apk --clobber
