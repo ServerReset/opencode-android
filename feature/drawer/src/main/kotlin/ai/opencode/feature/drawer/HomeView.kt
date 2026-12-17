@@ -80,6 +80,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingToolbarDefaults
+import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -259,10 +261,20 @@ private fun HomeLayout(
                         }
                     })
                     if (!usesSidebar) {
-                        HomeSessionsFab(
-                            onClick = { view.isSessionDrawerPresented = true },
-                            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-                        )
+                        HorizontalFloatingToolbar(
+                            expanded = true,
+                            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
+                            floatingActionButton = {
+                                FloatingToolbarDefaults.VibrantFloatingActionButton(
+                                    onClick = { view.isSessionDrawerPresented = true },
+                                ) {
+                                    OpenCodeIcon(
+                                        SFSymbol.Line3Horizontal,
+                                        contentDescription = stringResource(R.string.drawer_button_open_sessions_description),
+                                    )
+                                }
+                            },
+                        ) {}
                     }
                 }
             }
@@ -494,22 +506,6 @@ internal fun serverConnectionAction(action: ServerConnectionNotice.Action, serve
         ServerConnectionNotice.Action.editServer -> HomeFeature.Action.Delegate(HomeFeature.DelegateAction.EditServerRequested(server))
     }
 
-/** The phone session screen's floating sessions button, over the content at the bottom end. */
-@Composable
-private fun HomeSessionsFab(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    FloatingActionButton(
-        onClick = onClick,
-        modifier = modifier,
-        shape = CircleShape,
-        containerColor = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-    ) {
-        OpenCodeIcon(
-            SFSymbol.Line3Horizontal,
-            contentDescription = stringResource(R.string.drawer_button_open_sessions_description),
-        )
-    }
-}
 
 /**
  * The session header's drawer button: opens the drawer, or toggles the sidebar beside a wide
