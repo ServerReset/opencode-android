@@ -493,14 +493,29 @@ fun <T> SettingsMenuRow(
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box(modifier) {
-        SettingsRowFrame(
-            Modifier.semantics(mergeDescendants = true) {
-                contentDescription = accessibilityLabel
-                stateDescription = value
-            },
-            onClick = { expanded = true },
-        ) {
-            SettingsTitleAndValue(title, value)
+        if (rememberAppSkin() == AppSkin.Material) {
+            ListItem(
+                headlineContent = { Text(title) },
+                supportingContent = { Text(value) },
+                trailingContent = { OpenCodeIcon(SFSymbol.ChevronDown, contentDescription = null, size = 20.dp) },
+                modifier = Modifier
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = accessibilityLabel
+                        stateDescription = value
+                    }
+                    .clickable(role = Role.Button) { expanded = true },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            )
+        } else {
+            SettingsRowFrame(
+                Modifier.semantics(mergeDescendants = true) {
+                    contentDescription = accessibilityLabel
+                    stateDescription = value
+                },
+                onClick = { expanded = true },
+            ) {
+                SettingsTitleAndValue(title, value)
+            }
         }
         TrailingDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             sections.forEachIndexed { index, (header, options) ->
