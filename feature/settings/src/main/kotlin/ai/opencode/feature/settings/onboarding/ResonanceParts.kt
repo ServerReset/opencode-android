@@ -2,6 +2,8 @@ package ai.opencode.feature.settings.onboarding
 
 import ai.opencode.core.motion.motionPress
 import ai.opencode.core.ui.OpenCodeFonts
+import ai.opencode.core.ui.AppSkin
+import ai.opencode.core.ui.rememberAppSkin
 import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.core.ui.OpenCodeShape
 import ai.opencode.core.ui.openCodeControlShape
@@ -27,6 +29,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -180,6 +186,16 @@ internal fun ResonancePrimaryButton(
     symbol: SFSymbol? = null,
     enabled: Boolean = true,
 ) {
+    if (rememberAppSkin() == AppSkin.Material) {
+        Button(onClick = onClick, enabled = enabled, modifier = modifier.fillMaxWidth()) {
+            if (symbol != null) {
+                OpenCodeIcon(symbol, contentDescription = null, size = 18.dp)
+                Spacer(Modifier.width(8.dp))
+            }
+            Text(text, textAlign = TextAlign.Center)
+        }
+        return
+    }
     val interaction = remember { MutableInteractionSource() }
     Row(
         modifier
@@ -202,6 +218,10 @@ internal fun ResonancePrimaryButton(
 /** A secondary action: words only, full width. */
 @Composable
 internal fun ResonanceQuietButton(text: String, palette: ResonancePalette, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    if (rememberAppSkin() == AppSkin.Material) {
+        TextButton(onClick = onClick, modifier = modifier.fillMaxWidth()) { Text(text, textAlign = TextAlign.Center) }
+        return
+    }
     val interaction = remember { MutableInteractionSource() }
     Box(
         modifier
@@ -226,6 +246,16 @@ internal fun ResonancePillButton(
     modifier: Modifier = Modifier,
     symbol: SFSymbol? = null,
 ) {
+    if (rememberAppSkin() == AppSkin.Material) {
+        FilledTonalButton(onClick = onClick, modifier = modifier) {
+            if (symbol != null) {
+                OpenCodeIcon(symbol, contentDescription = null, size = 16.dp)
+                Spacer(Modifier.width(7.dp))
+            }
+            Text(text)
+        }
+        return
+    }
     val interaction = remember { MutableInteractionSource() }
     Box(
         modifier
