@@ -6,6 +6,7 @@ import ai.opencode.core.tuning.TuningContext
 import ai.opencode.core.tuning.TuningContextEffect
 import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.core.ui.OpenCodeShape
+import ai.opencode.core.ui.openCodeControlShape
 import ai.opencode.core.ui.OpenCodeTheme
 import ai.opencode.core.ui.SFSymbol
 import ai.opencode.core.ui.openCodeTapTarget
@@ -410,8 +411,8 @@ private fun ResonanceModePicker(
     Layout(
         modifier = Modifier.semantics { contentDescription = label }.selectableGroup(),
         content = {
-            Box(Modifier.background(palette.track, OpenCodeShape.control))
-            Box(Modifier.background(palette.thumb, OpenCodeShape.control).border(1.dp, edge, OpenCodeShape.control))
+            Box(Modifier.background(palette.track, openCodeControlShape()))
+            Box(Modifier.background(palette.thumb, openCodeControlShape()).border(1.dp, edge, openCodeControlShape()))
             for ((option, text) in options) {
                 val selected = option == mode
                 Box(
@@ -564,7 +565,7 @@ private fun ResonanceCommandButton(
     val copiedText = stringResource(CoreR.string.common_copied)
     Box(
         modifier
-            .clip(OpenCodeShape.control)
+            .clip(openCodeControlShape())
             .clickable(enabled = enabled, role = Role.Button) {
                 onCopy(command)
                 copies += 1
@@ -578,8 +579,8 @@ private fun ResonanceCommandButton(
         Row(
             Modifier
                 .heightIn(min = 36.dp)
-                .background(palette.well, OpenCodeShape.control)
-                .border(1.dp, palette.hair, OpenCodeShape.control)
+                .background(palette.well, openCodeControlShape())
+                .border(1.dp, palette.hair, openCodeControlShape())
                 .padding(start = 12.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
