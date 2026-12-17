@@ -57,6 +57,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
@@ -67,6 +68,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
@@ -379,6 +382,15 @@ fun SettingsChoiceRow(title: String, value: String, modifier: Modifier = Modifie
 /** A non-interactive title/value row; on Android the value is the summary. */
 @Composable
 fun SettingsValueRow(title: String, value: String, modifier: Modifier = Modifier) {
+    if (rememberAppSkin() == AppSkin.Material) {
+        ListItem(
+            headlineContent = { Text(title) },
+            supportingContent = { Text(value) },
+            modifier = modifier,
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        )
+        return
+    }
     SettingsRowFrame(modifier.semantics(mergeDescendants = true) {}) {
         SettingsRowText(title, value, Modifier.weight(1f))
     }
@@ -438,6 +450,21 @@ fun SettingsButtonRow(
         !enabled -> OpenCodeTheme.colors.tertiaryText
         destructive -> OpenCodeTheme.colors.destructive
         else -> MaterialTheme.colorScheme.primary
+    }
+    if (rememberAppSkin() == AppSkin.Material) {
+        TextButton(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+        ) {
+            if (symbol != null) {
+                OpenCodeIcon(symbol, contentDescription = null, size = 22.dp)
+                Spacer(Modifier.width(8.dp))
+            }
+            Text(title, modifier = Modifier.weight(1f), textAlign = TextAlign.Start)
+        }
+        return
     }
     SettingsRowFrame(modifier, onClick = onClick, enabled = enabled) {
         if (symbol != null) OpenCodeIcon(symbol, contentDescription = null, size = 22.dp, tint = color)
