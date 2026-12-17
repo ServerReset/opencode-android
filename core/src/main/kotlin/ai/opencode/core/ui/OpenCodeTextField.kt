@@ -217,7 +217,7 @@ fun OpenCodeSearchField(
 fun Modifier.openCodeFieldContainer(
     isFocused: Boolean,
     isError: Boolean = false,
-    shape: Shape = OpenCodeTextFieldDefaults.shape,
+    shape: Shape = openCodeControlShape(),
 ): Modifier {
     val colors = OpenCodeTextFieldDefaults.colors()
     val borderColor by animateColorAsState(

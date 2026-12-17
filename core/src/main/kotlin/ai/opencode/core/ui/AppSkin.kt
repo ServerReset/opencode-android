@@ -4,8 +4,11 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 
 /** The two UI skins Settings → Appearance offers. */
@@ -16,6 +19,19 @@ enum class AppSkin {
     /** Material 3 Expressive restyled after the Claude app's warm palette. */
     Material,
 }
+
+/**
+ * The shape shared controls (buttons, fields, chips) draw with: the expressive pill under the
+ * Material skin, the desktop's small radius otherwise.
+ */
+@Composable
+fun openCodeControlShape(): Shape =
+    if (rememberAppSkin() == AppSkin.Material) CircleShape else OpenCodeShape.control
+
+/** The shape cards and grouped rows draw with, matching the active skin. */
+@Composable
+fun openCodeCardShape(): Shape =
+    if (rememberAppSkin() == AppSkin.Material) MaterialSkin.shapes.large else OpenCodeShape.card
 
 /**
  * The Claude-like Material 3 Expressive palette: warm cream and clay in light, charcoal and clay
