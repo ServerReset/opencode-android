@@ -4,6 +4,7 @@ import ai.opencode.core.motion.motionPress
 import ai.opencode.core.ui.OpenCodeFonts
 import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.core.ui.OpenCodeShape
+import ai.opencode.core.ui.openCodeControlShape
 import ai.opencode.core.ui.SFSymbol
 import ai.opencode.core.ui.openCodeTapTarget
 import androidx.compose.foundation.ScrollState
@@ -186,7 +187,7 @@ internal fun ResonancePrimaryButton(
             .heightIn(min = 50.dp)
             .motionPress(interaction)
             .graphicsLayer { alpha = if (enabled) 1f else 0.4f }
-            .clip(OpenCodeShape.control)
+            .clip(openCodeControlShape())
             .background(palette.ctaBackground)
             .clickable(interactionSource = interaction, indication = ripple(color = palette.ctaForeground), enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -206,7 +207,7 @@ internal fun ResonanceQuietButton(text: String, palette: ResonancePalette, onCli
         modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .clip(OpenCodeShape.control)
+            .clip(openCodeControlShape())
             .clickable(interactionSource = interaction, indication = ripple(color = palette.fg), role = Role.Button, onClick = onClick)
             .openCodeTapTarget()
             .padding(horizontal = 16.dp, vertical = 10.dp),
@@ -236,9 +237,9 @@ internal fun ResonancePillButton(
             Modifier
                 .motionPress(interaction)
                 .heightIn(min = if (symbol != null) 40.dp else 34.dp)
-                .clip(OpenCodeShape.control)
+                .clip(openCodeControlShape())
                 .background(palette.glass)
-                .border(1.dp, palette.hair, OpenCodeShape.control)
+                .border(1.dp, palette.hair, openCodeControlShape())
                 .padding(start = if (symbol != null) 13.dp else 14.dp, end = if (symbol != null) 16.dp else 14.dp, top = 6.dp, bottom = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(7.dp),
             verticalAlignment = Alignment.CenterVertically,
