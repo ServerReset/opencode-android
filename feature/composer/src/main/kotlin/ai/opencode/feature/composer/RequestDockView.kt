@@ -1,6 +1,8 @@
 package ai.opencode.feature.composer
 
 import ai.opencode.core.R as CoreR
+import ai.opencode.core.ui.AppSkin
+import ai.opencode.core.ui.rememberAppSkin
 import ai.opencode.core.ui.OpenCodeSurfaces
 import ai.opencode.core.dependencies.dependency
 import ai.opencode.core.haptics.Haptic
@@ -48,6 +50,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.IconButton
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
@@ -513,6 +516,15 @@ private class DockScope(
             verticalAlignment = Alignment.Top,
         ) {
             if (onBack != null) {
+                if (rememberAppSkin() == AppSkin.Material) {
+                    IconButton(
+                        onClick = onBack,
+                        enabled = enabled && !busy,
+                        modifier = Modifier.outset(start = 14.dp, end = 8.dp).testTag("request-back"),
+                    ) {
+                        OpenCodeIcon(SFSymbol.ChevronLeft, contentDescription = backText, tint = colors.text)
+                    }
+                } else {
                 Box(
                     Modifier
                         .outset(start = 14.dp, end = 8.dp)
@@ -524,6 +536,7 @@ private class DockScope(
                     contentAlignment = Alignment.Center,
                 ) {
                     OpenCodeIcon(SFSymbol.ChevronLeft, contentDescription = null, tint = colors.text)
+                }
                 }
             }
             Box(Modifier.weight(1f).heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
@@ -567,6 +580,16 @@ private class DockScope(
         val idle = dock.respondingRequestIDs.isEmpty()
         val dismissText = stringResource(CoreR.string.common_dismiss)
         // The desktop's small corner keeps that place.
+        if (rememberAppSkin() == AppSkin.Material) {
+            IconButton(
+                onClick = { send(RequestDockFeature.Action.DismissTapped) },
+                enabled = enabled && idle && !busy,
+                modifier = Modifier.outset(end = RequestDockMetrics.edge - RequestDockMetrics.headerTop).testTag("request-dismiss"),
+            ) {
+                OpenCodeIcon(SFSymbol.Xmark, contentDescription = dismissText, tint = colors.text)
+            }
+            return
+        }
         Box(
             Modifier
                 .outset(end = RequestDockMetrics.edge - RequestDockMetrics.headerTop)
