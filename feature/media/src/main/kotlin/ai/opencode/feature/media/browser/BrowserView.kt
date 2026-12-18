@@ -1,6 +1,8 @@
 package ai.opencode.feature.media
 
 import ai.opencode.core.R as CoreR
+import ai.opencode.core.ui.rememberAppSkin
+import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.ui.OpenCodeRadius
 import ai.opencode.core.ui.OpenCodeSurfaces
 import ai.opencode.core.dependencies.dependency
@@ -54,6 +56,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -330,6 +333,13 @@ private fun Bar(store: StoreOf<BrowserFeature.State, BrowserFeature.Action>, pag
 
 @Composable
 private fun BarButton(systemImage: String, label: String, tag: String, enabled: Boolean, action: () -> Unit) {
+    val colors = OpenCodeTheme.colors
+    if (rememberAppSkin() == AppSkin.Material) {
+        IconButton(onClick = action, enabled = enabled, modifier = Modifier.testTag(tag)) {
+            OpenCodeIcon(systemImage, contentDescription = label, tint = if (enabled) colors.text else colors.tertiaryText)
+        }
+        return
+    }
     Box(
         Modifier
             .size(BrowserMetrics.controlSize)
@@ -338,7 +348,6 @@ private fun BarButton(systemImage: String, label: String, tag: String, enabled: 
             .testTag(tag),
         contentAlignment = Alignment.Center,
     ) {
-        val colors = OpenCodeTheme.colors
         OpenCodeIcon(systemImage, contentDescription = null, tint = if (enabled) colors.text else colors.tertiaryText)
     }
 }
