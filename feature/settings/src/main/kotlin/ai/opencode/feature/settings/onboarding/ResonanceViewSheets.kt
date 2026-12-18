@@ -1,5 +1,7 @@
 package ai.opencode.feature.settings.onboarding
 
+import ai.opencode.core.ui.rememberAppSkin
+import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.R as CoreR
 import ai.opencode.core.diagnostics.HidesFromScreenshots
 import ai.opencode.core.motion.Motion
@@ -632,6 +634,15 @@ private fun ResonanceTextField(
 private fun ResonancePasteButton(pasted: Boolean, palette: ResonancePalette, onClick: () -> Unit) {
     val paste = stringResource(R.string.settings_resonance_paste)
     val done = stringResource(R.string.settings_resonance_pasted)
+    if (rememberAppSkin() == AppSkin.Material) {
+        TextButton(onClick = onClick) {
+            Box {
+                Text(paste, modifier = Modifier.graphicsLayer { alpha = if (pasted) 0f else 1f })
+                Text(done, modifier = Modifier.graphicsLayer { alpha = if (pasted) 1f else 0f })
+            }
+        }
+        return
+    }
     Box(
         Modifier
             .clip(OpenCodeShape.control)
