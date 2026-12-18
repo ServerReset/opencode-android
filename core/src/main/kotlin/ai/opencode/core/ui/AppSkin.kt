@@ -2,6 +2,7 @@ package ai.opencode.core.ui
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.foundation.shape.CircleShape
@@ -76,6 +77,9 @@ object MaterialSkin {
             outlineVariant = Color(0xFFE5E2DA),
         )
     }
+
+    /** The expressive type scale: Material's own roles, larger and rounder than the desktop's. */
+    val typography: Typography = Typography()
 
     /** The expressive shape scale: soft, large radii rather than the desktop's small ones. */
     val shapes = Shapes(
