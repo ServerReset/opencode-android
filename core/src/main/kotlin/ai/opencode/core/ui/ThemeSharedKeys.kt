@@ -13,6 +13,6 @@ object ThemeSharedKeys {
     /** System / Light / Dark override; [AppearanceColorScheme.System] by default. */
     val appearanceColorScheme = SharedKey.appStorage("appearance-color-scheme", AppearanceColorScheme.System)
 
-    /** The UI skin; [AppSkin.OpenCode]'s own design by default. */
-    val appSkin = SharedKey.appStorage("appearance-skin", AppSkin.OpenCode)
+    /** The UI skin; the Material 3 Expressive skin by default, the OpenCode design as the alternative. */
+    val appSkin = SharedKey.appStorage("appearance-skin", AppSkin.Material)
 }
