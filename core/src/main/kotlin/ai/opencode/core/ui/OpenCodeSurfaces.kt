@@ -93,6 +93,19 @@ fun OpenCodeAlertDialog(
     properties: DialogProperties = DialogProperties(),
 ) {
     val shape = OpenCodeSurfaces.dialogShape
+    if (rememberAppSkin() == AppSkin.Material) {
+        AlertDialog(
+            onDismissRequest = onDismissRequest,
+            confirmButton = confirmButton,
+            modifier = modifier,
+            dismissButton = dismissButton,
+            icon = icon,
+            title = title,
+            text = text,
+            properties = properties,
+        )
+        return
+    }
     AlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = confirmButton,
