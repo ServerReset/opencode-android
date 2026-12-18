@@ -72,6 +72,12 @@ fun OpenCodeIconButton(
             OpenCodeIcon(symbol, contentDescription = contentDescription, size = iconSize)
         }
         OpenCodeIconButtonStyle.Circle -> {
+            if (rememberAppSkin() == AppSkin.Material) {
+                OutlinedIconButton(onClick = onClick, modifier = face, enabled = enabled, interactionSource = interactions) {
+                    OpenCodeIcon(symbol, contentDescription = contentDescription, size = iconSize)
+                }
+                return
+            }
             val container = tint ?: OpenCodeSurfaces.neutralFill
             OutlinedIconButton(
                 onClick = onClick,
