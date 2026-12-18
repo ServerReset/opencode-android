@@ -2,6 +2,8 @@ package ai.opencode.feature.session
 
 import ai.opencode.core.haptics.Haptic
 import ai.opencode.core.haptics.HapticEffect
+import ai.opencode.core.ui.AppSkin
+import ai.opencode.core.ui.rememberAppSkin
 import ai.opencode.core.ui.openCodeTapTarget
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -108,9 +110,10 @@ fun ComposerStopButton(
     val interactions = remember { MutableInteractionSource() }
     var holds by remember { mutableIntStateOf(0) }
     HapticEffect(Haptic.threshold, holds)
+    val indication = if (rememberAppSkin() == AppSkin.Material) ripple() else ripple(bounded = false, radius = 22.dp)
     Box(
         modifier
-            .indication(interactions, ripple(bounded = false, radius = 22.dp))
+            .indication(interactions, indication)
             .pointerInput(holdStartsCall) {
                 val hold = if (holdStartsCall) ComposerCallPress.stopHold else null
                 timedPresses(
