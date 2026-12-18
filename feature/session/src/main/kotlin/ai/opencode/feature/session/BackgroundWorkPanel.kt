@@ -1,5 +1,8 @@
 package ai.opencode.feature.session
 
+import androidx.compose.material3.IconButton
+import ai.opencode.core.ui.rememberAppSkin
+import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.diagnostics.LabMarks
 import ai.opencode.core.haptics.Haptic
 import ai.opencode.core.haptics.HapticEffect
@@ -1437,6 +1440,22 @@ internal fun PanelRowButton(
     symbol: SFSymbol = SFSymbol.Xmark,
 ) {
     val interactions = remember { MutableInteractionSource() }
+    if (rememberAppSkin() == AppSkin.Material) {
+        IconButton(
+            onClick = onClick,
+            enabled = enabled && !isBusy,
+            modifier = modifier
+                .heightIn(max = BackgroundWorkRowMetrics.rowHeight.dp)
+                .width(BackgroundWorkRowMetrics.stopSlot.dp),
+        ) {
+            if (isBusy) {
+                CircularProgressIndicator(Modifier.size(12.dp), strokeWidth = 1.5.dp)
+            } else {
+                OpenCodeIcon(symbol, contentDescription = label, size = 16.dp, tint = OpenCodeTheme.colors.secondaryText)
+            }
+        }
+        return
+    }
     Box(
         modifier
             .heightIn(max = BackgroundWorkRowMetrics.rowHeight.dp)
