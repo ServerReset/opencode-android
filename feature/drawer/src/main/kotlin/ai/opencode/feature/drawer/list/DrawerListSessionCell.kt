@@ -47,6 +47,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
@@ -617,8 +618,7 @@ private fun MaterialDrawerListSessionCell(
                         .fillMaxWidth()
                         .graphicsLayer {
                             // The drawer's pan and the row's own swipe light the same time.
-                            val drag = abs(dismissState.requireOffset()) / size.width.coerceAtLeast(1f)
-                            alpha = max(reveal.progress, drag).coerceIn(0f, 1f)
+                            alpha = max(reveal.progress, swipeRevealFraction(dismissState, size.width)).coerceIn(0f, 1f)
                         }
                         .padding(horizontal = 16.dp),
                 )
@@ -858,3 +858,10 @@ internal object DrawerRevealFade {
         return (rowMaxX - shift) to max(rowMaxX + fade - shift, 1f)
     }
 }
+
+/**
+ * The row swipe's reveal, 0..1, or 0 before the row is laid out: Compose calculates this layer's
+ * semantics when the node attaches, before the swipe has an offset to read.
+ */
+internal fun swipeRevealFraction(state: SwipeToDismissBoxState, width: Float): Float =
+    try { abs(state.requireOffset()) / width.coerceAtLeast(1f) } catch (_: IllegalStateException) { 0f }
