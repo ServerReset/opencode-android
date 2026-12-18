@@ -263,7 +263,7 @@ private fun HomeLayout(
                     if (!usesSidebar) {
                         HorizontalFloatingToolbar(
                             expanded = true,
-                            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
+                            modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 16.dp),
                             floatingActionButton = {
                                 FloatingToolbarDefaults.VibrantFloatingActionButton(
                                     onClick = { view.isSessionDrawerPresented = true },

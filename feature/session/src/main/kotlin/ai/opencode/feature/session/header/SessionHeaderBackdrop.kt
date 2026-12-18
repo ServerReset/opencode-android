@@ -1,6 +1,8 @@
 package ai.opencode.feature.session.header
 
+import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.ui.OpenCodeTheme
+import ai.opencode.core.ui.rememberAppSkin
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -61,6 +63,7 @@ fun SessionHeaderBackdrop(
     transcriptPlaced: () -> Boolean,
     modifier: Modifier = Modifier,
 ) {
+    if (rememberAppSkin() == AppSkin.Material) return
     if (backdrop == null && appBlur == null) return
     val scheme = MaterialTheme.colorScheme
     val canvas = OpenCodeTheme.colors.canvas
