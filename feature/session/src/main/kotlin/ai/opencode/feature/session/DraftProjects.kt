@@ -1,6 +1,8 @@
 package ai.opencode.feature.session
 
 import ai.opencode.core.R as CoreR
+import ai.opencode.core.ui.AppSkin
+import ai.opencode.core.ui.rememberAppSkin
 import ai.opencode.core.ui.OpenCodeContentUnavailable
 import ai.opencode.core.ui.OpenCodeSearchField
 import ai.opencode.core.motion.transitionBlur
@@ -48,6 +50,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItem
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -517,6 +521,27 @@ private fun ProjectList(
                 items(projects, key = { it.id + "|" + it.directory }) { project ->
                     val chosen = isChosen(project, draftProject)
                     val selectedDescription = stringResource(R.string.session_project_selected_description)
+                    if (rememberAppSkin() == AppSkin.Material) {
+                        ListItem(
+                            headlineContent = { Text(project.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            supportingContent = { Text(project.directory, maxLines = 1, overflow = TextOverflow.MiddleEllipsis) },
+                            trailingContent = {
+                                Box(Modifier.width(ProjectPickerTunables.accessoryWidth).alpha(if (chosen) 1f else 0f), contentAlignment = Alignment.Center) {
+                                    OpenCodeIcon(SFSymbol.Checkmark, contentDescription = null, size = 18.dp, tint = OpenCodeTheme.colors.accent)
+                                }
+                            },
+                            modifier = Modifier
+                                .padding(horizontal = 16.dp)
+                                .background(sessionGroupedCard())
+                                .clickable(role = Role.Button) { onProjectPicked(project) }
+                                .clearAndSetSemantics {
+                                    contentDescription = project.name
+                                    stateDescription = listOfNotNull(if (chosen) selectedDescription else null, project.directory).joinToString(", ")
+                                    role = Role.Button
+                                },
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        )
+                    } else {
                     Row(
                         Modifier
                             .fillMaxWidth()
@@ -540,6 +565,7 @@ private fun ProjectList(
                         Box(Modifier.width(ProjectPickerTunables.accessoryWidth).alpha(if (chosen) 1f else 0f), contentAlignment = Alignment.Center) {
                             OpenCodeIcon(SFSymbol.Checkmark, contentDescription = null, size = 18.dp, tint = OpenCodeTheme.colors.accent)
                         }
+                    }
                     }
                 }
             }
