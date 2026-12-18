@@ -1,5 +1,10 @@
 package ai.opencode.feature.voice
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.FilledIconButton
+import ai.opencode.core.ui.rememberAppSkin
+import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.dependencies.DateClient
 import ai.opencode.core.dependencies.DependencyKey
 import ai.opencode.core.dependencies.dependency
@@ -1728,6 +1733,20 @@ private fun FloatingCallOrbControls(isMuted: Boolean, statusText: String, reduce
 @Composable
 private fun FloatingCallEndButton(diameter: Float, isEnabled: Boolean, onEnd: () -> Unit, modifier: Modifier = Modifier) {
     val endDescription = stringResource(R.string.voice_floating_end_description)
+    if (rememberAppSkin() == AppSkin.Material) {
+        FilledIconButton(
+            onClick = onEnd,
+            enabled = isEnabled,
+            modifier = modifier.size(FloatingCallSurfaceModel.MIN_TOUCH.dp),
+            colors = IconButtonDefaults.filledIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.error,
+                contentColor = MaterialTheme.colorScheme.onError,
+            ),
+        ) {
+            OpenCodeIcon(SFSymbol.PhoneDownFill, contentDescription = endDescription, size = 18.dp)
+        }
+        return
+    }
     Box(
         modifier
             .size(FloatingCallSurfaceModel.MIN_TOUCH.dp)
