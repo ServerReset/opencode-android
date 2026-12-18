@@ -1,6 +1,8 @@
 package ai.opencode.feature.transcript.user
 
 import ai.opencode.core.files.AttachmentFileType
+import ai.opencode.core.ui.AppSkin
+import ai.opencode.core.ui.rememberAppSkin
 import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.core.ui.OpenCodeIconSize
 import ai.opencode.core.ui.SFSymbol
@@ -8,6 +10,7 @@ import ai.opencode.core.ui.drawerPanHorizontalScroller
 import ai.opencode.feature.media.mediaZoomSource
 import ai.opencode.feature.transcript.LocalTranscriptRowContext
 import ai.opencode.feature.transcript.R
+import androidx.compose.material3.Card
 import ai.opencode.feature.transcript.TranscriptAction
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -141,64 +144,83 @@ internal fun PastedTextCard(id: String, text: String, summary: PastedTextSummary
     val send = LocalTranscriptRowContext.current.send
     val sourceID = "pasted-$id"
     val open = { send(TranscriptAction.OpenPastedText(text, summary, sourceID)) }
-    Column(
-        Modifier
-            .transcriptDragSource(TranscriptDragPayload.PastedText(text, PastedText.NAME), cornerRadius = TranscriptMetrics.cardCornerRadius)
-            .width(240.dp)
-            .clip(shape)
-            .background(cardFill(), shape)
-            .mediaZoomSource(sourceID, TranscriptMetrics.cardCornerRadius)
-            .clickable(onClickLabel = stringResource(R.string.transcript_pasted_text_open_click_label), onClick = open)
-            .padding(horizontal = TranscriptMetrics.standard, vertical = 10.dp)
-            .semantics(mergeDescendants = true) {
-                contentDescription = PastedText.title
-                stateDescription = summary.summary
-                role = Role.Button
-            },
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            OpenCodeIcon("doc.plaintext", contentDescription = null, size = smallGlyph(OpenCodeTextStyles.subheadline) + 2.dp, tint = OpenCodeTheme.colors.secondaryText)
-            Text(
-                PastedText.title,
-                style = OpenCodeTextStyles.subheadline.copy(fontWeight = FontWeight.Medium),
-                color = OpenCodeTheme.colors.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                // The spacer gives way before the title does.
-                modifier = Modifier.weight(1f),
-            )
-            Spacer(Modifier.width(6.dp))
-            Text(
-                summary.length,
-                style = OpenCodeTextStyles.caption1.copy(fontFeatureSettings = "tnum"),
-                color = OpenCodeTheme.colors.secondaryText,
-                maxLines = 1,
-            )
-        }
-        // The text goes on past the card.
-        Column(
-            Modifier
-                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                .drawWithContent {
-                    drawContent()
-                    drawRect(
-                        Brush.verticalGradient(0.45f to Color.Black, 1f to Color.Black.copy(alpha = 0.25f)),
-                        blendMode = BlendMode.DstIn,
-                    )
-                },
-            verticalArrangement = Arrangement.spacedBy(1.dp),
-        ) {
-            for (line in summary.preview) {
+    val content: @Composable () -> Unit = {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                OpenCodeIcon("doc.plaintext", contentDescription = null, size = smallGlyph(OpenCodeTextStyles.subheadline) + 2.dp, tint = OpenCodeTheme.colors.secondaryText)
                 Text(
-                    line,
-                    style = OpenCodeTextStyles.caption2.copy(fontFamily = OpenCodeFonts.monospace),
-                    color = OpenCodeTheme.colors.secondaryText,
+                    PastedText.title,
+                    style = OpenCodeTextStyles.subheadline.copy(fontWeight = FontWeight.Medium),
+                    color = OpenCodeTheme.colors.text,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    // The spacer gives way before the title does.
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    summary.length,
+                    style = OpenCodeTextStyles.caption1.copy(fontFeatureSettings = "tnum"),
+                    color = OpenCodeTheme.colors.secondaryText,
+                    maxLines = 1,
                 )
             }
+            // The text goes on past the card.
+            Column(
+                Modifier
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        drawRect(
+                            Brush.verticalGradient(0.45f to Color.Black, 1f to Color.Black.copy(alpha = 0.25f)),
+                            blendMode = BlendMode.DstIn,
+                        )
+                    },
+                verticalArrangement = Arrangement.spacedBy(1.dp),
+            ) {
+                for (line in summary.preview) {
+                    Text(
+                        line,
+                        style = OpenCodeTextStyles.caption2.copy(fontFamily = OpenCodeFonts.monospace),
+                        color = OpenCodeTheme.colors.secondaryText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+    }
+    val dragSource = Modifier.transcriptDragSource(TranscriptDragPayload.PastedText(text, PastedText.NAME), cornerRadius = TranscriptMetrics.cardCornerRadius)
+    val cardSemantics = Modifier.semantics(mergeDescendants = true) {
+        contentDescription = PastedText.title
+        stateDescription = summary.summary
+        role = Role.Button
+    }
+    if (rememberAppSkin() == AppSkin.Material) {
+        Card(
+            onClick = open,
+            modifier = Modifier
+                .then(dragSource)
+                .width(240.dp)
+                .mediaZoomSource(sourceID, TranscriptMetrics.cardCornerRadius)
+                .then(cardSemantics),
+        ) {
+            Column(
+                Modifier.padding(horizontal = TranscriptMetrics.standard, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) { content() }
         }
+    } else {
+        Column(
+            Modifier
+                .then(dragSource)
+                .width(240.dp)
+                .clip(shape)
+                .background(cardFill(), shape)
+                .mediaZoomSource(sourceID, TranscriptMetrics.cardCornerRadius)
+                .clickable(onClickLabel = stringResource(R.string.transcript_pasted_text_open_click_label), onClick = open)
+                .padding(horizontal = TranscriptMetrics.standard, vertical = 10.dp)
+                .then(cardSemantics),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) { content() }
     }
 }
 
