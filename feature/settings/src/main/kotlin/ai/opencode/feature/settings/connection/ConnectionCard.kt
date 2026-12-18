@@ -1,5 +1,6 @@
 package ai.opencode.feature.settings.connection
 
+import androidx.compose.material3.Card
 import ai.opencode.core.ui.rememberAppSkin
 import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.motion.MotionTransition
@@ -231,47 +232,68 @@ private fun ConnectionCardContent(
             .fillMaxWidth()
             .onGloballyPositioned { root = it },
     ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .clip(cardShape)
-                .background(colors.groupedCard)
-                .border(1.dp, colors.border, cardShape)
-                .clickable(interactionSource = interaction, indication = ripple(), role = Role.Button, onClick = onOpen)
-                // Ahead of the clearing below, which would drop its marker.
-                .accessibilityFocusRequest(focusRequest)
-                .clearAndSetSemantics {
-                    contentDescription = monitor.name
-                    stateDescription = accessibilityValue
-                    role = Role.Button
-                    onClick(label = showServerLabel) { onOpen(); true }
-                },
-        ) {
-            ConnectionScopeView(
-                monitor = monitor,
-                isHidden = false,
+        val cardBody: @Composable () -> Unit = {
+                ConnectionScopeView(
+                    monitor = monitor,
+                    isHidden = false,
+                    modifier = Modifier
+                        .padding(start = ConnectionCardMetrics.boxInset, end = ConnectionCardMetrics.boxInset, top = ConnectionCardMetrics.boxInset)
+                        .fillMaxWidth()
+                        .height(ConnectionCardMetrics.scopeHeight)
+                        .clip(wellShape)
+                        .background(wellFill)
+                        .border(0.5.dp, wellEdge, wellShape),
+                )
+                CardText(
+                    monitor = monitor,
+                    presentation = presentation,
+                    action = action,
+                    onSlot = { coordinates ->
+                        slot = root?.takeIf { it.isAttached && coordinates.isAttached }?.localBoundingBoxOf(coordinates)
+                    },
+                    modifier = Modifier.padding(
+                        start = ConnectionCardMetrics.boxInset + ConnectionCardMetrics.textInset,
+                        end = ConnectionCardMetrics.boxInset + ConnectionCardMetrics.textInset,
+                        top = 11.dp,
+                        bottom = 14.dp,
+                    ),
+                )
+        }
+        if (rememberAppSkin() == AppSkin.Material) {
+            Card(
+                onClick = onOpen,
                 modifier = Modifier
-                    .padding(start = ConnectionCardMetrics.boxInset, end = ConnectionCardMetrics.boxInset, top = ConnectionCardMetrics.boxInset)
                     .fillMaxWidth()
-                    .height(ConnectionCardMetrics.scopeHeight)
-                    .clip(wellShape)
-                    .background(wellFill)
-                    .border(0.5.dp, wellEdge, wellShape),
-            )
-            CardText(
-                monitor = monitor,
-                presentation = presentation,
-                action = action,
-                onSlot = { coordinates ->
-                    slot = root?.takeIf { it.isAttached && coordinates.isAttached }?.localBoundingBoxOf(coordinates)
-                },
-                modifier = Modifier.padding(
-                    start = ConnectionCardMetrics.boxInset + ConnectionCardMetrics.textInset,
-                    end = ConnectionCardMetrics.boxInset + ConnectionCardMetrics.textInset,
-                    top = 11.dp,
-                    bottom = 14.dp,
-                ),
-            )
+                    .accessibilityFocusRequest(focusRequest)
+                    .clearAndSetSemantics {
+                        contentDescription = monitor.name
+                        stateDescription = accessibilityValue
+                        role = Role.Button
+                        onClick(label = showServerLabel) { onOpen(); true }
+                    },
+                shape = MaterialTheme.shapes.medium,
+            ) {
+                Column(Modifier.fillMaxWidth()) { cardBody() }
+            }
+        } else {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(cardShape)
+                    .background(colors.groupedCard)
+                    .border(1.dp, colors.border, cardShape)
+                    .clickable(interactionSource = interaction, indication = ripple(), role = Role.Button, onClick = onOpen)
+                    // Ahead of the clearing below, which would drop its marker.
+                    .accessibilityFocusRequest(focusRequest)
+                    .clearAndSetSemantics {
+                        contentDescription = monitor.name
+                        stateDescription = accessibilityValue
+                        role = Role.Button
+                        onClick(label = showServerLabel) { onOpen(); true }
+                    },
+            ) {
+                cardBody()
+            }
         }
         val anchor = slot
         AnimatedVisibility(
