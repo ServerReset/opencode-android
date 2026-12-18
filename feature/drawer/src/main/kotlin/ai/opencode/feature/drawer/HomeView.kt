@@ -39,6 +39,7 @@ import ai.opencode.feature.voice.FloatingCallWindow
 import ai.opencode.feature.voice.VoiceRoutePreferences
 import ai.opencode.feature.voice.VoiceStoreOf
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
@@ -80,6 +81,12 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.WideNavigationRail
+import androidx.compose.material3.WideNavigationRailItem
+import androidx.compose.material3.WideNavigationRailValue
+import androidx.compose.material3.rememberWideNavigationRailState
+import ai.opencode.core.ui.AppSkin
+import ai.opencode.core.ui.rememberAppSkin
 import androidx.compose.material3.Text
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FloatingActionButton
@@ -303,8 +310,30 @@ private fun HomeLayout(
         // The drawer's panel; Home hosts the delete confirmation. The drawer's selection reaches
         // the rows' checks, which wave out from the held row.
         drawer = {
-            CompositionLocalProvider(LocalDrawerSelection provides view.selection) {
-                HomeDrawer(store, view, Modifier.fillMaxSize(), hostsDeleteConfirmation = false)
+            Row(Modifier.fillMaxSize()) {
+                if (usesSidebar && rememberAppSkin() == AppSkin.Material) {
+                    val railState = rememberWideNavigationRailState()
+                    val railExpanded = railState.targetValue == WideNavigationRailValue.Expanded
+                    WideNavigationRail(state = railState) {
+                        WideNavigationRailItem(
+                            selected = false,
+                            onClick = { store.send(HomeFeature.Action.NewSessionTapped) },
+                            icon = { OpenCodeIcon(SFSymbol.Plus, contentDescription = null) },
+                            label = { Text(stringResource(R.string.drawer_new_session)) },
+                            railExpanded = railExpanded,
+                        )
+                        WideNavigationRailItem(
+                            selected = false,
+                            onClick = { store.send(HomeFeature.Action.catchUpTapped) },
+                            icon = { OpenCodeIcon(SFSymbol.ArrowClockwise, contentDescription = null) },
+                            label = { Text(stringResource(R.string.drawer_catch_up_title)) },
+                            railExpanded = railExpanded,
+                        )
+                    }
+                }
+                CompositionLocalProvider(LocalDrawerSelection provides view.selection) {
+                    HomeDrawer(store, view, Modifier.fillMaxSize(), hostsDeleteConfirmation = false)
+                }
             }
         },
         chrome = {
