@@ -22,6 +22,7 @@ import ai.opencode.feature.drawer.style.DrawerRowEmphasis
 import ai.opencode.feature.drawer.style.DrawerSelectionStyle
 import ai.opencode.feature.drawer.style.DrawerTone
 import ai.opencode.feature.drawer.style.DrawerTunables
+import ai.opencode.feature.drawer.style.drawerCanvas
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -44,12 +45,16 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -66,6 +71,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -89,6 +95,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
@@ -160,7 +167,7 @@ fun DrawerListSessionCell(
     returnFocus: AccessibilityFocusRequest? = null,
 ) {
     if (rememberAppSkin() == AppSkin.Material) {
-        MaterialDrawerListSessionCell(row, actions, modifier, returnFocus)
+        MaterialDrawerListSessionCell(row, actions, reveal, modifier, returnFocus)
         return
     }
     val colors = OpenCodeTheme.colors
@@ -494,15 +501,18 @@ fun DrawerListSessionCell(
 /**
  * The Material skin's session row: a Material 3 [ListItem] with the project tile (or the selection
  * check) leading, the title as its headline, the project, server and status as supporting text,
- * and the status trailing. A tap opens the session (or toggles it while the drawer selects) and a
- * hold chooses it; TalkBack keeps the custom cell's actions. The pin drag, the time reveal and the
- * card-edge fade stay with the custom cell.
+ * and the status trailing. A tap opens the session (or toggles it while the drawer selects), a
+ * hold chooses it, and a sideways swipe reveals the session's time - the drawer's own pan drives
+ * that reveal, and [SwipeToDismissBox] gives the row the same time for a swipe it owns. The
+ * OpenCode semantics (TalkBack actions, state, tag) carry over. The pin drag and reorder stay with
+ * the custom cell.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun MaterialDrawerListSessionCell(
     row: DrawerListRow,
     actions: DrawerListRowActions,
+    reveal: DrawerListRevealValues,
     modifier: Modifier,
     returnFocus: AccessibilityFocusRequest?,
 ) {
@@ -540,10 +550,11 @@ private fun MaterialDrawerListSessionCell(
         statusText,
     ).joinToString(" · ")
     val checkedTint = checkedRowTint()
+    // Opaque like the drawer behind it, so the revealed time shows only in the opened gutter.
     val container = when {
-        check == true -> checkedTint
+        check == true -> checkedTint.compositeOver(colors.drawerCanvas)
         check == null && row.selected -> MaterialTheme.colorScheme.secondaryContainer
-        else -> Color.Transparent
+        else -> colors.drawerCanvas
     }
     val leading: (@Composable () -> Unit)? = when {
         check != null -> ({ SelectionCheck(check, size = 20.dp) })
@@ -573,62 +584,96 @@ private fun MaterialDrawerListSessionCell(
             }
         }
     }
-    ListItem(
-        headlineContent = {
-            Text(row.session.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        },
-        supportingContent = supporting.takeIf { it.isNotEmpty() }?.let { text ->
-            { Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-        },
-        leadingContent = leading,
-        trailingContent = trailing,
-        modifier = modifier
-            .fillMaxWidth()
-            .combinedClickable(
-                onClick = { currentActions.select() },
-                onLongClick = if (holdable) {
-                    {
-                        haptics.play(Haptic.tap)
-                        currentActions.held()
-                    }
-                } else {
-                    null
-                },
-            )
-            .accessibilityFocusRequest(returnFocus)
-            .clearAndSetSemantics {
-                testTag = "drawer-session-row-${row.session.id}"
-                contentDescription = row.session.title
-                val chosen = when (check) {
-                    true -> selectedText
-                    false -> notSelectedText
-                    null -> if (row.selected) selectedText else null
-                }
-                stateDescription = listOfNotNull(chosen, row.accessibilityValue.ifEmpty { null }).joinToString(", ")
-                role = Role.Button
-                onClick { currentActions.select(); true }
-                if (holdable) onLongClick(selectLabel) { currentActions.held(); true }
-                customActions = buildList {
-                    if (row.unsent == null && !row.remote) {
-                        add(CustomAccessibilityAction(pinLabel) { currentActions.togglePin(); true })
-                        add(CustomAccessibilityAction(readLabel) { currentActions.toggleRead(); true })
-                        add(CustomAccessibilityAction(muteLabel) { currentActions.toggleMute(); true })
-                        add(CustomAccessibilityAction(hideLabel) { currentActions.toggleHidden(); true })
-                    }
-                    if (row.closable) add(CustomAccessibilityAction(closeLabel) { currentActions.close(); true })
-                    if (!row.remote) add(CustomAccessibilityAction(deleteLabel) { currentActions.delete(); true })
-                    if (row.isPinnedSection && !row.remote) {
-                        add(CustomAccessibilityAction(moveUpLabel) { currentActions.movePinUp(); true })
-                        add(CustomAccessibilityAction(moveDownLabel) { currentActions.movePinDown(); true })
-                    }
-                }
+    key(row.session.id) {
+        @Suppress("DEPRECATION") // M3 1.5 deprecates the veto callback; this row never settles dismissed.
+        val dismissState = rememberSwipeToDismissBoxState(confirmValueChange = { false })
+        SwipeToDismissBox(
+            state = dismissState,
+            backgroundContent = {
+                Text(
+                    row.time,
+                    style = DrawerListFonts.monospacedDigits(MaterialTheme.typography.labelMedium),
+                    color = colors.secondaryText,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier
+                        .align(Alignment.CenterVertically)
+                        .fillMaxWidth()
+                        .graphicsLayer {
+                            // The drawer's pan and the row's own swipe light the same time.
+                            val drag = abs(dismissState.requireOffset()) / size.width.coerceAtLeast(1f)
+                            alpha = max(reveal.progress, drag).coerceIn(0f, 1f)
+                        }
+                        .padding(horizontal = 16.dp),
+                )
             },
-        colors = ListItemDefaults.colors(
-            containerColor = container,
-            headlineColor = if (row.muted) colors.secondaryText else colors.text,
-            supportingColor = colors.secondaryText,
-        ),
-    )
+            modifier = Modifier.fillMaxWidth(),
+            enableDismissFromEndToStart = false,
+            onDismiss = {},
+        ) {
+            ListItem(
+                headlineContent = {
+                    Text(row.session.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                },
+                supportingContent = supporting.takeIf { it.isNotEmpty() }?.let { text ->
+                    { Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                },
+                leadingContent = leading,
+                trailingContent = trailing,
+                modifier = modifier
+                    .fillMaxWidth()
+                    // The drawer's pan slides the row to uncover the time, as the custom cell does;
+                    // the touch surface keeps its place.
+                    .graphicsLayer {
+                        translationX = if (row.reducedMotion) 0f else reveal.offset * density.density
+                    }
+                    .combinedClickable(
+                        onClick = { currentActions.select() },
+                        onLongClick = if (holdable) {
+                            {
+                                haptics.play(Haptic.tap)
+                                currentActions.held()
+                            }
+                        } else {
+                            null
+                        },
+                    )
+                    .accessibilityFocusRequest(returnFocus)
+                    .clearAndSetSemantics {
+                        testTag = "drawer-session-row-${row.session.id}"
+                        contentDescription = row.session.title
+                        val chosen = when (check) {
+                            true -> selectedText
+                            false -> notSelectedText
+                            null -> if (row.selected) selectedText else null
+                        }
+                        stateDescription = listOfNotNull(chosen, row.accessibilityValue.ifEmpty { null }).joinToString(", ")
+                        role = Role.Button
+                        onClick { currentActions.select(); true }
+                        if (holdable) onLongClick(selectLabel) { currentActions.held(); true }
+                        customActions = buildList {
+                            if (row.unsent == null && !row.remote) {
+                                add(CustomAccessibilityAction(pinLabel) { currentActions.togglePin(); true })
+                                add(CustomAccessibilityAction(readLabel) { currentActions.toggleRead(); true })
+                                add(CustomAccessibilityAction(muteLabel) { currentActions.toggleMute(); true })
+                                add(CustomAccessibilityAction(hideLabel) { currentActions.toggleHidden(); true })
+                            }
+                            if (row.closable) add(CustomAccessibilityAction(closeLabel) { currentActions.close(); true })
+                            if (!row.remote) add(CustomAccessibilityAction(deleteLabel) { currentActions.delete(); true })
+                            if (row.isPinnedSection && !row.remote) {
+                                add(CustomAccessibilityAction(moveUpLabel) { currentActions.movePinUp(); true })
+                                add(CustomAccessibilityAction(moveDownLabel) { currentActions.movePinDown(); true })
+                            }
+                        }
+                    },
+                colors = ListItemDefaults.colors(
+                    containerColor = container,
+                    headlineColor = if (row.muted) colors.secondaryText else colors.text,
+                    supportingColor = colors.secondaryText,
+                ),
+            )
+        }
+    }
 }
 
 /** The Material skin's row status: unread and attention dots, the running spinner, the failed mark. */
