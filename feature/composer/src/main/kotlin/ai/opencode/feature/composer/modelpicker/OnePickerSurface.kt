@@ -1,5 +1,8 @@
 package ai.opencode.feature.composer.modelpicker
 
+import androidx.compose.material3.IconButton
+import ai.opencode.core.ui.rememberAppSkin
+import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.ui.openCodeFieldContainer
 import ai.opencode.core.ui.OpenCodeTextFieldDefaults
 import ai.opencode.core.ui.OpenCodeShape
@@ -890,6 +893,12 @@ private fun OnePickerSearchBar(
 
 @Composable
 private fun OnePickerSearchButton(symbol: SFSymbol, label: String, tag: String, onClick: () -> Unit) {
+    if (rememberAppSkin() == AppSkin.Material) {
+        IconButton(onClick = onClick, modifier = Modifier.testTag(tag)) {
+            OpenCodeIcon(symbol, contentDescription = label, size = 20.dp, tint = OpenCodeTheme.colors.tertiaryText)
+        }
+        return
+    }
     Box(
         Modifier
             .clickable(role = Role.Button, onClick = onClick)
