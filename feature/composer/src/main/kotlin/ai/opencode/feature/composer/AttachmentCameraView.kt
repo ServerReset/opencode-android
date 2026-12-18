@@ -1,5 +1,8 @@
 package ai.opencode.feature.composer
 
+import androidx.compose.material3.IconButton
+import ai.opencode.core.ui.rememberAppSkin
+import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.R as CoreR
 import ai.opencode.core.haptics.Haptic
 import ai.opencode.core.haptics.HapticEffect
@@ -518,6 +521,12 @@ private fun CameraCircleButton(
     tint: Color = Color.White,
     enabled: Boolean = true,
 ) {
+    if (rememberAppSkin() == AppSkin.Material) {
+        IconButton(onClick = onClick, enabled = enabled, modifier = modifier) {
+            OpenCodeIcon(symbol, contentDescription = label, size = 20.dp, tint = tint)
+        }
+        return
+    }
     Box(
         modifier
             .size(48.dp)
