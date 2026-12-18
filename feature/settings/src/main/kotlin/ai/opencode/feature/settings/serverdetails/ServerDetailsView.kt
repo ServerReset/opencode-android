@@ -1,5 +1,7 @@
 package ai.opencode.feature.settings.serverdetails
 
+import ai.opencode.core.ui.rememberAppSkin
+import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.ui.OpenCodeContentUnavailable
 import ai.opencode.core.ui.OpenCodeTextField
 import ai.opencode.core.ui.OpenCodeRadius
@@ -46,6 +48,9 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import ai.opencode.core.ui.OpenCodeAlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
@@ -346,6 +351,21 @@ private fun OverviewTile(
 ) {
     // A ripple answers the press.
     val shape = RoundedCornerShape(OpenCodeRadius.panel)
+    if (rememberAppSkin() == AppSkin.Material) {
+        Card(
+            onClick = onTap,
+            modifier = modifier.clearAndSetSemantics {
+                contentDescription = title
+                stateDescription = value
+                role = Role.Button
+            },
+            shape = MaterialTheme.shapes.medium,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        ) {
+            Box(Modifier.padding(PaddingValues(start = 18.dp, top = 16.dp, end = 18.dp, bottom = bottomPadding))) { content() }
+        }
+        return
+    }
     Box(
         modifier
             .background(OpenCodeTheme.colors.groupedCard, shape)
