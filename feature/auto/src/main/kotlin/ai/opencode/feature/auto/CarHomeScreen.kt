@@ -1,5 +1,6 @@
 package ai.opencode.feature.auto
 
+import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.core.ui.OpenCodeIconSize
 import ai.opencode.core.ui.OpenCodeNotice
@@ -12,6 +13,7 @@ import ai.opencode.core.ui.OpenCodeTextStyles
 import ai.opencode.core.ui.OpenCodeTextField
 import ai.opencode.core.ui.OpenCodeTheme
 import ai.opencode.core.ui.SFSymbol
+import ai.opencode.core.ui.rememberAppSkin
 import ai.opencode.feature.drive.DriveClient
 import ai.opencode.feature.drive.DriveMessage
 import ai.opencode.feature.drive.DrivePermission
@@ -60,6 +62,8 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -699,6 +703,27 @@ private fun RailIcon(symbol: SFSymbol, description: String, onClick: () -> Unit,
 @Composable
 private fun SessionRow(session: DriveSession, selected: Boolean, onClick: () -> Unit) {
     val colors = OpenCodeTheme.colors
+    if (rememberAppSkin() == AppSkin.Material) {
+        ListItem(
+            headlineContent = { Text(session.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            supportingContent = { Text(session.subtitle(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            leadingContent = {
+                Box(
+                    Modifier
+                        .size(10.dp)
+                        .clip(CircleShape)
+                        .background(if (session.isActive) colors.signal else colors.tertiaryText),
+                )
+            },
+            modifier = Modifier
+                .clickable(onClick = onClick)
+                .testTag("car-session-${session.id}"),
+            colors = ListItemDefaults.colors(
+                containerColor = if (selected) OpenCodeTheme.colorScheme.secondaryContainer else Color.Transparent,
+            ),
+        )
+        return
+    }
     val shape = OpenCodeShape.card
     Row(
         Modifier
