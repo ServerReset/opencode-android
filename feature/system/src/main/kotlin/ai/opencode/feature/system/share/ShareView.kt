@@ -2,6 +2,8 @@ package ai.opencode.feature.system.share
 
 import ai.opencode.core.R as CoreR
 import ai.opencode.core.strings.localizedPlural
+import ai.opencode.core.ui.AppSkin
+import ai.opencode.core.ui.rememberAppSkin
 import ai.opencode.core.ui.OpenCodeContentUnavailable
 import ai.opencode.core.ui.OpenCodeSearchField
 import ai.opencode.core.ui.OpenCodeSheetHandle
@@ -79,6 +81,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.verticalScroll
 import ai.opencode.core.ui.OpenCodeAlertDialog
 import androidx.compose.material3.Button
@@ -731,6 +734,15 @@ private fun Chip(
     content: @Composable () -> Unit,
 ) {
     val colors = OpenCodeTheme.colors
+    if (rememberAppSkin() == AppSkin.Material) {
+        FilterChip(
+            selected = selected,
+            onClick = onClick,
+            label = content,
+            modifier = Modifier.semantics { contentDescription = label },
+        )
+        return
+    }
     val container = if (selected) colors.text else colors.inlineCodeFill
     val foreground = if (selected) colors.canvas else colors.text
     Box(
