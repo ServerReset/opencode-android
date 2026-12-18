@@ -1,5 +1,8 @@
 package ai.opencode.feature.transcript.rows
 
+import androidx.compose.material3.ripple
+import ai.opencode.core.ui.rememberAppSkin
+import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.motion.AmbientClock
 import ai.opencode.core.motion.rememberReduceMotion
 import ai.opencode.core.tuning.AnimationTimeScale
@@ -190,8 +193,15 @@ fun Modifier.inlineRowPulse(isActive: Boolean): Modifier {
 }
 
 /** A quiet row's tap with a flat press tint. */
+@Composable
 fun Modifier.rowClickable(role: Role? = Role.Button, onClickLabel: String? = null, onClick: () -> Unit): Modifier =
-    clickable(interactionSource = null, indication = RowPress, role = role, onClickLabel = onClickLabel, onClick = onClick)
+    clickable(
+        interactionSource = null,
+        indication = if (rememberAppSkin() == AppSkin.Material) ripple() else RowPress,
+        role = role,
+        onClickLabel = onClickLabel,
+        onClick = onClick,
+    )
 
 /** The Material pressed state layer (8 %), fading out shortly after the release. */
 private object RowPress : IndicationNodeFactory {
