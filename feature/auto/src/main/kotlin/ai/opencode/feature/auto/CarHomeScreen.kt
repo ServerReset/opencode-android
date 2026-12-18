@@ -64,6 +64,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -1014,6 +1016,24 @@ private fun MessageCard(message: DriveMessage, isNewest: Boolean) {
 @Composable
 private fun PermissionCard(pending: DrivePermission, onApprove: () -> Unit, onReject: () -> Unit) {
     val colors = OpenCodeTheme.colors
+    if (rememberAppSkin() == AppSkin.Material) {
+        OutlinedCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(OpenCodeSpacing.s16)) {
+                Text(stringResource(R.string.car_approval_needed), style = OpenCodeTextStyles.headline, color = colors.warning)
+                Text(pending.title, style = OpenCodeTextStyles.body, color = MaterialTheme.colorScheme.onSurface)
+                Spacer(Modifier.height(OpenCodeSpacing.s12))
+                Row(horizontalArrangement = Arrangement.spacedBy(OpenCodeSpacing.s8)) {
+                    OpenCodePrimaryButton(text = stringResource(R.string.car_approve), onClick = onApprove)
+                    OpenCodeSecondaryButton(
+                        text = stringResource(R.string.car_reject),
+                        onClick = onReject,
+                        role = ai.opencode.core.ui.OpenCodeButtonRole.Destructive,
+                    )
+                }
+            }
+        }
+        return
+    }
     val shape = OpenCodeShape.card
     Column(
         Modifier
