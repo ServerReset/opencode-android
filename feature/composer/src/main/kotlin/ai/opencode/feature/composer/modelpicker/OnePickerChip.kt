@@ -4,9 +4,11 @@ import ai.opencode.core.motion.Motion
 import ai.opencode.core.motion.MotionRollDirection
 import ai.opencode.core.motion.MotionTransition
 import ai.opencode.core.motion.rememberReduceMotion
+import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.core.ui.OpenCodeTextStyles
 import ai.opencode.core.ui.OpenCodeTheme
+import ai.opencode.core.ui.rememberAppSkin
 import ai.opencode.core.ui.SFSymbol
 import ai.opencode.core.ui.excludedFromDrawerPan
 import ai.opencode.core.ui.openCodeTapTarget
@@ -20,9 +22,11 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -85,48 +89,7 @@ fun OnePickerChip(
     val level = state.currentLevel
     val value = listOfNotNull(key.shortName, levelLabel).joinToString(", ")
 
-    Row(
-        modifier
-            .excludedFromDrawerPan()
-            .onGloballyPositioned { coordinates ->
-                val bounds = coordinates.boundsInRoot()
-                if (bounds.width > 0f) {
-                    controller.chipFrame = Rect(
-                        bounds.left / density.density,
-                        bounds.top / density.density,
-                        bounds.right / density.density,
-                        bounds.bottom / density.density,
-                    )
-                }
-            }
-            // The target sits [targetDrop] below the ink: the chip's touch and TalkBack bounds move
-            // down and its ink moves back up.
-            .offset(y = targetDrop)
-            .clickable(enabled = isEnabled, role = Role.Button) { onOpen() }
-            .openCodeTapTarget()
-            .heightIn(min = 48.dp)
-            .animateContentSize(if (animates) Motion.layout.animation(reduceMotion = reduceMotion) else snap())
-            .clearAndSetSemantics {
-                contentDescription = chooseModelDescription
-                stateDescription = value
-                role = Role.Button
-                onClick { if (isEnabled) onOpen(); isEnabled }
-                if (scale != null && model != null) {
-                    val index = scale.index(level)
-                    progressBarRangeInfo = ProgressBarRangeInfo(index.toFloat(), 0f..(scale.count - 1).toFloat(), steps = (scale.count - 2).coerceAtLeast(0))
-                    setProgress { target ->
-                        val delta = target.roundToInt() - index
-                        if (delta == 0) return@setProgress false
-                        onEvent(ModelPickerEvent.ModelRowLevelChanged(model, scale.stepped(level, if (delta > 0) 1 else -1)))
-                        true
-                    }
-                }
-            }
-            .testTag("composer-model")
-            .offset(y = -targetDrop),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    val chipContent: @Composable RowScope.() -> Unit = {
         // Only the name gives way when the chip runs out of room: weighted, it's measured after
         // them and ellipsizes into what's left.
         OnePickerChipRoll(key, animates, reduceMotion, label = "onePickerName", modifier = Modifier.weight(1f, fill = false)) { rolled ->
@@ -170,6 +133,69 @@ fun OnePickerChip(
         }
         if (OnePickerTunables.CHIP_SHOWS_CHEVRON) {
             OpenCodeIcon(SFSymbol.ChevronDown, null, size = 11.dp, tint = OpenCodeTheme.colors.secondaryText)
+        }
+    }
+    val frame = Modifier
+            .excludedFromDrawerPan()
+            .onGloballyPositioned { coordinates ->
+                val bounds = coordinates.boundsInRoot()
+                if (bounds.width > 0f) {
+                    controller.chipFrame = Rect(
+                        bounds.left / density.density,
+                        bounds.top / density.density,
+                        bounds.right / density.density,
+                        bounds.bottom / density.density,
+                    )
+                }
+            }
+            // The target sits [targetDrop] below the ink: the chip's touch and TalkBack bounds move
+            // down and its ink moves back up.
+            .offset(y = targetDrop)
+    val chipSemantics = Modifier.clearAndSetSemantics {
+        contentDescription = chooseModelDescription
+        stateDescription = value
+        role = Role.Button
+        onClick { if (isEnabled) onOpen(); isEnabled }
+        if (scale != null && model != null) {
+            val index = scale.index(level)
+            progressBarRangeInfo = ProgressBarRangeInfo(index.toFloat(), 0f..(scale.count - 1).toFloat(), steps = (scale.count - 2).coerceAtLeast(0))
+            setProgress { target ->
+                val delta = target.roundToInt() - index
+                if (delta == 0) return@setProgress false
+                onEvent(ModelPickerEvent.ModelRowLevelChanged(model, scale.stepped(level, if (delta > 0) 1 else -1)))
+                true
+            }
+        }
+    }
+    if (rememberAppSkin() == AppSkin.Material) {
+        AssistChip(
+            onClick = onOpen,
+            enabled = isEnabled,
+            label = {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    chipContent()
+                }
+            },
+            modifier = frame
+                .animateContentSize(if (animates) Motion.layout.animation(reduceMotion = reduceMotion) else snap())
+                .then(chipSemantics)
+                .testTag("composer-model")
+                .offset(y = -targetDrop),
+        )
+    } else {
+        Row(
+            frame
+                .clickable(enabled = isEnabled, role = Role.Button) { onOpen() }
+                .openCodeTapTarget()
+                .heightIn(min = 48.dp)
+                .animateContentSize(if (animates) Motion.layout.animation(reduceMotion = reduceMotion) else snap())
+                .then(chipSemantics)
+                .testTag("composer-model")
+                .offset(y = -targetDrop),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            chipContent()
         }
     }
 }
