@@ -1,14 +1,19 @@
 package ai.opencode.feature.drawer.list
 
 import ai.opencode.core.R as CoreR
+import ai.opencode.core.dependencies.dependency
+import ai.opencode.core.haptics.Haptic
+import ai.opencode.core.haptics.HapticsClient
 import ai.opencode.core.motion.MotionRole
 import ai.opencode.core.motion.MotionPhase
 import ai.opencode.core.ui.AccessibilityFocusRequest
+import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.core.ui.OpenCodeTextStyles
 import ai.opencode.core.ui.OpenCodeTheme
 import ai.opencode.core.ui.SFSymbol
 import ai.opencode.core.ui.accessibilityFocusRequest
+import ai.opencode.core.ui.rememberAppSkin
 import ai.opencode.feature.drawer.HomeFeature.State.Indicator
 import ai.opencode.feature.drawer.R
 import ai.opencode.feature.drawer.motion.DrawerTimeReveal
@@ -21,7 +26,10 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,6 +38,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -72,6 +85,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -145,6 +159,10 @@ fun DrawerListSessionCell(
     modifier: Modifier = Modifier,
     returnFocus: AccessibilityFocusRequest? = null,
 ) {
+    if (rememberAppSkin() == AppSkin.Material) {
+        MaterialDrawerListSessionCell(row, actions, modifier, returnFocus)
+        return
+    }
     val colors = OpenCodeTheme.colors
     val density = LocalDensity.current
     val hold = remember(row.session.id) { DrawerRowHoldState() }
@@ -470,6 +488,158 @@ fun DrawerListSessionCell(
                 }
             }
         }
+    }
+}
+
+/**
+ * The Material skin's session row: a Material 3 [ListItem] with the project tile (or the selection
+ * check) leading, the title as its headline, the project, server and status as supporting text,
+ * and the status trailing. A tap opens the session (or toggles it while the drawer selects) and a
+ * hold chooses it; TalkBack keeps the custom cell's actions. The pin drag, the time reveal and the
+ * card-edge fade stay with the custom cell.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun MaterialDrawerListSessionCell(
+    row: DrawerListRow,
+    actions: DrawerListRowActions,
+    modifier: Modifier,
+    returnFocus: AccessibilityFocusRequest?,
+) {
+    val colors = OpenCodeTheme.colors
+    val density = LocalDensity.current
+    val currentActions by rememberUpdatedState(actions)
+    val haptics = remember { dependency(HapticsClient) }
+    val selectedText = stringResource(R.string.drawer_row_selected)
+    val notSelectedText = stringResource(R.string.drawer_row_not_selected)
+    val selectLabel = stringResource(R.string.drawer_row_select_action)
+    val pinLabel = if (row.isPinnedSection) stringResource(R.string.drawer_unpin) else stringResource(R.string.drawer_pin)
+    val readLabel = if (row.unread) stringResource(R.string.drawer_mark_as_read) else stringResource(R.string.drawer_mark_as_unread)
+    val muteLabel = if (row.muted) stringResource(R.string.drawer_unmute) else stringResource(R.string.drawer_mute)
+    val hideLabel = if (row.hidden) stringResource(R.string.drawer_unhide) else stringResource(R.string.drawer_hide)
+    val deleteLabel = stringResource(CoreR.string.common_delete)
+    val moveUpLabel = stringResource(R.string.drawer_move_up)
+    val moveDownLabel = stringResource(R.string.drawer_move_down)
+    val closeLabel = stringResource(CoreR.string.common_close)
+    val closes = row.closable && row.checked == null
+    val failed = row.unsent == DrawerListRow.Unsent.Failed
+    val holdable = row.checked == null && row.unsent == null && !row.remote
+    val check = row.checked
+    val project = row.project
+    val statusText = when {
+        failed -> stringResource(R.string.drawer_row_unsent_failed_state)
+        row.unsent == DrawerListRow.Unsent.Sending -> stringResource(R.string.drawer_row_unsent_sending_state)
+        row.indicator == Indicator.attention -> stringResource(R.string.drawer_row_needs_input_state)
+        row.indicator == Indicator.running -> stringResource(R.string.drawer_row_working_state)
+        row.indicator == Indicator.unread -> stringResource(R.string.drawer_row_unread_state)
+        else -> null
+    }
+    val supporting = listOfNotNull(
+        project?.name?.takeIf { it.isNotBlank() },
+        row.serverLabel,
+        statusText,
+    ).joinToString(" · ")
+    val checkedTint = checkedRowTint()
+    val container = when {
+        check == true -> checkedTint
+        check == null && row.selected -> MaterialTheme.colorScheme.secondaryContainer
+        else -> Color.Transparent
+    }
+    val leading: (@Composable () -> Unit)? = when {
+        check != null -> ({ SelectionCheck(check, size = 20.dp) })
+        project != null -> ({
+            DrawerListProjectTile(
+                project = project,
+                server = row.server,
+                muted = row.muted,
+                side = DrawerListProjectTile.side(DrawerTunables.projectIconSize, density.fontScale),
+                increasedContrast = row.increasedContrast,
+                reducedMotion = row.reducedMotion,
+            )
+        })
+        else -> null
+    }
+    val trailing: (@Composable () -> Unit)? = if (row.indicator == Indicator.none && !failed && !closes) {
+        null
+    } else {
+        {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                MaterialSessionStatus(indicator = row.indicator, failed = failed)
+                if (closes) {
+                    IconButton(onClick = { currentActions.close() }) {
+                        OpenCodeIcon(SFSymbol.Xmark, contentDescription = null, size = 18.dp, tint = colors.tertiaryText)
+                    }
+                }
+            }
+        }
+    }
+    ListItem(
+        headlineContent = {
+            Text(row.session.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        },
+        supportingContent = supporting.takeIf { it.isNotEmpty() }?.let { text ->
+            { Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        },
+        leadingContent = leading,
+        trailingContent = trailing,
+        modifier = modifier
+            .fillMaxWidth()
+            .combinedClickable(
+                onClick = { currentActions.select() },
+                onLongClick = if (holdable) {
+                    {
+                        haptics.play(Haptic.tap)
+                        currentActions.held()
+                    }
+                } else {
+                    null
+                },
+            )
+            .accessibilityFocusRequest(returnFocus)
+            .clearAndSetSemantics {
+                testTag = "drawer-session-row-${row.session.id}"
+                contentDescription = row.session.title
+                val chosen = when (check) {
+                    true -> selectedText
+                    false -> notSelectedText
+                    null -> if (row.selected) selectedText else null
+                }
+                stateDescription = listOfNotNull(chosen, row.accessibilityValue.ifEmpty { null }).joinToString(", ")
+                role = Role.Button
+                onClick { currentActions.select(); true }
+                if (holdable) onLongClick(selectLabel) { currentActions.held(); true }
+                customActions = buildList {
+                    if (row.unsent == null && !row.remote) {
+                        add(CustomAccessibilityAction(pinLabel) { currentActions.togglePin(); true })
+                        add(CustomAccessibilityAction(readLabel) { currentActions.toggleRead(); true })
+                        add(CustomAccessibilityAction(muteLabel) { currentActions.toggleMute(); true })
+                        add(CustomAccessibilityAction(hideLabel) { currentActions.toggleHidden(); true })
+                    }
+                    if (row.closable) add(CustomAccessibilityAction(closeLabel) { currentActions.close(); true })
+                    if (!row.remote) add(CustomAccessibilityAction(deleteLabel) { currentActions.delete(); true })
+                    if (row.isPinnedSection && !row.remote) {
+                        add(CustomAccessibilityAction(moveUpLabel) { currentActions.movePinUp(); true })
+                        add(CustomAccessibilityAction(moveDownLabel) { currentActions.movePinDown(); true })
+                    }
+                }
+            },
+        colors = ListItemDefaults.colors(
+            containerColor = container,
+            headlineColor = if (row.muted) colors.secondaryText else colors.text,
+            supportingColor = colors.secondaryText,
+        ),
+    )
+}
+
+/** The Material skin's row status: unread and attention dots, the running spinner, the failed mark. */
+@Composable
+private fun MaterialSessionStatus(indicator: Indicator, failed: Boolean) {
+    val colors = OpenCodeTheme.colors
+    when {
+        failed -> OpenCodeIcon("exclamationmark.circle.fill", contentDescription = null, size = 18.dp, tint = colors.danger)
+        indicator == Indicator.running -> CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+        indicator == Indicator.attention -> Box(Modifier.size(10.dp).background(colors.warning, CircleShape))
+        indicator == Indicator.unread -> Box(Modifier.size(10.dp).background(colors.signal, CircleShape))
     }
 }
 
