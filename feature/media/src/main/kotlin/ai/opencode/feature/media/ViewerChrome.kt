@@ -1,5 +1,9 @@
 package ai.opencode.feature.media
 
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.FilledIconButton
+import ai.opencode.core.ui.rememberAppSkin
+import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.R as CoreR
 import ai.opencode.core.motion.Motion
 import ai.opencode.core.motion.MotionPhase
@@ -243,6 +247,30 @@ private fun PageDots(index: Int, count: Int, modifier: Modifier) {
 private fun MoviePlayButton(player: Player, onTouch: () -> Unit) {
     val play = rememberPlayPauseButtonState(player)
     val description = stringResource(if (play.showPlay) R.string.media_player_play else R.string.media_player_pause)
+    if (rememberAppSkin() == AppSkin.Material) {
+        Box(
+            Modifier
+                .size(88.dp)
+                .background(Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.4f), Color.Black.copy(alpha = 0.18f), Color.Transparent)), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            FilledIconButton(
+                onClick = {
+                    play.onClick()
+                    onTouch()
+                },
+                enabled = play.isEnabled,
+                modifier = Modifier
+                    .size(56.dp)
+                    .semantics { contentDescription = description }
+                    .testTag("image-gallery-video-play"),
+                colors = IconButtonDefaults.filledIconButtonColors(containerColor = Color.Black.copy(alpha = 0.32f), contentColor = Color.White),
+            ) {
+                OpenCodeIcon(if (play.showPlay) SFSymbol.PlayFill else SFSymbol.PauseFill, contentDescription = null, modifier = Modifier.size(32.dp))
+            }
+        }
+        return
+    }
     Box(
         Modifier
             .size(88.dp)
