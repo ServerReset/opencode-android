@@ -199,6 +199,16 @@ internal fun ResonancePrimaryButton(
         }
         return
     }
+    if (rememberAppSkin() == AppSkin.Material) {
+        Button(onClick = onClick, enabled = enabled, modifier = modifier.fillMaxWidth()) {
+            if (symbol != null) {
+                OpenCodeIcon(symbol, contentDescription = null, size = 18.dp)
+                Spacer(Modifier.width(8.dp))
+            }
+            Text(text, textAlign = TextAlign.Center)
+        }
+        return
+    }
     val interaction = remember { MutableInteractionSource() }
     Row(
         modifier
