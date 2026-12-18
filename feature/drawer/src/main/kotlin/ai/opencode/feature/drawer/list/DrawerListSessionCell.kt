@@ -31,6 +31,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -74,6 +75,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -167,7 +169,7 @@ fun DrawerListSessionCell(
     returnFocus: AccessibilityFocusRequest? = null,
 ) {
     if (rememberAppSkin() == AppSkin.Material) {
-        MaterialDrawerListSessionCell(row, actions, reveal, modifier, returnFocus)
+        MaterialDrawerListSessionCell(row, actions, reveal, pinDrag, listCoordinates, modifier, returnFocus)
         return
     }
     val colors = OpenCodeTheme.colors
@@ -504,8 +506,9 @@ fun DrawerListSessionCell(
  * and the status trailing. A tap opens the session (or toggles it while the drawer selects), a
  * hold chooses it, and a sideways swipe reveals the session's time - the drawer's own pan drives
  * that reveal, and [SwipeToDismissBox] gives the row the same time for a swipe it owns. The
- * OpenCode semantics (TalkBack actions, state, tag) carry over. The pin drag and reorder stay with
- * the custom cell.
+ * OpenCode semantics (TalkBack actions, state, tag) carry over. A row that can move shows a
+ * trailing grip that drives the list's own [DrawerPinDrag], and the row rides the drag's
+ * translations like the custom cell.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -513,6 +516,8 @@ private fun MaterialDrawerListSessionCell(
     row: DrawerListRow,
     actions: DrawerListRowActions,
     reveal: DrawerListRevealValues,
+    pinDrag: DrawerPinDrag,
+    listCoordinates: () -> LayoutCoordinates?,
     modifier: Modifier,
     returnFocus: AccessibilityFocusRequest?,
 ) {
@@ -532,6 +537,14 @@ private fun MaterialDrawerListSessionCell(
     val moveDownLabel = stringResource(R.string.drawer_move_down)
     val closeLabel = stringResource(CoreR.string.common_close)
     val closes = row.closable && row.checked == null
+    val dragKey = remember(row.session.id) { DrawerPinDrag.ItemKey.Row(row.session.id) }
+    // The same condition the custom cell drags under (DrawerRowInteraction.reorderable).
+    val reorderable = row.unsent == null && row.draggable
+
+    // A row leaving the list mid-drag or mid-landing ends it.
+    DisposableEffect(row.session.id) {
+        onDispose { currentActions.dismantled() }
+    }
     val failed = row.unsent == DrawerListRow.Unsent.Failed
     val holdable = row.checked == null && row.unsent == null && !row.remote
     val check = row.checked
@@ -570,7 +583,7 @@ private fun MaterialDrawerListSessionCell(
         })
         else -> null
     }
-    val trailing: (@Composable () -> Unit)? = if (row.indicator == Indicator.none && !failed && !closes) {
+    val trailing: (@Composable () -> Unit)? = if (row.indicator == Indicator.none && !failed && !closes && !reorderable) {
         null
     } else {
         {
@@ -580,6 +593,9 @@ private fun MaterialDrawerListSessionCell(
                     IconButton(onClick = { currentActions.close() }) {
                         OpenCodeIcon(SFSymbol.Xmark, contentDescription = null, size = 18.dp, tint = colors.tertiaryText)
                     }
+                }
+                if (reorderable) {
+                    MaterialReorderHandle(row.session.id, currentActions, listCoordinates)
                 }
             }
         }
@@ -626,6 +642,15 @@ private fun MaterialDrawerListSessionCell(
                     // the touch surface keeps its place.
                     .graphicsLayer {
                         translationX = if (row.reducedMotion) 0f else reveal.offset * density.density
+                    }
+                    // The pin drag moves this row (and makes the rows around it room) in the list's
+                    // own coordinates, read in the layer only like the custom cell.
+                    .graphicsLayer {
+                        translationY = pinDrag.translation(dragKey) * density.density
+                        alpha = pinDrag.alpha(dragKey)
+                        val grow = if (row.isLifted) DrawerLiftedRowView.apply(pinDrag.liftProgress).scale else 1f
+                        scaleX = grow
+                        scaleY = grow
                     }
                     .combinedClickable(
                         onClick = { currentActions.select() },
@@ -685,6 +710,65 @@ private fun MaterialSessionStatus(indicator: Indicator, failed: Boolean) {
         indicator == Indicator.running -> CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
         indicator == Indicator.attention -> Box(Modifier.size(10.dp).background(colors.warning, CircleShape))
         indicator == Indicator.unread -> Box(Modifier.size(10.dp).background(colors.signal, CircleShape))
+    }
+}
+
+/**
+ * The Material row's grip: it feeds the list's own [DrawerPinDrag] through the row's actions - the
+ * same begin, move and end the custom cell's hold calls - with the finger in the list's
+ * coordinates, so a drag from it pins, unpins and reorders exactly as the custom drag does. The
+ * grip is a touch affordance: the row's semantics (cleared and set by the cell) stay the one
+ * TalkBack node, and a tap on it still opens the session through the row's click.
+ */
+@Composable
+private fun MaterialReorderHandle(
+    sessionID: String,
+    actions: DrawerListRowActions,
+    list: () -> LayoutCoordinates?,
+) {
+    val currentActions by rememberUpdatedState(actions)
+    val coordinates = remember(sessionID) { arrayOfNulls<LayoutCoordinates>(1) }
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .onGloballyPositioned { coordinates[0] = it }
+            .pointerInput(sessionID) {
+                fun toList(position: Offset): Offset {
+                    val listCoordinates = list()
+                    val handleCoordinates = coordinates[0]
+                    val inList = if (listCoordinates != null && handleCoordinates != null &&
+                        listCoordinates.isAttached && handleCoordinates.isAttached
+                    ) {
+                        listCoordinates.localPositionOf(handleCoordinates, position)
+                    } else {
+                        position
+                    }
+                    return Offset(inList.x / density, inList.y / density)
+                }
+                var last = Offset.Zero
+                detectDragGestures(
+                    onDragStart = { start ->
+                        last = start
+                        currentActions.beginDrag(toList(start).y)
+                    },
+                    onDrag = { change, _ ->
+                        change.consume()
+                        last = change.position
+                        currentActions.moveDrag(toList(change.position).y, change.uptimeMillis)
+                    },
+                    onDragEnd = {
+                        val end = toList(last)
+                        currentActions.endDrag(end.x, end.y, false)
+                    },
+                    onDragCancel = {
+                        val end = toList(last)
+                        currentActions.endDrag(end.x, end.y, true)
+                    },
+                )
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        OpenCodeIcon(SFSymbol.Line3Horizontal, contentDescription = null, size = 18.dp, tint = OpenCodeTheme.colors.tertiaryText)
     }
 }
 
