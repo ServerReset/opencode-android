@@ -1,5 +1,7 @@
 package ai.opencode.feature.settings.connection
 
+import ai.opencode.core.ui.rememberAppSkin
+import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.motion.MotionTransition
 import ai.opencode.core.motion.MotionTunables
 import ai.opencode.core.ui.OpenCodeRadius
@@ -291,20 +293,25 @@ private fun ConnectionCardContent(
             val shown = remember { mutableStateOf(action) }
             if (action != null) shown.value = action
             shown.value?.let { current ->
+                val perform = {
+                    when (current) {
+                        CardAction.retry -> onRetry()
+                        CardAction.editServer -> onEditServer()
+                    }
+                }
+                if (rememberAppSkin() == AppSkin.Material) {
+                    TextButton(onClick = perform) { Text(current.title) }
+                } else {
                 // A ripple inside the capsule answers the press.
                 val actionInteraction = remember { MutableInteractionSource() }
                 RetryLabel(
                     title = current.title,
                     interaction = actionInteraction,
                     modifier = Modifier
-                        .clickable(interactionSource = actionInteraction, indication = null, role = Role.Button) {
-                            when (current) {
-                                CardAction.retry -> onRetry()
-                                CardAction.editServer -> onEditServer()
-                            }
-                        }
+                        .clickable(interactionSource = actionInteraction, indication = null, role = Role.Button) { perform() }
                         .openCodeTapTarget(),
                 )
+                }
             }
         }
     }
