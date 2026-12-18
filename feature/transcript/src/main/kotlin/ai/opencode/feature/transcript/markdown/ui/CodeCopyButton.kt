@@ -1,5 +1,8 @@
 package ai.opencode.feature.transcript.markdown.ui
 
+import androidx.compose.material3.IconButton
+import ai.opencode.core.ui.rememberAppSkin
+import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.R as CoreR
 import ai.opencode.core.motion.Motion
 import ai.opencode.core.ui.OpenCodeIcon
@@ -62,6 +65,27 @@ fun CodeCopyButton(code: String, firstLineBottom: () -> Float, onCopy: (String) 
     val label = if (copied) stringResource(CoreR.string.common_copied) else stringResource(R.string.transcript_code_copy_description)
     val shape = RoundedCornerShape(OpenCodeRadius.xs)
     val fill = TranscriptBandStyle.fill(colors)
+    if (rememberAppSkin() == AppSkin.Material) {
+        IconButton(
+            onClick = copy,
+            interactionSource = interaction,
+            modifier = Modifier
+                .size(OpenCodeMinTapTarget)
+                .drawBehind {
+                    val height = (TranscriptBandStyle.verticalPadding.toPx() + firstLineBottom()).coerceAtMost(size.height)
+                    drawRect(
+                        Brush.horizontalGradient(0f to fill.copy(alpha = 0f), 1f to fill, endX = 12.dp.toPx()),
+                        size = Size(size.width, height),
+                    )
+                },
+        ) {
+            Crossfade(copied, animationSpec = Motion.easeInOut(0.2), label = "CodeCopyGlyph") { isCopied ->
+                val tint = if (pressed || isCopied) colors.text else colors.secondaryText
+                OpenCodeIcon(if (isCopied) "checkmark" else "square.on.square", contentDescription = label, size = 16.dp, tint = tint)
+            }
+        }
+        return
+    }
     var face = Modifier
         .padding(top = 6.dp, end = 6.dp)
         .size(24.dp)
