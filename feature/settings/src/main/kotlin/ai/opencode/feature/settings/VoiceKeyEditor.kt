@@ -1,5 +1,8 @@
 package ai.opencode.feature.settings
 
+import androidx.compose.material3.IconButton
+import ai.opencode.core.ui.rememberAppSkin
+import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.ui.OpenCodeErrorText
 import ai.opencode.core.ui.OpenCodeTextField
 import ai.opencode.core.ui.OpenCodeShape
@@ -64,6 +67,11 @@ internal fun VoiceKeyEditor(state: VoiceSettingsFeature.State, voice: VoiceStore
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
                 textStyle = if (state.revealsKey) OpenCodeTextStyles.subheadline.copy(fontFamily = OpenCodeFonts.monospace) else SettingsText.title,
                 trailingIcon = {
+                    if (rememberAppSkin() == AppSkin.Material) {
+                        IconButton(onClick = { voice.send(VoiceSettingsFeature.Action.ToggleRevealKeyTapped) }) {
+                            OpenCodeIcon(if (state.revealsKey) SFSymbol.EyeSlash else SFSymbol.Eye, contentDescription = revealDescription, tint = OpenCodeTheme.colors.secondaryText)
+                        }
+                    } else {
                     Box(
                         Modifier
                             .clickable(role = Role.Button) { voice.send(VoiceSettingsFeature.Action.ToggleRevealKeyTapped) }
@@ -72,6 +80,7 @@ internal fun VoiceKeyEditor(state: VoiceSettingsFeature.State, voice: VoiceStore
                         contentAlignment = Alignment.Center,
                     ) {
                         OpenCodeIcon(if (state.revealsKey) SFSymbol.EyeSlash else SFSymbol.Eye, contentDescription = null, tint = OpenCodeTheme.colors.secondaryText)
+                    }
                     }
                 },
                 modifier = fieldModifier,
