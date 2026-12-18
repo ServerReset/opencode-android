@@ -59,6 +59,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -690,13 +691,7 @@ private fun CarChip(selected: Boolean, label: String, onClick: () -> Unit, enabl
 
 @Composable
 private fun RailIcon(symbol: SFSymbol, description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Box(
-        modifier
-            .size(48.dp)
-            .clip(CircleShape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
+    IconButton(onClick = onClick, modifier = modifier.size(48.dp)) {
         OpenCodeIcon(symbol, contentDescription = description, size = OpenCodeIconSize.medium)
     }
 }
