@@ -90,8 +90,11 @@ import ai.opencode.core.ui.rememberAppSkin
 import androidx.compose.material3.Text
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.FloatingActionButtonMenu
 import androidx.compose.material3.FloatingActionButtonMenuItem
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.toShape
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.foundation.layout.padding
@@ -278,7 +281,14 @@ private fun HomeLayout(
                             expanded = fabMenuOpen,
                             modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 16.dp),
                             button = {
-                                FloatingActionButton(onClick = { fabMenuOpen = !fabMenuOpen }) {
+                                FloatingActionButton(
+                                    onClick = { fabMenuOpen = !fabMenuOpen },
+                                    shape = if (rememberAppSkin() == AppSkin.Material) {
+                                        MaterialShapes.Cookie9Sided.toShape()
+                                    } else {
+                                        FloatingActionButtonDefaults.shape
+                                    },
+                                ) {
                                     OpenCodeIcon(
                                         SFSymbol.Line3Horizontal,
                                         contentDescription = stringResource(R.string.drawer_button_open_sessions_description),
