@@ -1,12 +1,16 @@
 package ai.opencode.feature.drawer.catchup
 
 import ai.opencode.core.motion.rememberReduceMotion
+import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.ui.LocalContainerInsets
+import ai.opencode.core.ui.rememberAppSkin
 import ai.opencode.core.ui.OpenCodeTheme
 import ai.opencode.feature.drawer.container.clearAndMergeSemantics
 import ai.opencode.feature.drawer.motion.DirectionalPan
 import ai.opencode.feature.drawer.motion.DrawerPanRegions
 import androidx.compose.foundation.background
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -233,13 +237,22 @@ fun CatchUpStack(
                         skipWhenHidden = { isExiting },
                     ),
             ) {
-                Box(
-                    Modifier
-                        .matchParentSize()
-                        .background(canvas)
-                        .consumeWindowInsets(cardInsets),
-                ) {
-                    CompositionLocalProvider(LocalContainerInsets provides cardInsets) { card(stage.cardID) }
+                if (rememberAppSkin() == AppSkin.Material) {
+                    ElevatedCard(
+                        modifier = Modifier.matchParentSize().consumeWindowInsets(cardInsets),
+                        shape = MaterialTheme.shapes.large,
+                    ) {
+                        CompositionLocalProvider(LocalContainerInsets provides cardInsets) { card(stage.cardID) }
+                    }
+                } else {
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .background(canvas)
+                            .consumeWindowInsets(cardInsets),
+                    ) {
+                        CompositionLocalProvider(LocalContainerInsets provides cardInsets) { card(stage.cardID) }
+                    }
                 }
                 CatchUpSwipeOverlay(controller.readBadge, opaque = colors.highContrast)
                 CatchUpSwipeOverlay(controller.keepBadge, opaque = colors.highContrast)
