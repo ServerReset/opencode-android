@@ -1,5 +1,10 @@
 package ai.opencode.feature.settings.serverdetails
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItem
+import ai.opencode.core.ui.rememberAppSkin
+import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.R as CoreR
 import ai.opencode.core.ui.OpenCodeContentUnavailable
 import ai.opencode.core.ui.OpenCodeSearchField
@@ -233,6 +238,25 @@ private fun MCPServersList(
 @Composable
 private fun MCPServerRow(mcp: OpenCodeMCPServer, onOpen: () -> Unit, action: () -> Unit) {
     val brand = ServerBrand.mcp(mcp.name)
+    if (rememberAppSkin() == AppSkin.Material) {
+        ListItem(
+            headlineContent = { Text(brand.name) },
+            supportingContent = { Text(mcp.status.title) },
+            leadingContent = { StatusRingTile(brand, mcp.status) },
+            trailingContent = {
+                if (mcp.status == OpenCodeMCPServer.Status.Pending) {
+                    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    }
+                } else {
+                    CapsuleAction(actionTitle(mcp.status), actionKind(mcp.status), action)
+                }
+            },
+            modifier = Modifier.clickable(onClick = onOpen),
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        )
+        return
+    }
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
