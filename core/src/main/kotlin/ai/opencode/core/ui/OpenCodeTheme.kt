@@ -66,7 +66,7 @@ fun OpenCodeTheme(
         if (skin == AppSkin.Material) MaterialSkin.colors(base, isDark) else base
     }
     val colorScheme = remember(colors, dynamicScheme, skin, isDark) {
-        if (skin == AppSkin.Material) MaterialSkin.colorScheme(isDark) else dynamicScheme ?: colors.toColorScheme()
+        if (skin == AppSkin.Material) dynamicScheme ?: MaterialSkin.colorScheme(isDark) else dynamicScheme ?: colors.toColorScheme()
     }
     val motionScheme = remember(reduceMotion) { OpenCodeMotionScheme(reduceMotion) }
     CompositionLocalProvider(LocalOpenCodeColors provides colors) {
