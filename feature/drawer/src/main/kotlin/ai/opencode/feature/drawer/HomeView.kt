@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package ai.opencode.feature.drawer
 
 import ai.opencode.devtools.traces.TraceUploadsHost
@@ -78,8 +80,11 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonMenu
+import androidx.compose.material3.FloatingActionButtonMenuItem
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.foundation.layout.padding
@@ -261,20 +266,36 @@ private fun HomeLayout(
                         }
                     })
                     if (!usesSidebar) {
-                        HorizontalFloatingToolbar(
-                            expanded = true,
+                        var fabMenuOpen by remember { mutableStateOf(false) }
+                        FloatingActionButtonMenu(
+                            expanded = fabMenuOpen,
                             modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 16.dp),
-                            floatingActionButton = {
-                                FloatingToolbarDefaults.VibrantFloatingActionButton(
-                                    onClick = { view.isSessionDrawerPresented = true },
-                                ) {
+                            button = {
+                                FloatingActionButton(onClick = { fabMenuOpen = !fabMenuOpen }) {
                                     OpenCodeIcon(
                                         SFSymbol.Line3Horizontal,
                                         contentDescription = stringResource(R.string.drawer_button_open_sessions_description),
                                     )
                                 }
                             },
-                        ) {}
+                        ) {
+                            FloatingActionButtonMenuItem(
+                                onClick = {
+                                    fabMenuOpen = false
+                                    view.isSessionDrawerPresented = true
+                                },
+                                text = { Text(stringResource(R.string.drawer_button_open_sessions_description)) },
+                                icon = { OpenCodeIcon(SFSymbol.Line3Horizontal, contentDescription = null) },
+                            )
+                            FloatingActionButtonMenuItem(
+                                onClick = {
+                                    fabMenuOpen = false
+                                    store.send(HomeFeature.Action.catchUpTapped)
+                                },
+                                text = { Text(stringResource(R.string.drawer_catch_up_title)) },
+                                icon = { OpenCodeIcon(SFSymbol.ArrowClockwise, contentDescription = null) },
+                            )
+                        }
                     }
                 }
             }
