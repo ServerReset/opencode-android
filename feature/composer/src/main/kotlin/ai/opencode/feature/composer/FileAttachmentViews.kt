@@ -1,5 +1,8 @@
 package ai.opencode.feature.composer
 
+import androidx.compose.material3.Surface
+import ai.opencode.core.ui.rememberAppSkin
+import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.files.AttachmentFileType
 import ai.opencode.core.strings.localized
 import ai.opencode.core.ui.OpenCodeIcon
@@ -79,45 +82,62 @@ fun ComposerFileChip(
     val fileDescription = stringResource(R.string.composer_file_attachment_description, file.name)
     val open = onOpen?.takeIf { ComposerPhotoViewer.isVisualFile(file) }
     val action = if (retries) onRetry else open
-    FileAttachmentCard(
-        name = file.name,
-        symbolName = AttachmentFileType.symbolName(file.name, file.mime),
-        width = ComposerFileChip.width,
-        height = ComposerFileChip.height,
-        detailLines = if (file.isFailed) 2 else 1,
-        modifier = modifier
-            .then(if (open != null) Modifier.mediaZoomSource(ComposerPhotoViewer.mediaID(file.id.toString()), cornerRadius) else Modifier)
-            .clip(RoundedCornerShape(cornerRadius))
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-            .then(if (action != null) Modifier.clickable(role = Role.Button, onClick = action) else Modifier)
-            .clearAndSetSemantics {
-                contentDescription = if (retries) retryDescription else fileDescription
-                stateDescription = ComposerFileChip.statusDescription(file)
-                testTag = "pending-file-${file.name}"
-                if (action != null) {
-                    role = Role.Button
-                    onClick { action(); true }
+    val detail: @Composable () -> Unit = {
+            when (val status = file.status) {
+                is ComposerFileAttachment.Status.Uploading -> Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    FileAttachmentDetail(stringResource(R.string.composer_file_uploading_progress, ComposerFileChip.percent(file.progress)))
+                    LinearProgressIndicator(
+                        progress = { file.progress.toFloat() },
+                        modifier = Modifier.widthIn(max = 120.dp).fillMaxWidth(),
+                    )
                 }
-            },
-    ) {
-        when (val status = file.status) {
-            is ComposerFileAttachment.Status.Uploading -> Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                FileAttachmentDetail(stringResource(R.string.composer_file_uploading_progress, ComposerFileChip.percent(file.progress)))
-                LinearProgressIndicator(
-                    progress = { file.progress.toFloat() },
-                    modifier = Modifier.widthIn(max = 120.dp).fillMaxWidth(),
-                )
+                is ComposerFileAttachment.Status.Uploaded -> FileAttachmentDetail(ComposerFileChip.subtitle(file))
+                is ComposerFileAttachment.Status.Failed -> Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Top) {
+                    OpenCodeIcon(
+                        if (canRetry) SFSymbol.ArrowClockwise else SFSymbol.ExclamationmarkTriangle,
+                        contentDescription = null,
+                        size = 14.dp,
+                        tint = OpenCodeTheme.colors.danger,
+                    )
+                    FileAttachmentDetail(status.message, color = OpenCodeTheme.colors.danger)
+                }
             }
-            is ComposerFileAttachment.Status.Uploaded -> FileAttachmentDetail(ComposerFileChip.subtitle(file))
-            is ComposerFileAttachment.Status.Failed -> Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Top) {
-                OpenCodeIcon(
-                    if (canRetry) SFSymbol.ArrowClockwise else SFSymbol.ExclamationmarkTriangle,
-                    contentDescription = null,
-                    size = 14.dp,
-                    tint = OpenCodeTheme.colors.danger,
-                )
-                FileAttachmentDetail(status.message, color = OpenCodeTheme.colors.danger)
+    }
+    val container = modifier
+        .then(if (open != null) Modifier.mediaZoomSource(ComposerPhotoViewer.mediaID(file.id.toString()), cornerRadius) else Modifier)
+        .clearAndSetSemantics {
+            contentDescription = if (retries) retryDescription else fileDescription
+            stateDescription = ComposerFileChip.statusDescription(file)
+            testTag = "pending-file-${file.name}"
+            if (action != null) {
+                role = Role.Button
+                onClick { action(); true }
             }
         }
+    val card: @Composable (Modifier) -> Unit = { cardModifier ->
+        FileAttachmentCard(
+            name = file.name,
+            symbolName = AttachmentFileType.symbolName(file.name, file.mime),
+            width = ComposerFileChip.width,
+            height = ComposerFileChip.height,
+            detailLines = if (file.isFailed) 2 else 1,
+            modifier = cardModifier,
+        ) { detail() }
+    }
+    if (rememberAppSkin() == AppSkin.Material) {
+        Surface(
+            onClick = action ?: {},
+            enabled = action != null,
+            modifier = container,
+            shape = RoundedCornerShape(cornerRadius),
+            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        ) { card(Modifier) }
+    } else {
+        card(
+            container
+                .clip(RoundedCornerShape(cornerRadius))
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                .then(if (action != null) Modifier.clickable(role = Role.Button, onClick = action) else Modifier),
+        )
     }
 }
