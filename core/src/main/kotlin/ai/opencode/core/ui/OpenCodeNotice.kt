@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -90,7 +91,7 @@ fun OpenCodeNotice(
             .openCodeTapTarget()
     }
     Surface(
-        shape = OpenCodeShape.control,
+        shape = if (rememberAppSkin() == AppSkin.Material) MaterialTheme.shapes.medium else OpenCodeShape.control,
         color = OpenCodeSurfaces.color,
         border = OpenCodeSurfaces.border,
         shadowElevation = OpenCodeSurfaces.raisedShadow,
