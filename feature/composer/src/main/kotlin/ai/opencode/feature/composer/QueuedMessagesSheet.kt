@@ -1,5 +1,7 @@
 package ai.opencode.feature.composer
 
+import ai.opencode.core.ui.rememberAppSkin
+import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.R as CoreR
 import ai.opencode.core.ui.OpenCodeShape
 import ai.opencode.core.ui.OpenCodeSheetHandle
@@ -398,6 +400,22 @@ private fun SwipeAction(label: String, symbol: SFSymbol, fill: androidx.compose.
 private fun QueuedRowActions(onCancel: () -> Unit, onSendNow: () -> Unit, modifier: Modifier = Modifier) {
     val cancelMessageText = stringResource(R.string.composer_queued_cancel_message)
     val sendNowText = stringResource(R.string.composer_queued_send_now)
+    if (rememberAppSkin() == AppSkin.Material) {
+        Row(modifier) {
+            IconButton(onClick = onCancel) {
+                OpenCodeIcon(SFSymbol.Trash, contentDescription = cancelMessageText, tint = OpenCodeTheme.colors.secondaryText)
+            }
+            IconButton(onClick = onSendNow) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.size(30.dp).background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(8.dp)),
+                ) {
+                    OpenCodeIcon(SFSymbol.ArrowUp, contentDescription = sendNowText, size = OpenCodeIconSize.small, tint = OpenCodeTheme.colors.text)
+                }
+            }
+        }
+        return
+    }
     Row(modifier) {
         Box(
             contentAlignment = Alignment.Center,
