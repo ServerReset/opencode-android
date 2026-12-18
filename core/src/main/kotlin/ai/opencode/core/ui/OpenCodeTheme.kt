@@ -74,7 +74,7 @@ fun OpenCodeTheme(
             colorScheme = colorScheme,
             motionScheme = motionScheme,
             shapes = if (skin == AppSkin.Material) MaterialSkin.shapes else OpenCodeShapes,
-            typography = OpenCodeTypography,
+            typography = if (skin == AppSkin.Material) MaterialSkin.typography else OpenCodeTypography,
             content = content,
         )
     }
