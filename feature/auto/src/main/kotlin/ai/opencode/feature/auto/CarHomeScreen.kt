@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package ai.opencode.feature.auto
 
 import ai.opencode.core.ui.AppSkin
@@ -57,7 +59,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -824,9 +826,8 @@ private fun Chat(
                     horizontalArrangement = Arrangement.spacedBy(OpenCodeSpacing.s6),
                 ) {
                     if (running) {
-                        CircularProgressIndicator(
+                        LoadingIndicator(
                             modifier = Modifier.size(12.dp).testTag("car-working-spinner"),
-                            strokeWidth = 2.dp,
                             color = colors.secondaryText,
                         )
                     }
