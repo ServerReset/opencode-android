@@ -39,8 +39,22 @@ jobs:
           echo "OC_VERSION_NAME=0.${NEXT}" >> "$GITHUB_ENV"
           echo "OC_VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
           echo "RELEASE_TAG=drive-v0.${NEXT}.0" >> "$GITHUB_ENV"
+      - name: Prepare the signing key
+        env:
+          KEY: ${{ secrets.DRIVE_UPLOAD_STORE_BASE64 }}
+        run: |
+          if [ -z "$KEY" ]; then echo "SIGNED=0" >> "$GITHUB_ENV"; exit 0; fi
+          echo "$KEY" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          echo "SIGNED=1" >> "$GITHUB_ENV"
       - name: Drive checks
         run: ./gradlew :app:assembleDebug :feature:drive:testDebugUnitTest :feature:auto:testDebugUnitTest --console=plain
+      - name: Build the signed release
+        if: env.SIGNED == '1'
+        env:
+          DRIVE_UPLOAD_STORE_FILE: ${{ runner.temp }}/upload.jks
+          DRIVE_UPLOAD_STORE_PASSWORD: ${{ secrets.DRIVE_UPLOAD_STORE_PASSWORD }}
+          DRIVE_UPLOAD_KEY_PASSWORD: ${{ secrets.DRIVE_UPLOAD_KEY_PASSWORD }}
+        run: ./gradlew :app:assembleRelease --console=plain
       - name: Verify the APK carries the Android Auto template surface
         run: |
           MANIFEST=$("$ANDROID_HOME/build-tools/37.0.0/aapt2" dump xmltree app/build/outputs/apk/debug/app-debug.apk --file AndroidManifest.xml)
@@ -58,6 +72,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$RELEASE_TAG" app/build/outputs/apk/debug/app-debug.apk \
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          NAME=opencode-drive-dev.apk
+          if [ "$SIGNED" = "1" ]; then
+            APK=app/build/outputs/apk/release/app-release.apk
+            NAME=opencode-drive-release.apk
+          fi
+          cp "$APK" "$RUNNER_TEMP/$NAME"
+          gh release create "$RELEASE_TAG" "$RUNNER_TEMP/$NAME" \
             --title "OpenCode ${OC_VERSION_NAME}.0" \
             --notes "The car UI APK $OC_VERSION_NAME from $GITHUB_SHA."
