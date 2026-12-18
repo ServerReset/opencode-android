@@ -12,11 +12,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
@@ -81,6 +83,37 @@ fun OpenCodeTopBar(
     hairline: Boolean = true,
     windowInsets: WindowInsets = TopAppBarDefaults.windowInsets,
 ) {
+    if (rememberAppSkin() == AppSkin.Material) {
+        val colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = containerColor,
+            scrolledContainerColor = containerColor,
+            titleContentColor = contentColor,
+            navigationIconContentColor = contentColor,
+            actionIconContentColor = contentColor,
+        )
+        if (centerTitle) {
+            CenterAlignedTopAppBar(
+                title = title,
+                modifier = modifier,
+                navigationIcon = navigation,
+                actions = actions,
+                colors = colors,
+                scrollBehavior = scrollBehavior,
+                windowInsets = windowInsets,
+            )
+        } else {
+            TopAppBar(
+                title = title,
+                modifier = modifier,
+                navigationIcon = navigation,
+                actions = actions,
+                colors = colors,
+                scrollBehavior = scrollBehavior,
+                windowInsets = windowInsets,
+            )
+        }
+        return
+    }
     val overlapped by remember(scrollBehavior) {
         derivedStateOf { scrollBehavior == null || scrollBehavior.state.overlappedFraction > 0.01f }
     }
