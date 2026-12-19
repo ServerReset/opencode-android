@@ -32,7 +32,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          LATEST=$(gh release list --limit 100 | grep -oE 'drive-v0\.[0-9]+' | sort -V | tail -1)
+          # Every push gets a fresh number: take the max over releases AND
+          # git tags, so a deleted release or a publish that failed after
+          # tagging can never reissue (and collide with) an old version.
+          REL=$(gh release list --limit 200 | grep -oE 'drive-v0\.[0-9]+' | sort -V | tail -1)
+          TAGS=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/drive-v" --jq '.[].ref' | grep -oE 'drive-v0\.[0-9]+' | sort -V | tail -1)
+          LATEST=$(printf '%s\n%s\n' "$REL" "$TAGS" | sort -V | tail -1)
           MINOR=${LATEST##*.}
           MINOR=${MINOR:-23}
           NEXT=$((MINOR + 1))
