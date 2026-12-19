@@ -91,7 +91,7 @@ fun OpenCodeNotice(
             .openCodeTapTarget()
     }
     Surface(
-        shape = if (rememberAppSkin() == AppSkin.Material) MaterialTheme.shapes.medium else OpenCodeShape.control,
+        shape = MaterialTheme.shapes.medium,
         color = OpenCodeSurfaces.color,
         border = OpenCodeSurfaces.border,
         shadowElevation = OpenCodeSurfaces.raisedShadow,

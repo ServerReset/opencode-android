@@ -83,62 +83,32 @@ fun OpenCodeTopBar(
     hairline: Boolean = true,
     windowInsets: WindowInsets = TopAppBarDefaults.windowInsets,
 ) {
-    if (rememberAppSkin() == AppSkin.Material) {
-        val colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = containerColor,
-            scrolledContainerColor = containerColor,
-            titleContentColor = contentColor,
-            navigationIconContentColor = contentColor,
-            actionIconContentColor = contentColor,
-        )
-        if (centerTitle) {
-            CenterAlignedTopAppBar(
-                title = title,
-                modifier = modifier,
-                navigationIcon = navigation,
-                actions = actions,
-                colors = colors,
-                scrollBehavior = scrollBehavior,
-                windowInsets = windowInsets,
-            )
-        } else {
-            TopAppBar(
-                title = title,
-                modifier = modifier,
-                navigationIcon = navigation,
-                actions = actions,
-                colors = colors,
-                scrollBehavior = scrollBehavior,
-                windowInsets = windowInsets,
-            )
-        }
-        return
-    }
-    val overlapped by remember(scrollBehavior) {
-        derivedStateOf { scrollBehavior == null || scrollBehavior.state.overlappedFraction > 0.01f }
-    }
-    val lift by animateFloatAsState(
-        targetValue = if (hairline && overlapped) 1f else 0f,
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "top-bar-hairline",
+    val colors = TopAppBarDefaults.topAppBarColors(
+        containerColor = containerColor,
+        scrolledContainerColor = containerColor,
+        titleContentColor = contentColor,
+        navigationIconContentColor = contentColor,
+        actionIconContentColor = contentColor,
     )
-    val border = OpenCodeTheme.colors.border
-    Box(
-        modifier
-            .fillMaxWidth()
-            .background(containerColor)
-            .drawWithContent {
-                drawContent()
-                drawBottomHairline(border, lift)
-            }
-            .windowInsetsPadding(windowInsets),
-    ) {
-        TopBarRow(
+    if (centerTitle) {
+        CenterAlignedTopAppBar(
             title = title,
-            navigation = navigation,
+            modifier = modifier,
+            navigationIcon = navigation,
             actions = actions,
-            centerTitle = centerTitle,
-            contentColor = contentColor,
+            colors = colors,
+            scrollBehavior = scrollBehavior,
+            windowInsets = windowInsets,
+        )
+    } else {
+        TopAppBar(
+            title = title,
+            modifier = modifier,
+            navigationIcon = navigation,
+            actions = actions,
+            colors = colors,
+            scrollBehavior = scrollBehavior,
+            windowInsets = windowInsets,
         )
     }
 }

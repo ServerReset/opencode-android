@@ -77,65 +77,27 @@ fun OpenCodeTextField(
     interactionSource: MutableInteractionSource? = null,
 ) {
     val source = interactionSource ?: remember { MutableInteractionSource() }
-    if (rememberAppSkin() == AppSkin.Material) {
-        OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = modifier,
-            enabled = enabled,
-            readOnly = readOnly,
-            isError = isError,
-            label = label?.let { { Text(it) } },
-            placeholder = placeholder?.let { { Text(it) } },
-            supportingText = supportingText?.let { { Text(it) } },
-            leadingIcon = leadingIcon,
-            trailingIcon = trailingIcon,
-            textStyle = textStyle,
-            singleLine = singleLine,
-            minLines = minLines,
-            maxLines = maxLines,
-            keyboardOptions = keyboardOptions,
-            keyboardActions = keyboardActions,
-            visualTransformation = visualTransformation,
-            interactionSource = source,
-            shape = openCodeControlShape(),
-        )
-        return
-    }
-    val colors = OpenCodeTextFieldDefaults.colors()
-    val resolvedTextStyle = remember(textStyle, colors) { textStyle.copy(color = colors.text) }
-    val cursor = remember(isError, colors) { SolidColor(if (isError) colors.error else colors.cursor) }
-    BasicTextField(
+    OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.fieldErrorSemantics(isError, supportingText, stringResource(R.string.core_text_field_invalid_input_description)),
+        modifier = modifier,
         enabled = enabled,
         readOnly = readOnly,
-        textStyle = resolvedTextStyle,
-        cursorBrush = cursor,
+        isError = isError,
+        label = label?.let { { Text(it) } },
+        placeholder = placeholder?.let { { Text(it) } },
+        supportingText = supportingText?.let { { Text(it) } },
+        leadingIcon = leadingIcon,
+        trailingIcon = trailingIcon,
+        textStyle = textStyle,
+        singleLine = singleLine,
+        minLines = minLines,
+        maxLines = maxLines,
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
         visualTransformation = visualTransformation,
         interactionSource = source,
-        singleLine = singleLine,
-        minLines = minLines,
-        maxLines = maxLines,
-        decorationBox = { innerTextField ->
-            FieldDecoration(
-                innerTextField = innerTextField,
-                isEmpty = value.isEmpty(),
-                label = label,
-                placeholder = placeholder,
-                enabled = enabled,
-                isError = isError,
-                supportingText = supportingText,
-                leadingIcon = leadingIcon,
-                trailingIcon = trailingIcon,
-                singleLine = singleLine,
-                textStyle = textStyle,
-                interactionSource = source,
-            )
-        },
+        shape = openCodeControlShape(),
     )
 }
 
@@ -163,40 +125,27 @@ fun OpenCodeTextField(
     interactionSource: MutableInteractionSource? = null,
 ) {
     val source = interactionSource ?: remember { MutableInteractionSource() }
-    val colors = OpenCodeTextFieldDefaults.colors()
-    val resolvedTextStyle = remember(textStyle, colors) { textStyle.copy(color = colors.text) }
-    val cursor = remember(isError, colors) { SolidColor(if (isError) colors.error else colors.cursor) }
-    BasicTextField(
+    OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.fieldErrorSemantics(isError, supportingText, stringResource(R.string.core_text_field_invalid_input_description)),
+        modifier = modifier,
         enabled = enabled,
         readOnly = readOnly,
-        textStyle = resolvedTextStyle,
-        cursorBrush = cursor,
+        isError = isError,
+        label = label?.let { { Text(it) } },
+        placeholder = placeholder?.let { { Text(it) } },
+        supportingText = supportingText?.let { { Text(it) } },
+        leadingIcon = leadingIcon,
+        trailingIcon = trailingIcon,
+        textStyle = textStyle,
+        singleLine = singleLine,
+        minLines = minLines,
+        maxLines = maxLines,
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
         visualTransformation = visualTransformation,
         interactionSource = source,
-        singleLine = singleLine,
-        minLines = minLines,
-        maxLines = maxLines,
-        decorationBox = { innerTextField ->
-            FieldDecoration(
-                innerTextField = innerTextField,
-                isEmpty = value.text.isEmpty(),
-                label = label,
-                placeholder = placeholder,
-                enabled = enabled,
-                isError = isError,
-                supportingText = supportingText,
-                leadingIcon = leadingIcon,
-                trailingIcon = trailingIcon,
-                singleLine = singleLine,
-                textStyle = textStyle,
-                interactionSource = source,
-            )
-        },
+        shape = openCodeControlShape(),
     )
 }
 

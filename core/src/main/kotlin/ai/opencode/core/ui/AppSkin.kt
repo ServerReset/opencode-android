@@ -21,18 +21,13 @@ enum class AppSkin {
     Material,
 }
 
-/**
- * The shape shared controls (buttons, fields, chips) draw with: the expressive pill under the
- * Material skin, the desktop's small radius otherwise.
- */
+/** The shape shared controls (buttons, fields, chips) draw with: the expressive pill. */
 @Composable
-fun openCodeControlShape(): Shape =
-    if (rememberAppSkin() == AppSkin.Material) CircleShape else OpenCodeShape.control
+fun openCodeControlShape(): Shape = CircleShape
 
-/** The shape cards and grouped rows draw with, matching the active skin. */
+/** The shape cards and grouped rows draw with. */
 @Composable
-fun openCodeCardShape(): Shape =
-    if (rememberAppSkin() == AppSkin.Material) MaterialSkin.shapes.large else OpenCodeShape.card
+fun openCodeCardShape(): Shape = MaterialSkin.shapes.large
 
 /**
  * The Claude-like Material 3 Expressive palette: warm cream and clay in light, charcoal and clay
