@@ -2,7 +2,6 @@
 
 package ai.opencode.feature.auto
 
-import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.core.ui.OpenCodeIconSize
 import ai.opencode.core.ui.OpenCodeNotice
@@ -15,7 +14,6 @@ import ai.opencode.core.ui.OpenCodeTextStyles
 import ai.opencode.core.ui.OpenCodeTextField
 import ai.opencode.core.ui.OpenCodeTheme
 import ai.opencode.core.ui.SFSymbol
-import ai.opencode.core.ui.rememberAppSkin
 import ai.opencode.feature.drive.DriveClient
 import ai.opencode.feature.drive.DriveMessage
 import ai.opencode.feature.drive.DrivePermission
@@ -707,62 +705,24 @@ private fun RailIcon(symbol: SFSymbol, description: String, onClick: () -> Unit,
 @Composable
 private fun SessionRow(session: DriveSession, selected: Boolean, onClick: () -> Unit) {
     val colors = OpenCodeTheme.colors
-    if (rememberAppSkin() == AppSkin.Material) {
-        ListItem(
-            headlineContent = { Text(session.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            supportingContent = { Text(session.subtitle(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            leadingContent = {
-                Box(
-                    Modifier
-                        .size(10.dp)
-                        .clip(CircleShape)
-                        .background(if (session.isActive) colors.signal else colors.tertiaryText),
-                )
-            },
-            modifier = Modifier
-                .clickable(onClick = onClick)
-                .testTag("car-session-${session.id}"),
-            colors = ListItemDefaults.colors(
-                containerColor = if (selected) OpenCodeTheme.colorScheme.secondaryContainer else Color.Transparent,
-            ),
-        )
-        return
-    }
-    val shape = OpenCodeShape.card
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(if (selected) colors.selection else Color.Transparent)
+    ListItem(
+        headlineContent = { Text(session.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        supportingContent = { Text(session.subtitle(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        leadingContent = {
+            Box(
+                Modifier
+                    .size(10.dp)
+                    .clip(CircleShape)
+                    .background(if (session.isActive) colors.signal else colors.tertiaryText),
+            )
+        },
+        modifier = Modifier
             .clickable(onClick = onClick)
-            .testTag("car-session-${session.id}")
-            .padding(horizontal = OpenCodeSpacing.s12, vertical = OpenCodeSpacing.s10),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier
-                .size(10.dp)
-                .clip(CircleShape)
-                .background(if (session.isActive) colors.signal else colors.tertiaryText),
-        )
-        Spacer(Modifier.width(OpenCodeSpacing.s12))
-        Column(Modifier.weight(1f)) {
-            Text(
-                session.title,
-                style = OpenCodeTextStyles.headline,
-                color = if (selected) colors.onSelection else colors.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                session.subtitle(),
-                style = OpenCodeTextStyles.footnote,
-                color = if (selected) colors.onSelection.copy(alpha = 0.75f) else colors.secondaryText,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
+            .testTag("car-session-${session.id}"),
+        colors = ListItemDefaults.colors(
+            containerColor = if (selected) OpenCodeTheme.colorScheme.secondaryContainer else Color.Transparent,
+        ),
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -1017,43 +977,19 @@ private fun MessageCard(message: DriveMessage, isNewest: Boolean) {
 @Composable
 private fun PermissionCard(pending: DrivePermission, onApprove: () -> Unit, onReject: () -> Unit) {
     val colors = OpenCodeTheme.colors
-    if (rememberAppSkin() == AppSkin.Material) {
-        OutlinedCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(OpenCodeSpacing.s16)) {
-                Text(stringResource(R.string.car_approval_needed), style = OpenCodeTextStyles.headline, color = colors.warning)
-                Text(pending.title, style = OpenCodeTextStyles.body, color = MaterialTheme.colorScheme.onSurface)
-                Spacer(Modifier.height(OpenCodeSpacing.s12))
-                Row(horizontalArrangement = Arrangement.spacedBy(OpenCodeSpacing.s8)) {
-                    OpenCodePrimaryButton(text = stringResource(R.string.car_approve), onClick = onApprove)
-                    OpenCodeSecondaryButton(
-                        text = stringResource(R.string.car_reject),
-                        onClick = onReject,
-                        role = ai.opencode.core.ui.OpenCodeButtonRole.Destructive,
-                    )
-                }
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(OpenCodeSpacing.s16)) {
+            Text(stringResource(R.string.car_approval_needed), style = OpenCodeTextStyles.headline, color = colors.warning)
+            Text(pending.title, style = OpenCodeTextStyles.body, color = MaterialTheme.colorScheme.onSurface)
+            Spacer(Modifier.height(OpenCodeSpacing.s12))
+            Row(horizontalArrangement = Arrangement.spacedBy(OpenCodeSpacing.s8)) {
+                OpenCodePrimaryButton(text = stringResource(R.string.car_approve), onClick = onApprove)
+                OpenCodeSecondaryButton(
+                    text = stringResource(R.string.car_reject),
+                    onClick = onReject,
+                    role = ai.opencode.core.ui.OpenCodeButtonRole.Destructive,
+                )
             }
-        }
-        return
-    }
-    val shape = OpenCodeShape.card
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(colors.groupedCard)
-            .border(1.dp, colors.warning, shape)
-            .padding(OpenCodeSpacing.s16),
-    ) {
-        Text(stringResource(R.string.car_approval_needed), style = OpenCodeTextStyles.headline, color = colors.warning)
-        Text(pending.title, style = OpenCodeTextStyles.body, color = colors.text)
-        Spacer(Modifier.height(OpenCodeSpacing.s12))
-        Row(horizontalArrangement = Arrangement.spacedBy(OpenCodeSpacing.s8)) {
-            OpenCodePrimaryButton(text = stringResource(R.string.car_approve), onClick = onApprove)
-            OpenCodeSecondaryButton(
-                text = stringResource(R.string.car_reject),
-                onClick = onReject,
-                role = ai.opencode.core.ui.OpenCodeButtonRole.Destructive,
-            )
         }
     }
 }
