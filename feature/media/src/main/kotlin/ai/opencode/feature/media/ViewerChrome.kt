@@ -323,6 +323,7 @@ private fun MovieSeekBar(player: Player, onTouch: () -> Unit) {
                     })
             }
         }
+        val primary = MaterialTheme.colorScheme.primary
         Canvas(
             Modifier
                 .fillMaxWidth()
@@ -363,10 +364,10 @@ private fun MovieSeekBar(player: Player, onTouch: () -> Unit) {
             if (buffered > fraction) {
                 drawRoundRect(Color.White.copy(alpha = 0.4f), Offset(0f, y - h / 2), Size(size.width * buffered, h), corner)
             }
-            drawRoundRect(Color.White, Offset(0f, y - h / 2), Size(played, h), corner)
+            drawRoundRect(primary, Offset(0f, y - h / 2), Size(played, h), corner)
             val t = thumb.toPx()
             drawCircle(Color.Black.copy(alpha = 0.18f), t / 2 + 1.5.dp.toPx(), Offset(played, y + 0.5.dp.toPx()))
-            drawCircle(Color.White, t / 2, Offset(played, y))
+            drawCircle(primary, t / 2, Offset(played, y))
         }
         Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
             TimeLabel(positionText, Modifier.weight(1f))
