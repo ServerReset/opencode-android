@@ -2,8 +2,6 @@ package ai.opencode.feature.media.mcpapp
 
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItem
-import ai.opencode.core.ui.rememberAppSkin
-import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.dependencies.dependency
 import ai.opencode.core.log.AppLog
 import ai.opencode.core.ui.OpenCodeIcon
@@ -122,38 +120,16 @@ fun McpAppView(
                 show(McpAppLoad.Loading)
                 attempt += 1
             }
-            if (rememberAppSkin() == AppSkin.Material) {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.media_mcp_app_failed, app.server)) },
-                    supportingContent = current.message?.let { message -> { Text(message) } },
-                    leadingContent = { OpenCodeIcon(SFSymbol.ExclamationmarkTriangle, contentDescription = null) },
-                    trailingContent = { OpenCodeIcon(SFSymbol.ArrowClockwise, contentDescription = null) },
-                    modifier = modifier
-                        .widthIn(max = 320.dp)
-                        .clickable(role = Role.Button, onClickLabel = tryAgainLabel, onClick = onRetry),
-                    colors = ListItemDefaults.colors(containerColor = colors.userBubble),
-                )
-            } else {
-            Row(
-                modifier
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.media_mcp_app_failed, app.server)) },
+                supportingContent = current.message?.let { message -> { Text(message) } },
+                leadingContent = { OpenCodeIcon(SFSymbol.ExclamationmarkTriangle, contentDescription = null) },
+                trailingContent = { OpenCodeIcon(SFSymbol.ArrowClockwise, contentDescription = null) },
+                modifier = modifier
                     .widthIn(max = 320.dp)
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .clip(shape)
-                    .background(colors.userBubble, shape)
-                    .clickable(onClickLabel = tryAgainLabel, role = Role.Button, onClick = onRetry)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                OpenCodeIcon(SFSymbol.ExclamationmarkTriangle, contentDescription = null, tint = colors.secondaryText)
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.media_mcp_app_failed, app.server), style = OpenCodeTextStyles.subheadline, color = colors.text)
-                    current.message?.let { Text(it, style = OpenCodeTextStyles.footnote, color = colors.secondaryText) }
-                }
-                OpenCodeIcon(SFSymbol.ArrowClockwise, contentDescription = null, tint = colors.tertiaryText)
-            }
-            }
+                    .clickable(role = Role.Button, onClickLabel = tryAgainLabel, onClick = onRetry),
+                colors = ListItemDefaults.colors(containerColor = colors.userBubble),
+            )
         }
         is McpAppLoad.Loaded -> McpAppFrame(
             document = current.document,

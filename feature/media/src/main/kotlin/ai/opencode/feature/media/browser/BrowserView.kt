@@ -1,8 +1,6 @@
 package ai.opencode.feature.media
 
 import ai.opencode.core.R as CoreR
-import ai.opencode.core.ui.rememberAppSkin
-import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.ui.OpenCodeRadius
 import ai.opencode.core.ui.OpenCodeSurfaces
 import ai.opencode.core.dependencies.dependency
@@ -334,21 +332,8 @@ private fun Bar(store: StoreOf<BrowserFeature.State, BrowserFeature.Action>, pag
 @Composable
 private fun BarButton(systemImage: String, label: String, tag: String, enabled: Boolean, action: () -> Unit) {
     val colors = OpenCodeTheme.colors
-    if (rememberAppSkin() == AppSkin.Material) {
-        IconButton(onClick = action, enabled = enabled, modifier = Modifier.testTag(tag)) {
-            OpenCodeIcon(systemImage, contentDescription = label, tint = if (enabled) colors.text else colors.tertiaryText)
-        }
-        return
-    }
-    Box(
-        Modifier
-            .size(BrowserMetrics.controlSize)
-            .clickable(enabled = enabled, role = Role.Button, onClickLabel = null, onClick = action)
-            .semantics { contentDescription = label }
-            .testTag(tag),
-        contentAlignment = Alignment.Center,
-    ) {
-        OpenCodeIcon(systemImage, contentDescription = null, tint = if (enabled) colors.text else colors.tertiaryText)
+    IconButton(onClick = action, enabled = enabled, modifier = Modifier.testTag(tag)) {
+        OpenCodeIcon(systemImage, contentDescription = label, tint = if (enabled) colors.text else colors.tertiaryText)
     }
 }
 
