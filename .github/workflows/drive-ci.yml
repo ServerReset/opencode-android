@@ -32,20 +32,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Naming: major.minor.testing-update. Every push bumps the testing
-          # (patch) number: take the max over releases AND git tags, so a
-          # deleted release or a publish that failed after tagging can
-          # never reissue (and collide with) an old version.
-          REL=$(gh release list --limit 200 | grep -oE 'drive-v[0-9]+\.[0-9]+\.[0-9]+' | sort -V | tail -1)
-          TAGS=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/drive-v" --jq '.[].ref' | grep -oE 'drive-v[0-9]+\.[0-9]+\.[0-9]+' | sort -V | tail -1)
+          # Naming: major.minor.testing-update. Minor is the current release
+          # line (bump LINE_MINOR for a new minor line); the testing number
+          # increments every push from the max existing tag in the line
+          # (releases AND git tags, so a deleted release or a publish that
+          # failed after tagging can never reissue an old version). The
+          # first build on a line starts at testing 9.
+          LINE_MINOR=2
+          REL=$(gh release list --limit 200 | grep -oE "drive-v0\.${LINE_MINOR}\.[0-9]+" | sort -V | tail -1)
+          TAGS=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/drive-v0.${LINE_MINOR}." --jq '.[].ref' | grep -oE "drive-v0\.${LINE_MINOR}\.[0-9]+" | sort -V | tail -1)
           LATEST=$(printf '%s\n%s\n' "$REL" "$TAGS" | sort -V | tail -1)
-          BASE=${LATEST#drive-v}
-          MAJOR=${BASE%%.*}; REST=${BASE#*.}; MINOR=${REST%%.*}; PATCH=${REST##*.}
-          MAJOR=${MAJOR:-0}; MINOR=${MINOR:-29}; PATCH=${PATCH:-0}
-          NEXT_PATCH=$((PATCH + 1))
-          echo "OC_VERSION_NAME=${MAJOR}.${MINOR}.${NEXT_PATCH}" >> "$GITHUB_ENV"
+          PATCH=${LATEST##*.}
+          PATCH=${PATCH:-8}
+          echo "OC_VERSION_NAME=0.${LINE_MINOR}.$((PATCH + 1))" >> "$GITHUB_ENV"
           echo "OC_VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
-          echo "RELEASE_TAG=drive-v${MAJOR}.${MINOR}.${NEXT_PATCH}" >> "$GITHUB_ENV"
+          echo "RELEASE_TAG=drive-v0.${LINE_MINOR}.$((PATCH + 1))" >> "$GITHUB_ENV"
       - name: Prepare the signing key
         env:
           KEY: ${{ secrets.DRIVE_UPLOAD_STORE_BASE64 }}
