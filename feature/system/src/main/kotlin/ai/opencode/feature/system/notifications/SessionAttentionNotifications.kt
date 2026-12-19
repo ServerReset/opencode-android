@@ -84,6 +84,7 @@ object SessionAttentionNotifications {
         val channel = if (server != null) {
             SystemNotificationChannels.serverChannel(context, kind.channel, server.persistenceID, server.displayName, context.getString(kind.channelLabel), kind.importance)
         } else {
+            SystemNotificationChannels.ensureBase(context, kind.channel, kind.channelLabel, kind.importance)
             kind.channel
         }
         val builder = NotificationCompat.Builder(context, channel)

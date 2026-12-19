@@ -377,16 +377,9 @@ internal object PushNotifications {
         return PendingIntent.getActivity(context, 0, launch, flags)
     }
 
-    private fun channel(kind: PushShown.Kind): String = when (kind) {
-        PushShown.Kind.Permission, PushShown.Kind.Question -> SystemNotificationChannels.PUSH_ATTENTION
-        PushShown.Kind.Finished -> SystemNotificationChannels.PUSH_FINISHED
-        PushShown.Kind.Failed -> SystemNotificationChannels.PUSH_FAILED
-        PushShown.Kind.Other -> SystemNotificationChannels.SESSIONS
-    }
 
-    /** The per-server channel for [kind] when the push's server is saved, else the shared kind channel. */
+    /** The per-server channel for [kind] when the push's server is saved, else the lazily created shared kind channel. */
     private fun channelForServer(context: Context, ref: String, kind: PushShown.Kind): String {
-        val server = SessionNotifications.shared.server(ref) ?: return channel(kind)
         val (base, label, importance) = when (kind) {
             PushShown.Kind.Permission, PushShown.Kind.Question ->
                 Triple(SystemNotificationChannels.PUSH_ATTENTION, R.string.system_channel_push_attention, NotificationManager.IMPORTANCE_HIGH)
@@ -396,6 +389,11 @@ internal object PushNotifications {
                 Triple(SystemNotificationChannels.PUSH_FAILED, R.string.system_channel_push_failed, NotificationManager.IMPORTANCE_HIGH)
             PushShown.Kind.Other ->
                 Triple(SystemNotificationChannels.SESSIONS, R.string.system_channel_session_updates, NotificationManager.IMPORTANCE_HIGH)
+        }
+        val server = SessionNotifications.shared.server(ref)
+        if (server == null) {
+            SystemNotificationChannels.ensureBase(context, base, label, importance)
+            return base
         }
         return SystemNotificationChannels.serverChannel(context, base, server.persistenceID, server.displayName, context.getString(label), importance)
     }

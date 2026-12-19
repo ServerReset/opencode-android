@@ -45,8 +45,22 @@ object SystemNotificationChannels {
         return id
     }
 
+    /** Creates one base kind channel on demand (the per-server fallback). */
+    fun ensureBase(context: Context, base: String, labelRes: Int, importance: Int) {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        manager.createNotificationChannel(NotificationChannel(base, context.getString(labelRes), importance))
+    }
+
     fun ensure(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        // One-time migration: push kinds now post to per-server channels, so
+        // the pre-created base channels are deleted once instead of lingering
+        // as duplicates in Settings. Fallbacks recreate a base lazily.
+        val prefs = context.applicationContext.getSharedPreferences("notification_channels", Context.MODE_PRIVATE)
+        if (!prefs.getBoolean("per_server_channels", false)) {
+            listOf(PUSH_ATTENTION, PUSH_FINISHED, PUSH_FAILED, PUSH_STOPPED, SESSIONS).forEach { manager.deleteNotificationChannel(it) }
+            prefs.edit().putBoolean("per_server_channels", true).apply()
+        }
         manager.createNotificationChannels(
             listOf(
                 NotificationChannel(VOICE_CALL, context.getString(R.string.system_channel_voice_calls), NotificationManager.IMPORTANCE_DEFAULT).apply {
@@ -64,11 +78,6 @@ object SystemNotificationChannels {
                     enableVibration(false)
                     setShowBadge(false)
                 },
-                NotificationChannel(SESSIONS, context.getString(R.string.system_channel_session_updates), NotificationManager.IMPORTANCE_HIGH),
-                NotificationChannel(PUSH_ATTENTION, context.getString(R.string.system_channel_push_attention), NotificationManager.IMPORTANCE_HIGH),
-                NotificationChannel(PUSH_FINISHED, context.getString(R.string.system_channel_push_finished), NotificationManager.IMPORTANCE_DEFAULT),
-                NotificationChannel(PUSH_FAILED, context.getString(R.string.system_channel_push_failed), NotificationManager.IMPORTANCE_HIGH),
-                NotificationChannel(PUSH_STOPPED, context.getString(R.string.system_channel_push_stopped), NotificationManager.IMPORTANCE_DEFAULT),
                 NotificationChannel(SHARE, context.getString(R.string.system_channel_shared_items), NotificationManager.IMPORTANCE_DEFAULT).apply {
                     setShowBadge(false)
                 },
