@@ -42,6 +42,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.indication
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ripple
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -463,17 +464,25 @@ sealed interface ComposerTrailingControl {
         }
 
     @Composable
-    fun foreground(): Color = when (this) {
-        Mic -> OpenCodeTheme.colors.secondaryText
-        is Send -> if (enabled) OpenCodeTheme.colors.sendButtonForeground else OpenCodeTheme.colors.secondaryText
-        Stop, Call -> OpenCodeTheme.colors.canvas
+    fun foreground(): Color {
+        val scheme = MaterialTheme.colorScheme
+        return when (this) {
+            Mic -> scheme.onSurfaceVariant
+            is Send -> if (enabled) scheme.onPrimary else scheme.onSurfaceVariant
+            Stop -> scheme.onErrorContainer
+            Call -> scheme.onSecondaryContainer
+        }
     }
 
     @Composable
-    fun background(): Color = when (this) {
-        is Send -> if (enabled) OpenCodeTheme.colors.sendButtonBackground else Color.Transparent
-        Stop, Call -> OpenCodeTheme.colors.text
-        Mic -> Color.Transparent
+    fun background(): Color {
+        val scheme = MaterialTheme.colorScheme
+        return when (this) {
+            is Send -> if (enabled) scheme.primary else Color.Transparent
+            Stop -> scheme.errorContainer
+            Call -> scheme.secondaryContainer
+            Mic -> Color.Transparent
+        }
     }
 }
 
@@ -671,7 +680,7 @@ fun ComposerTrailingLabel(
     val blend = Motion.swap.animation<Color>(MotionPhase.Enter, reduceMotion)
     val foreground by animateColorAsState(control.foreground(), blend, label = "trailingForeground")
     val background by animateColorAsState(
-        if (dimmedSend) OpenCodeSurfaces.neutralFill else control.background(),
+        if (dimmedSend) MaterialTheme.colorScheme.surfaceContainerHighest else control.background(),
         blend,
         label = "trailingBackground",
     )
