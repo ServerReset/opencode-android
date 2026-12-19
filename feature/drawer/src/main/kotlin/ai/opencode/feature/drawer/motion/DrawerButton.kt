@@ -1,8 +1,6 @@
 package ai.opencode.feature.drawer.motion
 
 import androidx.compose.material3.IconButton
-import ai.opencode.core.ui.rememberAppSkin
-import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.motion.MotionPhase
 import ai.opencode.core.motion.MotionRole
 import ai.opencode.core.motion.MotionTunables
@@ -103,7 +101,7 @@ fun DrawerButton(
             ) {
                 OpenCodeIcon(SFSymbol.Line3Horizontal, contentDescription = null)
             }
-        } else if (rememberAppSkin() == AppSkin.Material) {
+        } else {
             IconButton(
                 onClick = onOpenSessions,
                 modifier = Modifier
@@ -119,30 +117,6 @@ fun DrawerButton(
             ) {
                 OpenCodeIcon(SFSymbol.Line3Horizontal, contentDescription = null)
             }
-        } else {
-            Surface(
-            shape = OpenCodeShape.control,
-            color = Color.Transparent,
-            contentColor = OpenCodeTheme.colors.text,
-            modifier = Modifier.size(size),
-        ) {
-            Box(
-                Modifier
-                    .size(size)
-                    .clickable(role = Role.Button, onClickLabel = null, onClick = onOpenSessions)
-                    .semantics {
-                        contentDescription = description
-                        stateDescription = when (badge) {
-                            DrawerBadge.Attention -> attentionState
-                            DrawerBadge.Unread -> unreadState
-                            null -> ""
-                        }
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                OpenCodeIcon(SFSymbol.Line3Horizontal, contentDescription = null)
-            }
-        }
         }
         // Outside the button's surface.
         Box(Modifier.size(size), contentAlignment = Alignment.TopEnd) {

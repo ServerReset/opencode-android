@@ -1,9 +1,7 @@
 package ai.opencode.feature.drawer.catchup
 
 import ai.opencode.core.motion.rememberReduceMotion
-import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.ui.LocalContainerInsets
-import ai.opencode.core.ui.rememberAppSkin
 import ai.opencode.core.ui.OpenCodeTheme
 import ai.opencode.feature.drawer.container.clearAndMergeSemantics
 import ai.opencode.feature.drawer.motion.DirectionalPan
@@ -237,22 +235,11 @@ fun CatchUpStack(
                         skipWhenHidden = { isExiting },
                     ),
             ) {
-                if (rememberAppSkin() == AppSkin.Material) {
-                    ElevatedCard(
-                        modifier = Modifier.matchParentSize().consumeWindowInsets(cardInsets),
-                        shape = MaterialTheme.shapes.large,
-                    ) {
-                        CompositionLocalProvider(LocalContainerInsets provides cardInsets) { card(stage.cardID) }
-                    }
-                } else {
-                    Box(
-                        Modifier
-                            .matchParentSize()
-                            .background(canvas)
-                            .consumeWindowInsets(cardInsets),
-                    ) {
-                        CompositionLocalProvider(LocalContainerInsets provides cardInsets) { card(stage.cardID) }
-                    }
+                ElevatedCard(
+                    modifier = Modifier.matchParentSize().consumeWindowInsets(cardInsets),
+                    shape = MaterialTheme.shapes.large,
+                ) {
+                    CompositionLocalProvider(LocalContainerInsets provides cardInsets) { card(stage.cardID) }
                 }
                 CatchUpSwipeOverlay(controller.readBadge, opaque = colors.highContrast)
                 CatchUpSwipeOverlay(controller.keepBadge, opaque = colors.highContrast)
