@@ -1,8 +1,6 @@
 package ai.opencode.feature.transcript.user
 
 import androidx.compose.material3.Card
-import ai.opencode.core.ui.rememberAppSkin
-import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.R as CoreR
 import ai.opencode.core.ui.OpenCodeAlertDialog
 import ai.opencode.core.ui.OpenCodeIcon
@@ -165,24 +163,9 @@ fun QuoteCard(
                 }
             }
     }
-    if (rememberAppSkin() == AppSkin.Material) {
-        Card(onClick = onOpen, modifier = modifier.width(width)) {
-            Column(
-                Modifier
-                    .clearAndSetSemantics {
-                        contentDescription = description
-                        role = Role.Button
-                        onClick(openLabel) { onOpen(); true }
-                    }
-                    .padding(start = QuoteCardStart, top = QuoteCardPadding, bottom = QuoteCardPadding),
-                verticalArrangement = Arrangement.spacedBy(QuoteCardGap),
-            ) { cardContent() }
-        }
-    } else {
+    Card(onClick = onOpen, modifier = modifier.width(width)) {
         Column(
-            modifier
-                .width(width)
-                .clickable(onClickLabel = openLabel, onClick = onOpen)
+            Modifier
                 .clearAndSetSemantics {
                     contentDescription = description
                     role = Role.Button

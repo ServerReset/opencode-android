@@ -1,8 +1,6 @@
 package ai.opencode.feature.transcript.user
 
 import ai.opencode.core.files.AttachmentFileType
-import ai.opencode.core.ui.AppSkin
-import ai.opencode.core.ui.rememberAppSkin
 import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.core.ui.OpenCodeIconSize
 import ai.opencode.core.ui.SFSymbol
@@ -194,31 +192,16 @@ internal fun PastedTextCard(id: String, text: String, summary: PastedTextSummary
         stateDescription = summary.summary
         role = Role.Button
     }
-    if (rememberAppSkin() == AppSkin.Material) {
-        Card(
-            onClick = open,
-            modifier = Modifier
-                .then(dragSource)
-                .width(240.dp)
-                .mediaZoomSource(sourceID, TranscriptMetrics.cardCornerRadius)
-                .then(cardSemantics),
-        ) {
-            Column(
-                Modifier.padding(horizontal = TranscriptMetrics.standard, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) { content() }
-        }
-    } else {
+    Card(
+        onClick = open,
+        modifier = Modifier
+            .then(dragSource)
+            .width(240.dp)
+            .mediaZoomSource(sourceID, TranscriptMetrics.cardCornerRadius)
+            .then(cardSemantics),
+    ) {
         Column(
-            Modifier
-                .then(dragSource)
-                .width(240.dp)
-                .clip(shape)
-                .background(cardFill(), shape)
-                .mediaZoomSource(sourceID, TranscriptMetrics.cardCornerRadius)
-                .clickable(onClickLabel = stringResource(R.string.transcript_pasted_text_open_click_label), onClick = open)
-                .padding(horizontal = TranscriptMetrics.standard, vertical = 10.dp)
-                .then(cardSemantics),
+            Modifier.padding(horizontal = TranscriptMetrics.standard, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) { content() }
     }

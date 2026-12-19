@@ -4,14 +4,12 @@ import ai.opencode.core.dependencies.dependency
 import ai.opencode.core.haptics.Haptic
 import ai.opencode.core.haptics.HapticsClient
 import ai.opencode.core.strings.localized
-import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.core.ui.OpenCodeIconSize
 import ai.opencode.core.ui.OpenCodeShape
 import ai.opencode.core.ui.OpenCodeSurfaces
 import ai.opencode.core.ui.OpenCodeTextStyles
 import ai.opencode.core.ui.OpenCodeTheme
-import ai.opencode.core.ui.rememberAppSkin
 import ai.opencode.core.ui.SFSymbol
 import ai.opencode.core.ui.openCodeHairline
 import ai.opencode.feature.media.withinNodeLimit
@@ -161,24 +159,12 @@ fun RunErrorRow(
                     RunErrorAction(primary) { perform(primary) }
                 }
             }
-            if (rememberAppSkin() == AppSkin.Material) {
-                Card(
-                    Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.medium,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-                ) {
-                    cardBody()
-                }
-            } else {
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(OpenCodeShape.card)
-                        .background(OpenCodeSurfaces.color)
-                        .openCodeHairline(OpenCodeShape.card),
-                ) {
-                    cardBody()
-                }
+            Card(
+                Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.medium,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+            ) {
+                cardBody()
             }
         }
         DropdownMenu(menuOpen, onDismissRequest = { menuOpen = false }) {
@@ -225,35 +211,13 @@ internal fun runErrorText(message: String): AnnotatedString {
 @Composable
 private fun RunErrorAction(action: OpenCodeRunError.Action, onClick: () -> Unit) {
     val colors = OpenCodeTheme.colors
-    if (rememberAppSkin() == AppSkin.Material) {
-        ListItem(
-            headlineContent = { Text(action.title, maxLines = 1) },
-            leadingContent = { OpenCodeIcon(action.symbol, contentDescription = null, size = OpenCodeIconSize.small) },
-            trailingContent = { OpenCodeIcon(SFSymbol.ChevronRight, contentDescription = null, size = OpenCodeIconSize.small, tint = colors.tertiaryText) },
-            modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        )
-        return
-    }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 48.dp)
-            .padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        OpenCodeIcon(action.symbol, contentDescription = null, size = OpenCodeIconSize.small, tint = colors.secondaryText)
-        Text(
-            action.title,
-            Modifier.weight(1f),
-            style = OpenCodeTextStyles.subheadline.copy(fontWeight = FontWeight.Medium),
-            color = colors.text,
-            maxLines = 1,
-        )
-        OpenCodeIcon(SFSymbol.ChevronRight, contentDescription = null, size = OpenCodeIconSize.small, tint = colors.tertiaryText)
-    }
+    ListItem(
+        headlineContent = { Text(action.title, maxLines = 1) },
+        leadingContent = { OpenCodeIcon(action.symbol, contentDescription = null, size = OpenCodeIconSize.small) },
+        trailingContent = { OpenCodeIcon(SFSymbol.ChevronRight, contentDescription = null, size = OpenCodeIconSize.small, tint = colors.tertiaryText) },
+        modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    )
 }
 
 /**
@@ -281,28 +245,9 @@ fun UndoneRow(redo: () -> Unit, modifier: Modifier = Modifier) {
             Text(stringResource(R.string.transcript_undone_title), style = OpenCodeTextStyles.body, color = colors.secondaryText)
         }
         Spacer(Modifier.weight(1f))
-        if (rememberAppSkin() == AppSkin.Material) {
-            TextButton(onClick = redo, modifier = Modifier.alignByBaseline()) {
-                OpenCodeIcon("arrow.uturn.forward", contentDescription = null, size = OpenCodeIconSize.small)
-                Text(stringResource(R.string.transcript_undone_undo))
-            }
-            return@Row
-        }
-        Row(
-            Modifier
-                .alignByBaseline()
-                .rowHitTarget(
-                    target = Modifier.rowClickable(
-                        role = Role.Button,
-                        onClickLabel = stringResource(R.string.transcript_undone_undo_click_label),
-                        onClick = redo,
-                    ),
-                ),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            OpenCodeIcon("arrow.uturn.forward", contentDescription = null, size = OpenCodeIconSize.small, tint = colors.secondaryText)
-            Text(stringResource(R.string.transcript_undone_undo), style = OpenCodeTextStyles.body, color = colors.secondaryText)
+        TextButton(onClick = redo, modifier = Modifier.alignByBaseline()) {
+            OpenCodeIcon("arrow.uturn.forward", contentDescription = null, size = OpenCodeIconSize.small)
+            Text(stringResource(R.string.transcript_undone_undo))
         }
     }
 }

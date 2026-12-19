@@ -2,13 +2,11 @@ package ai.opencode.feature.transcript.rows
 
 import ai.opencode.core.motion.rememberReduceMotion
 import ai.opencode.core.sharing.TranscriptVerbosity
-import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.core.ui.OpenCodeIconSize
 import ai.opencode.core.ui.OpenCodeTextStyles
 import ai.opencode.core.ui.OpenCodeTheme
 import ai.opencode.core.ui.RollingNumber
-import ai.opencode.core.ui.rememberAppSkin
 import ai.opencode.feature.media.AgentFileCards
 import ai.opencode.feature.media.DiffPreview
 import ai.opencode.feature.media.DiffPreviewLines
@@ -173,16 +171,12 @@ internal fun SubagentToolView(call: OpenCodeToolCall, subagents: Map<String, Tra
         }
     }
     }
-    if (rememberAppSkin() == AppSkin.Material) {
-        Card(
-            modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.large,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        ) {
-            cardRow(Modifier)
-        }
-    } else {
-        cardRow(modifier.fillMaxWidth().clip(shape).background(colors.userBubble))
+    Card(
+        modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        cardRow(Modifier)
     }
 }
 
@@ -503,23 +497,8 @@ private fun Folded(entry: TranscriptEntry, key: String, lineCount: Int, toggleMo
     if (lineCount > foldedOutputLines) {
         val toggle = { disclosure.toggle(Kind, key, entry.id) }
         val label = if (showsAll) stringResource(R.string.transcript_show_less) else pluralStringResource(R.plurals.transcript_tool_output_show_all, lineCount, lineCount)
-        if (rememberAppSkin() == AppSkin.Material) {
-            TextButton(onClick = toggle, modifier = toggleModifier.heightIn(min = TranscriptMetrics.minimumHitSide)) {
-                Text(label, style = OpenCodeTextStyles.footnote)
-            }
-        } else {
-            Box(
-                toggleModifier
-                    .heightIn(min = TranscriptMetrics.minimumHitSide)
-                    .rowHitTarget(top = 0.dp, bottom = 0.dp, target = Modifier.rowClickable(onClick = toggle)),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                Text(
-                    label,
-                    style = OpenCodeTextStyles.footnote.copy(fontWeight = FontWeight.Medium),
-                    color = OpenCodeTheme.colors.secondaryText,
-                )
-            }
+        TextButton(onClick = toggle, modifier = toggleModifier.heightIn(min = TranscriptMetrics.minimumHitSide)) {
+            Text(label, style = OpenCodeTextStyles.footnote)
         }
     }
 }
@@ -641,26 +620,14 @@ private fun ToolBody(entry: TranscriptEntry, id: String, call: OpenCodeToolCall,
             }
         }
     }
-    if (rememberAppSkin() == AppSkin.Material) {
-        OutlinedCard(
-            Modifier
-                .padding(end = TranscriptMetrics.compact, bottom = TranscriptMetrics.clustered)
-                .fillMaxWidth(),
-            shape = MaterialTheme.shapes.medium,
-            colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        ) {
-            body(Modifier.fillMaxWidth())
-        }
-    } else {
-        body(
-            Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                // The page's own fill, so the box stands off the opened group's faint band around it
-                // (on the band's fill it nearly vanished in light).
-                .background(colors.canvas)
-                .border(0.5.dp, colors.border, shape),
-        )
+    OutlinedCard(
+        Modifier
+            .padding(end = TranscriptMetrics.compact, bottom = TranscriptMetrics.clustered)
+            .fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        body(Modifier.fillMaxWidth())
     }
 }
 

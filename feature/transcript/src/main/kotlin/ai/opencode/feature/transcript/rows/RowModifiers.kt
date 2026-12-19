@@ -1,8 +1,6 @@
 package ai.opencode.feature.transcript.rows
 
 import androidx.compose.material3.ripple
-import ai.opencode.core.ui.rememberAppSkin
-import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.motion.AmbientClock
 import ai.opencode.core.motion.rememberReduceMotion
 import ai.opencode.core.tuning.AnimationTimeScale
@@ -192,48 +190,12 @@ fun Modifier.inlineRowPulse(isActive: Boolean): Modifier {
     return this.graphicsLayer { alpha = (0.45 + 0.55 * InlineRowPulse.level(InlineRowPulse.referenceSeconds(now))).toFloat() }
 }
 
-/** A quiet row's tap with a flat press tint. */
-@Composable
+/** A quiet row's tap, with Material's press ripple. */
 fun Modifier.rowClickable(role: Role? = Role.Button, onClickLabel: String? = null, onClick: () -> Unit): Modifier =
     clickable(
         interactionSource = null,
-        indication = if (rememberAppSkin() == AppSkin.Material) ripple() else RowPress,
+        indication = ripple(),
         role = role,
         onClickLabel = onClickLabel,
         onClick = onClick,
     )
-
-/** The Material pressed state layer (8 %), fading out shortly after the release. */
-private object RowPress : IndicationNodeFactory {
-    override fun create(interactionSource: InteractionSource): DelegatableNode = RowPressNode(interactionSource)
-    override fun equals(other: Any?): Boolean = other === this
-    override fun hashCode(): Int = System.identityHashCode(this)
-}
-
-private class RowPressNode(private val interactionSource: InteractionSource) :
-    Modifier.Node(), DrawModifierNode, CompositionLocalConsumerModifierNode {
-    private val strength = Animatable(0f)
-
-    override fun onAttach() {
-        coroutineScope.launch {
-            interactionSource.interactions.collect { interaction ->
-                when (interaction) {
-                    is PressInteraction.Press -> launch {
-                        strength.snapTo(1f)
-                        invalidateDraw()
-                    }
-                    is PressInteraction.Release, is PressInteraction.Cancel -> launch {
-                        strength.animateTo(0f, tween(durationMillis = 150, delayMillis = 80)) { invalidateDraw() }
-                    }
-                }
-            }
-        }
-    }
-
-    override fun ContentDrawScope.draw() {
-        drawContent()
-        val alpha = strength.value
-        if (alpha > 0f) drawRect(currentValueOf(LocalOpenCodeColors).text.copy(alpha = 0.08f * alpha))
-    }
-}
-

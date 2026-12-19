@@ -3,10 +3,8 @@ package ai.opencode.feature.transcript.rows
 import ai.opencode.core.R as CoreR
 import ai.opencode.core.motion.rememberReduceMotion
 import ai.opencode.core.motion.Motion
-import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.core.ui.OpenCodeTextStyles
-import ai.opencode.core.ui.rememberAppSkin
 import ai.opencode.core.ui.OpenCodeTheme
 import ai.opencode.feature.media.TranscriptMetrics
 import ai.opencode.feature.transcript.R
@@ -99,41 +97,19 @@ fun ReplyActions(texts: List<String>, modifier: Modifier = Modifier, onCopy: (St
     // Dragging the glyph carries the reply as Markdown (iOS `.markdownBlocks(blocks)`).
     val dragPayload = remember(texts) { TranscriptDragPayload.MarkdownBlocks(texts.flatMap { OpenCodeMarkdownBlock.blocks(it) }) }
     val label = if (copied) stringResource(CoreR.string.common_copied) else stringResource(R.string.transcript_reply_copy_description)
-    if (rememberAppSkin() == AppSkin.Material) {
-        IconButton(
-            onClick = copy,
-            modifier = modifier
-                .offset(x = ReplyCopyGlyph.leading)
-                .transcriptDragSource(dragPayload, cornerRadius = 8.dp)
-                .clearAndSetSemantics {
-                    contentDescription = label
-                    role = Role.Button
-                    onClick { copy(); true }
-                },
-        ) {
-            ReplyCopyGlyph.Glyph(copied = copied)
-        }
-        return
-    }
-    // Its slot already starts 15 dp out from the text, 1 dp from the screen's edge; the target goes no further.
-    ReplyCopyGlyph.Glyph(
-        copied = copied,
+    IconButton(
+        onClick = copy,
         modifier = modifier
             .offset(x = ReplyCopyGlyph.leading)
-            .rowHitTarget(
-                top = TranscriptMetrics.flowHalf,
-                bottom = ReplyCopyGlyph.targetBottom,
-                leading = 0.dp,
-                target = Modifier
-                    .transcriptDragSource(dragPayload, cornerRadius = 8.dp)
-                    .rowClickable(onClick = copy)
-                    .clearAndSetSemantics {
-                        contentDescription = label
-                        role = Role.Button
-                        onClick { copy(); true }
-                    },
-            ),
-    )
+            .transcriptDragSource(dragPayload, cornerRadius = 8.dp)
+            .clearAndSetSemantics {
+                contentDescription = label
+                role = Role.Button
+                onClick { copy(); true }
+            },
+    ) {
+        ReplyCopyGlyph.Glyph(copied = copied)
+    }
 }
 
 /** A centred time, the day a step heavier, like Messages (iOS `TranscriptTimeStamp`). */
