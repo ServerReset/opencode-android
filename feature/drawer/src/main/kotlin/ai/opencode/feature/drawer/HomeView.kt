@@ -52,6 +52,7 @@ import androidx.compose.ui.layout.positionInWindow
 import kotlin.math.max
 import ai.opencode.server.OpenCodeServer
 import androidx.compose.runtime.collectAsState
+import ai.opencode.feature.session.SessionToolbarActions
 import ai.opencode.feature.session.SessionFeature
 import ai.opencode.core.store.Reduced
 import ai.opencode.core.store.Reducer
@@ -239,6 +240,11 @@ private fun HomeLayout(
         )
     }
 
+    val rootStore = rememberRootStore(store)
+    val listContext by remember(store) {
+        store.states.map { it.sessionListContext(it.sessionDetail?.session) }.distinctUntilChanged()
+    }.collectAsState(initial = store.state.sessionListContext(store.state.sessionDetail?.session))
+
     SessionDrawerContainer(
         controller = controller,
         isPresented = if (usesSidebar) false else view.isSessionDrawerPresented,
@@ -268,14 +274,14 @@ private fun HomeLayout(
         content = {
             ai.opencode.feature.composer.OpenCodeSheetPane(ComposerTunables.horizontalMargin.dp, Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxSize()) {
-                    Box(Modifier.fillMaxSize().padding(bottom = if (usesSidebar) 0.dp else HOME_FLOATING_TOOLBAR_RESERVE)) {
+                    Box(Modifier.fillMaxSize().padding(bottom = if (catchUp == null) HOME_FLOATING_TOOLBAR_RESERVE else 0.dp)) {
                         HomeSessionStack(store, view, usesSidebar, onCatchUpOpen = {
                             controller.captureCardThen {
                                 if (store.state.catchUp != null) store.send(HomeFeature.Action.catchUpOpenTapped)
                             }
                         })
                     }
-                    if (!usesSidebar && catchUp == null) {
+                    if (catchUp == null) {
                         HorizontalFloatingToolbar(
                             expanded = true,
                             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),
@@ -292,7 +298,31 @@ private fun HomeLayout(
                                 }
                             },
                         ) {
-                            IconButton(onClick = { view.isSessionDrawerPresented = true }) {
+                            if (pushed) {
+                                IconButton(onClick = {
+                                    when (val entry = stackEntries(store.state).lastOrNull()) {
+                                        is StackEntry.Web -> {
+                                            val close = SessionFeature.Action.Browser(BrowserFeature.Action.CloseTapped)
+                                            store.send(if (entry.owner == null) HomeFeature.Action.detail(close) else HomeFeature.Action.SubagentStack(entry.owner, close))
+                                        }
+                                        is StackEntry.Subagent -> store.send(HomeFeature.Action.SubagentsPopped(entry.index))
+                                        null -> Unit
+                                    }
+                                }) {
+                                    OpenCodeIcon(
+                                        SFSymbol.ChevronBackward,
+                                        contentDescription = stringResource(ai.opencode.core.R.string.common_back),
+                                    )
+                                }
+                            }
+                            SessionToolbarActions(rootStore, listContext)
+                            IconButton(onClick = {
+                                if (usesSidebar) {
+                                    store.send(HomeFeature.Action.Settings(HomeSettingsFeature.Action.SidebarToggled))
+                                } else {
+                                    view.isSessionDrawerPresented = true
+                                }
+                            }) {
                                 OpenCodeIcon(
                                     SFSymbol.Line3Horizontal,
                                     contentDescription = stringResource(R.string.drawer_button_open_sessions_description),

@@ -189,9 +189,9 @@ fun SessionView(
     val density = LocalDensity.current
     val attachmentMenu = rememberSessionAttachmentMenuState()
 
-    // The header controls' laid-out height (dp); the backdrop follows it.
-    // Saved with the composer's height (the bridge), so a recreated activity's first frame has the transcript's top inset.
-    var headerHeight by rememberSaveable { mutableFloatStateOf(SessionHeaderStyle.DEFAULT_HEADER_HEIGHT) }
+    // No header: the transcript's top room is just the status inset under the
+    // minimum content top. Saved with the composer's height (the bridge).
+    var headerHeight by rememberSaveable { mutableFloatStateOf(0f) }
     var showsBackgroundWork by remember { mutableStateOf(false) }
     var showsGoal by remember { mutableStateOf(false) }
     var showsSideQuestions by remember { mutableStateOf(false) }
@@ -405,20 +405,6 @@ fun SessionView(
                 if (!isInertPreview) {
                     SessionComposerDismissArea(store, composerHost)
                 }
-                SessionHeaderControls(
-                    store = store,
-                    listContext = listContext,
-                    navigationIcon = navigationIcon,
-                    onBack = onBack,
-                    onCatchUpOpen = onCatchUpOpen,
-                    onHeaderHeight = { headerHeight = it.roundToInt().toFloat() },
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .semantics {
-                            isTraversalGroup = true
-                            traversalIndex = -1f
-                        },
-                )
                 // One Picker's surface grows out of the composer, over the transcript and under the composer.
                 if (!isInertPreview) {
                     SessionOnePickerBackdrop(composerHost, Modifier.matchParentSize())

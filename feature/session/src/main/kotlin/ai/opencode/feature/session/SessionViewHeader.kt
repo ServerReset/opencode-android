@@ -263,6 +263,20 @@ internal fun FloatingControl(symbol: SFSymbol, label: String, onClick: () -> Uni
     OpenCodeIconButton(symbol = symbol, contentDescription = label, onClick = onClick, size = headerButtonSize, style = OpenCodeIconButtonStyle.Standard)
 }
 
+/** The session's toolbar actions (back to the family root, the session menu), for the bottom floating toolbar. */
+@Composable
+fun SessionToolbarActions(store: StoreOf<State, Action>, listContext: SessionListContext, modifier: Modifier = Modifier) {
+    val model by store.observe(SessionHeaderModel::from)
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(0.dp), verticalAlignment = Alignment.CenterVertically) {
+        model.backToRootID?.let { rootID ->
+            FloatingControl(SFSymbol.ArrowUturnBackward, stringResource(R.string.session_back_to_main_description)) { store.send(Action.FamilyPicked(rootID)) }
+        }
+        if (model.sessionID != null) {
+            SessionMenuButton(store, model, listContext)
+        }
+    }
+}
+
 /** Secondary under high contrast, else primary at 75 %. */
 internal fun headerProjectColor(colors: OpenCodeColors): Color =
     if (colors.highContrast) colors.secondaryText else colors.text.copy(alpha = 0.75f)

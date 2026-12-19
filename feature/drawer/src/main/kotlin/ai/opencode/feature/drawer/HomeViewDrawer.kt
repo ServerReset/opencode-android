@@ -6,6 +6,7 @@ import ai.opencode.core.motion.MotionPhase
 import ai.opencode.core.sharing.ExperimentalFeature
 import ai.opencode.core.sharing.SharedKeys
 import ai.opencode.core.sharing.shared
+import ai.opencode.core.ui.OpenCodeTopBar
 import ai.opencode.core.ui.OpenCodeSurfaces
 import ai.opencode.core.ui.OpenCodeRadius
 import ai.opencode.feature.drawer.list.DrawerOtherServer
@@ -55,7 +56,6 @@ import ai.opencode.feature.drawer.motion.drawerSearchTitleFade
 import ai.opencode.feature.drawer.motion.rememberDrawerShortcutMotion
 import ai.opencode.feature.drawer.style.DrawerEdgeStyle
 import ai.opencode.feature.drawer.style.DrawerFooterBackdrop
-import ai.opencode.feature.drawer.style.DrawerHeaderBackdrop
 import ai.opencode.feature.drawer.style.DrawerMetrics
 import ai.opencode.feature.drawer.style.DrawerSectionBreak
 import ai.opencode.feature.drawer.style.DrawerTunables
@@ -359,6 +359,7 @@ fun HomeDrawer(
         Box(
             Modifier
                 .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surface)
                 .onSizeChanged { headerHeight = it.height / density.density }
                 // The band takes its own touches: a row scrolled beneath it is never tapped through it.
                 .swallowingTouches()
@@ -368,42 +369,41 @@ fun HomeDrawer(
                 }
                 .then(beneathArchived),
         ) {
-            // Revealed by the list's scroll, so the list at rest reads clear.
-            DrawerHeaderBackdrop(
-                opaque = highContrast,
-                safeTop = insetTop,
-                scrollState = viewState.headerScroll,
-                modifier = Modifier.matchParentSize(),
-            )
-            Box(
-                Modifier
+            OpenCodeTopBar(
+                title = {
+                    SelectionHeaderSwap(
+                        active = selection.isActive,
+                        bar = {
+                            val (main, overflow) = selectionActions(store, selection, pins = !inboxSidebarOn)
+                            DrawerSelectionBar(count = shownCount, onClose = selection::clear, actions = main, overflow = overflow)
+                        },
+                    ) {
+                        val titleModifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = DrawerMetrics.textInset)
+                            .drawerSearchTitleFade(viewState.search)
+                        ServerFlowTitle(store = store, onManage = viewState::manageServers, modifier = titleModifier)
+                    }
+                },
+                actions = {
+                    if (!selection.isActive) {
+                        DrawerSearchPill(
+                            state = viewState.search,
+                            text = search,
+                            onTextChange = { store.send(HomeFeature.Action.SearchChanged(it)) },
+                            reducedMotion = reducedMotion,
+                            onEnd = viewState::endSearch,
+                            keyboardHold = viewState.keyboardHold,
+                        )
+                    }
+                },
+                modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = DrawerMetrics.rowEdge)
                     .padding(top = insetTop + DrawerHeaderTop, bottom = DrawerTunables.headerBottom),
-                contentAlignment = Alignment.CenterEnd,
-            ) {
-                SelectionHeaderSwap(
-                    active = selection.isActive,
-                    bar = {
-                        val (main, overflow) = selectionActions(store, selection, pins = !inboxSidebarOn)
-                        DrawerSelectionBar(count = shownCount, onClose = selection::clear, actions = main, overflow = overflow)
-                    },
-                ) {
-                    val titleModifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = DrawerMetrics.textInset, end = DrawerSearchPillDefaults.size + DrawerTunables.searchGap)
-                        .drawerSearchTitleFade(viewState.search)
-                    ServerFlowTitle(store = store, onManage = viewState::manageServers, modifier = titleModifier)
-                    DrawerSearchPill(
-                        state = viewState.search,
-                        text = search,
-                        onTextChange = { store.send(HomeFeature.Action.SearchChanged(it)) },
-                        reducedMotion = reducedMotion,
-                        onEnd = viewState::endSearch,
-                        keyboardHold = viewState.keyboardHold,
-                    )
-                }
-            }
+                containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                contentColor = colors.text,
+                windowInsets = WindowInsets(0, 0, 0, 0),
+            )
         }
 
         if (viewState.showsArchived || archivedTransition.isVisible) ArchivedPage(
