@@ -2,8 +2,6 @@ package ai.opencode.feature.session
 
 import androidx.annotation.StringRes
 import ai.opencode.core.R as CoreR
-import ai.opencode.core.ui.AppSkin
-import ai.opencode.core.ui.rememberAppSkin
 import ai.opencode.core.ui.OpenCodeTextField
 import ai.opencode.core.ui.OpenCodeSheetHandle
 import ai.opencode.core.ui.openCodeHairline
@@ -563,25 +561,10 @@ private fun Tiles(
 private fun ToggleTile(title: String, onTitle: String, symbol: SFSymbol, onSymbol: SFSymbol, isOn: Boolean, id: String, onClick: () -> Unit) {
     val onState = stringResource(R.string.session_toggle_on_description)
     val offState = stringResource(R.string.session_toggle_off_description)
-    if (rememberAppSkin() == AppSkin.Material) {
-        Card(
-            onClick = onClick,
-            modifier = Modifier
-                .testTag("session-sheet-$id")
-                .clearAndSetSemantics {
-                    contentDescription = title
-                    stateDescription = if (isOn) onState else offState
-                    role = Role.Switch
-                },
-        ) {
-            SessionSheetTile(title = if (isOn) onTitle else title, symbol = if (isOn) onSymbol else symbol, isOn = isOn)
-        }
-        return
-    }
-    Box(
-        Modifier
+    Card(
+        onClick = onClick,
+        modifier = Modifier
             .testTag("session-sheet-$id")
-            .clickable(role = Role.Switch, onClick = onClick)
             .clearAndSetSemantics {
                 contentDescription = title
                 stateDescription = if (isOn) onState else offState
@@ -594,25 +577,11 @@ private fun ToggleTile(title: String, onTitle: String, symbol: SFSymbol, onSymbo
 
 @Composable
 private fun ActionTile(title: String, symbol: SFSymbol, inFlight: Boolean, isBusy: Boolean, id: String, onClick: () -> Unit) {
-    if (rememberAppSkin() == AppSkin.Material) {
-        Card(
-            onClick = onClick,
-            enabled = !isBusy,
-            modifier = Modifier
-                .testTag("session-sheet-$id")
-                .clearAndSetSemantics {
-                    contentDescription = title
-                    role = Role.Button
-                },
-        ) {
-            SessionSheetTile(title = title, symbol = symbol, inFlight = inFlight, dimmed = isBusy && !inFlight, symbolChanges = false)
-        }
-        return
-    }
-    Box(
-        Modifier
+    Card(
+        onClick = onClick,
+        enabled = !isBusy,
+        modifier = Modifier
             .testTag("session-sheet-$id")
-            .clickable(enabled = !isBusy, role = Role.Button, onClick = onClick)
             .clearAndSetSemantics {
                 contentDescription = title
                 role = Role.Button

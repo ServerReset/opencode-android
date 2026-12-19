@@ -45,7 +45,6 @@ import ai.opencode.feature.media.TranscriptMetrics
 import ai.opencode.feature.session.SessionFeature.Action
 import ai.opencode.feature.session.SessionFeature.State
 import ai.opencode.feature.session.header.HeaderBlurTunables
-import ai.opencode.feature.session.header.SessionHeaderBackdrop
 import ai.opencode.feature.session.header.SessionHeaderStyle
 import ai.opencode.feature.voice.FloatingCallCenter
 import ai.opencode.feature.voice.FloatingCallRestArea
@@ -397,15 +396,6 @@ fun SessionView(
                         }
                     }
                 }
-                SessionHeaderBackdrop(
-                    backdrop = resolvedHeader.backdrop,
-                    appBlur = resolvedHeader.appBlur,
-                    header = resolvedHeader.header,
-                    safeTop = WindowInsets.statusBarsIgnoringVisibility.inContainer().asPaddingValues().calculateTopPadding(),
-                    scrolledUnderHeader = { scrollEdgeBridge.scrolledUnderHeader },
-                    transcriptPlaced = { scrollEdgeBridge.hasPlacedTranscript },
-                    modifier = Modifier.align(Alignment.TopCenter),
-                )
                 SessionBottomScrollEdge(
                     surfaceTopInWindow = { composerHost.surfaceTopInWindow },
                     modifier = Modifier.matchParentSize(),

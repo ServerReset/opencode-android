@@ -1,8 +1,6 @@
 package ai.opencode.feature.session
 
 import ai.opencode.core.R as CoreR
-import ai.opencode.core.ui.AppSkin
-import ai.opencode.core.ui.rememberAppSkin
 import ai.opencode.core.ui.OpenCodeContentUnavailable
 import ai.opencode.core.ui.OpenCodeSearchField
 import ai.opencode.core.motion.transitionBlur
@@ -521,52 +519,25 @@ private fun ProjectList(
                 items(projects, key = { it.id + "|" + it.directory }) { project ->
                     val chosen = isChosen(project, draftProject)
                     val selectedDescription = stringResource(R.string.session_project_selected_description)
-                    if (rememberAppSkin() == AppSkin.Material) {
-                        ListItem(
-                            headlineContent = { Text(project.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            supportingContent = { Text(project.directory, maxLines = 1, overflow = TextOverflow.MiddleEllipsis) },
-                            trailingContent = {
-                                Box(Modifier.width(ProjectPickerTunables.accessoryWidth).alpha(if (chosen) 1f else 0f), contentAlignment = Alignment.Center) {
-                                    OpenCodeIcon(SFSymbol.Checkmark, contentDescription = null, size = 18.dp, tint = OpenCodeTheme.colors.accent)
-                                }
-                            },
-                            modifier = Modifier
-                                .padding(horizontal = 16.dp)
-                                .background(sessionGroupedCard())
-                                .clickable(role = Role.Button) { onProjectPicked(project) }
-                                .clearAndSetSemantics {
-                                    contentDescription = project.name
-                                    stateDescription = listOfNotNull(if (chosen) selectedDescription else null, project.directory).joinToString(", ")
-                                    role = Role.Button
-                                },
-                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                        )
-                    } else {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
+                    ListItem(
+                        headlineContent = { Text(project.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        supportingContent = { Text(project.directory, maxLines = 1, overflow = TextOverflow.MiddleEllipsis) },
+                        trailingContent = {
+                            Box(Modifier.width(ProjectPickerTunables.accessoryWidth).alpha(if (chosen) 1f else 0f), contentAlignment = Alignment.Center) {
+                                OpenCodeIcon(SFSymbol.Checkmark, contentDescription = null, size = 18.dp, tint = OpenCodeTheme.colors.accent)
+                            }
+                        },
+                        modifier = Modifier
                             .padding(horizontal = 16.dp)
                             .background(sessionGroupedCard())
                             .clickable(role = Role.Button) { onProjectPicked(project) }
-                            .heightIn(min = 48.dp)
-                            .padding(horizontal = ProjectPickerTunables.rowInset, vertical = ProjectPickerTunables.rowPadding)
                             .clearAndSetSemantics {
                                 contentDescription = project.name
                                 stateDescription = listOfNotNull(if (chosen) selectedDescription else null, project.directory).joinToString(", ")
                                 role = Role.Button
                             },
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(ProjectPickerTunables.rowInset),
-                    ) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ProjectPickerTunables.pathGap)) {
-                            Text(project.name, style = OpenCodeTextStyles.body, color = OpenCodeTheme.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(project.directory, style = OpenCodeTextStyles.footnote, color = OpenCodeTheme.colors.secondaryText, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
-                        }
-                        Box(Modifier.width(ProjectPickerTunables.accessoryWidth).alpha(if (chosen) 1f else 0f), contentAlignment = Alignment.Center) {
-                            OpenCodeIcon(SFSymbol.Checkmark, contentDescription = null, size = 18.dp, tint = OpenCodeTheme.colors.accent)
-                        }
-                    }
-                    }
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    )
                 }
             }
             if (projectFilter.isNotEmpty() && projects.isEmpty()) SearchUnavailable(projectFilter)

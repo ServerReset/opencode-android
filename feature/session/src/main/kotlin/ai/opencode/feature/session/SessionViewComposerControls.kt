@@ -1,7 +1,5 @@
 package ai.opencode.feature.session
 
-import ai.opencode.core.ui.AppSkin
-import ai.opencode.core.ui.rememberAppSkin
 import ai.opencode.core.ui.accessibilityFocusTarget
 import ai.opencode.core.R as CoreR
 import ai.opencode.core.dependencies.dependency
@@ -541,32 +539,14 @@ internal fun SessionComposerEnv.TrailingButton(control: ComposerTrailingControl)
                 // Where a floating call breaks out of: the circle, in window space.
                 modifier = Modifier.floatingCallButton().then(semantics),
             ) { label() }
-            else -> if (rememberAppSkin() == AppSkin.Material) {
-                IconButton(
-                    onClick = {
-                        host.trailingPress = false to System.nanoTime()
-                        sendMessage()
-                    },
-                    enabled = !disabled,
-                    modifier = semantics,
-                ) { label() }
-            } else {
-                Box(
-                    Modifier
-                        .clickable(
-                            enabled = !disabled,
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = ripple(bounded = false, radius = 22.dp),
-                            role = Role.Button,
-                        ) {
-                            host.trailingPress = false to System.nanoTime()
-                            sendMessage()
-                        }
-                        .openCodeTapTarget(accessibility = false)
-                        .then(semantics),
-                    contentAlignment = Alignment.Center,
-                ) { label() }
-            }
+            else -> IconButton(
+                onClick = {
+                    host.trailingPress = false to System.nanoTime()
+                    sendMessage()
+                },
+                enabled = !disabled,
+                modifier = semantics,
+            ) { label() }
         }
     }
 }
