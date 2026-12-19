@@ -312,30 +312,8 @@ private fun HomeLayout(
         // The drawer's panel; Home hosts the delete confirmation. The drawer's selection reaches
         // the rows' checks, which wave out from the held row.
         drawer = {
-            Row(Modifier.fillMaxSize()) {
-                if (usesSidebar) {
-                    val railState = rememberWideNavigationRailState()
-                    val railExpanded = railState.targetValue == WideNavigationRailValue.Expanded
-                    WideNavigationRail(state = railState) {
-                        WideNavigationRailItem(
-                            selected = false,
-                            onClick = { store.send(HomeFeature.Action.NewSessionTapped) },
-                            icon = { OpenCodeIcon(SFSymbol.Plus, contentDescription = null) },
-                            label = { Text(stringResource(R.string.drawer_new_session)) },
-                            railExpanded = railExpanded,
-                        )
-                        WideNavigationRailItem(
-                            selected = false,
-                            onClick = { store.send(HomeFeature.Action.catchUpTapped) },
-                            icon = { OpenCodeIcon(SFSymbol.ArrowClockwise, contentDescription = null) },
-                            label = { Text(stringResource(R.string.drawer_catch_up_title)) },
-                            railExpanded = railExpanded,
-                        )
-                    }
-                }
-                CompositionLocalProvider(LocalDrawerSelection provides view.selection) {
-                    HomeDrawer(store, view, Modifier.fillMaxSize(), hostsDeleteConfirmation = false)
-                }
+            CompositionLocalProvider(LocalDrawerSelection provides view.selection) {
+                HomeDrawer(store, view, Modifier.fillMaxSize(), hostsDeleteConfirmation = false)
             }
         },
         chrome = {
