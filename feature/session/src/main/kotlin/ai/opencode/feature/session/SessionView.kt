@@ -414,7 +414,6 @@ fun SessionView(
                     onHeaderHeight = { headerHeight = it.roundToInt().toFloat() },
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility)
                         .semantics {
                             isTraversalGroup = true
                             traversalIndex = -1f
