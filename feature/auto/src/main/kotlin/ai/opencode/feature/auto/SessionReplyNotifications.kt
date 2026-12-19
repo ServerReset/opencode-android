@@ -3,6 +3,7 @@ package ai.opencode.feature.auto
 import ai.opencode.feature.drive.DriveMessage
 import ai.opencode.server.model.OpenCodeSession
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -27,6 +28,8 @@ object SessionReplyNotifications {
     const val ACTION_REPLY = "ai.opencode.feature.auto.REPLY"
     const val ACTION_STOP = "ai.opencode.feature.auto.STOP"
 
+    // The entry checkSelfPermission guard holds for the whole function.
+    @SuppressLint("MissingPermission")
     fun notify(context: Context, session: OpenCodeSession, messages: List<DriveMessage>) {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             return
