@@ -22,7 +22,6 @@ import ai.opencode.core.sound.soundEffectsVolume
 import ai.opencode.core.store.Effect
 import ai.opencode.core.store.Reduced
 import ai.opencode.core.store.Reducer
-import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.ui.AppTheme
 import ai.opencode.core.ui.AppearanceColorScheme
 import ai.opencode.core.ui.ThemeSharedKeys
@@ -85,7 +84,6 @@ class HomeSettingsFeature : Reducer<HomeSettingsFeature.State, HomeSettingsFeatu
         data class VerifiedVoiceKeyFingerprintChanged(val fingerprint: String?) : Action
         data class AppThemeChanged(val theme: AppTheme) : Action
         data class AppearanceColorSchemeChanged(val scheme: AppearanceColorScheme) : Action
-        data class AppSkinChanged(val skin: AppSkin) : Action
         /** Settings › Language: null follows the system. */
         data class AppLanguageChanged(val locale: Locale?) : Action
         data class ReturnKeySendsChanged(val on: Boolean) : Action
@@ -220,8 +218,6 @@ class HomeSettingsFeature : Reducer<HomeSettingsFeature.State, HomeSettingsFeatu
                 if (setShared(ThemeSharedKeys.appTheme, action.theme)) haptics.play(Haptic.selection)
             is Action.AppearanceColorSchemeChanged ->
                 if (setShared(ThemeSharedKeys.appearanceColorScheme, action.scheme)) haptics.play(Haptic.selection)
-            is Action.AppSkinChanged ->
-                if (setShared(ThemeSharedKeys.appSkin, action.skin)) haptics.play(Haptic.selection)
             is Action.AppLanguageChanged -> {
                 val client = appLanguage
                 if (client.current() == action.locale) return Reduced(state)

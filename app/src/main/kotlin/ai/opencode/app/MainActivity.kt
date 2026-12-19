@@ -106,10 +106,9 @@ class MainActivity : ComponentActivity() {
         // Debug lab hooks run before anything reads the store.
         if (savedInstanceState == null) LabLaunch.apply(intent)
         if (savedInstanceState == null) {
-            // QA: `am start … -e skin material|opencode` picks the UI skin for captures.
-            when (intent?.getStringExtra(EXTRA_SKIN)) {
-                "material" -> shared(ThemeSharedKeys.appSkin).set(ai.opencode.core.ui.AppSkin.Material)
-                "opencode" -> shared(ThemeSharedKeys.appSkin).set(ai.opencode.core.ui.AppSkin.OpenCode)
+            // QA: `am start … -e skin material` records the Material skin for captures.
+            if (intent?.getStringExtra(EXTRA_SKIN) == "material") {
+                shared(ThemeSharedKeys.appSkin).set(ai.opencode.core.ui.AppSkin.Material)
             }
         }
         // The transcript cache decodes off the main thread; the store's first read takes it.

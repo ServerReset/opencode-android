@@ -8,8 +8,6 @@ import ai.opencode.core.ui.rememberOverscrollIfContentScrolls
 import ai.opencode.core.motion.rememberReduceMotion
 import ai.opencode.core.sharing.shared
 import ai.opencode.core.ui.AppTheme
-import ai.opencode.core.strings.localized
-import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.ui.AppearanceColorScheme
 import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.core.ui.OpenCodeRadius
@@ -110,23 +108,15 @@ import kotlin.math.min
  * theme or mode re-themes Settings in place: `OpenCodeAppTheme` at the root observes the keys,
  * and Compose cross-fades the colours.
  */
-private val AppSkin.title: String
-    get() = when (this) {
-        AppSkin.OpenCode -> localized(R.string.settings_appearance_skin_opencode)
-        AppSkin.Material -> localized(R.string.settings_appearance_skin_material)
-    }
-
 @Composable
 fun AppearanceSettingsView(store: SettingsStore) {
     val appTheme by remember { shared(ThemeSharedKeys.appTheme).flow }.collectAsState()
     val scheme by remember { shared(ThemeSharedKeys.appearanceColorScheme).flow }.collectAsState()
-    val skin by remember { shared(ThemeSharedKeys.appSkin).flow }.collectAsState()
     val isDark = scheme.resolveIsDark(isSystemInDarkTheme())
     val send = { action: HomeSettingsFeature.Action -> store.send(SettingsFeature.Action.Settings(action)) }
     // Back from the Theme picker puts TalkBack back on the Theme row.
     val returnFocus = rememberSettingsReturnFocus(store, page = SettingsPage.Appearance)
     val modeHeader = stringResource(R.string.settings_appearance_mode_header)
-    val skinHeader = stringResource(R.string.settings_appearance_skin_header)
 
     SettingsPageScaffold(title = stringResource(R.string.settings_appearance_title), store = store) {
         settingsSection(key = "mode", header = modeHeader) {
@@ -135,15 +125,6 @@ fun AppearanceSettingsView(store: SettingsStore) {
                 selected = scheme,
                 title = { it.title },
                 onSelect = { send(HomeSettingsFeature.Action.AppearanceColorSchemeChanged(it)) },
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            )
-        }
-        settingsSection(key = "skin", header = skinHeader) {
-            SettingsSegmentedControl(
-                options = AppSkin.entries,
-                selected = skin,
-                title = { it.title },
-                onSelect = { send(HomeSettingsFeature.Action.AppSkinChanged(it)) },
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
             )
         }

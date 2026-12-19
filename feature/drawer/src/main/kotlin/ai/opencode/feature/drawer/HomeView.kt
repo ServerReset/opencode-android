@@ -85,14 +85,10 @@ import androidx.compose.material3.WideNavigationRail
 import androidx.compose.material3.WideNavigationRailItem
 import androidx.compose.material3.WideNavigationRailValue
 import androidx.compose.material3.rememberWideNavigationRailState
-import ai.opencode.core.ui.AppSkin
-import ai.opencode.core.ui.rememberAppSkin
 import androidx.compose.material3.Text
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
-import androidx.compose.material3.FloatingActionButtonMenu
-import androidx.compose.material3.FloatingActionButtonMenuItem
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.toShape
 import androidx.compose.material3.FloatingToolbarDefaults
@@ -125,6 +121,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
+
+private val HOME_FLOATING_TOOLBAR_RESERVE = 84.dp
 
 /**
  * One server's Home. A window at least [SidebarMetrics.minimumWindowWidth] wide and
@@ -270,48 +268,42 @@ private fun HomeLayout(
         content = {
             ai.opencode.feature.composer.OpenCodeSheetPane(ComposerTunables.horizontalMargin.dp, Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxSize()) {
-                    HomeSessionStack(store, view, usesSidebar, onCatchUpOpen = {
-                        controller.captureCardThen {
-                            if (store.state.catchUp != null) store.send(HomeFeature.Action.catchUpOpenTapped)
-                        }
-                    })
-                    if (!usesSidebar) {
-                        var fabMenuOpen by remember { mutableStateOf(false) }
-                        FloatingActionButtonMenu(
-                            expanded = fabMenuOpen,
-                            modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 16.dp),
-                            button = {
+                    Box(Modifier.fillMaxSize().padding(bottom = if (usesSidebar) 0.dp else HOME_FLOATING_TOOLBAR_RESERVE)) {
+                        HomeSessionStack(store, view, usesSidebar, onCatchUpOpen = {
+                            controller.captureCardThen {
+                                if (store.state.catchUp != null) store.send(HomeFeature.Action.catchUpOpenTapped)
+                            }
+                        })
+                    }
+                    if (!usesSidebar && catchUp == null) {
+                        HorizontalFloatingToolbar(
+                            expanded = true,
+                            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),
+                            colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(),
+                            floatingActionButton = {
                                 FloatingActionButton(
-                                    onClick = { fabMenuOpen = !fabMenuOpen },
-                                    shape = if (rememberAppSkin() == AppSkin.Material) {
-                                        MaterialShapes.Cookie9Sided.toShape()
-                                    } else {
-                                        FloatingActionButtonDefaults.shape
-                                    },
+                                    onClick = { store.send(HomeFeature.Action.NewSessionTapped) },
+                                    shape = MaterialShapes.Cookie9Sided.toShape(),
                                 ) {
                                     OpenCodeIcon(
-                                        SFSymbol.Line3Horizontal,
-                                        contentDescription = stringResource(R.string.drawer_button_open_sessions_description),
+                                        SFSymbol.Plus,
+                                        contentDescription = stringResource(R.string.drawer_new_session),
                                     )
                                 }
                             },
                         ) {
-                            FloatingActionButtonMenuItem(
-                                onClick = {
-                                    fabMenuOpen = false
-                                    view.isSessionDrawerPresented = true
-                                },
-                                text = { Text(stringResource(R.string.drawer_button_open_sessions_description)) },
-                                icon = { OpenCodeIcon(SFSymbol.Line3Horizontal, contentDescription = null) },
-                            )
-                            FloatingActionButtonMenuItem(
-                                onClick = {
-                                    fabMenuOpen = false
-                                    store.send(HomeFeature.Action.catchUpTapped)
-                                },
-                                text = { Text(stringResource(R.string.drawer_catch_up_title)) },
-                                icon = { OpenCodeIcon(SFSymbol.ArrowClockwise, contentDescription = null) },
-                            )
+                            IconButton(onClick = { view.isSessionDrawerPresented = true }) {
+                                OpenCodeIcon(
+                                    SFSymbol.Line3Horizontal,
+                                    contentDescription = stringResource(R.string.drawer_button_open_sessions_description),
+                                )
+                            }
+                            IconButton(onClick = { store.send(HomeFeature.Action.catchUpTapped) }) {
+                                OpenCodeIcon(
+                                    SFSymbol.ArrowClockwise,
+                                    contentDescription = stringResource(R.string.drawer_catch_up_title),
+                                )
+                            }
                         }
                     }
                 }
@@ -321,7 +313,7 @@ private fun HomeLayout(
         // the rows' checks, which wave out from the held row.
         drawer = {
             Row(Modifier.fillMaxSize()) {
-                if (usesSidebar && rememberAppSkin() == AppSkin.Material) {
+                if (usesSidebar) {
                     val railState = rememberWideNavigationRailState()
                     val railExpanded = railState.targetValue == WideNavigationRailValue.Expanded
                     WideNavigationRail(state = railState) {
