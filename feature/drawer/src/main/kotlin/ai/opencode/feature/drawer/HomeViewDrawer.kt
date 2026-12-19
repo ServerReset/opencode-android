@@ -1,5 +1,14 @@
 package ai.opencode.feature.drawer
 
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.material3.IconButton
 import ai.opencode.core.R as CoreR
 import ai.opencode.core.motion.MotionRole
 import ai.opencode.core.motion.MotionPhase
@@ -167,6 +176,7 @@ private val DrawerFooterBottom: Dp = ((ComposerTunables.barHeight - DrawerTunabl
  *     [HomeFeature.State.pendingDeletion]. Pass `false` when the container places
  *     [HomeDeleteConfirmation] at Home's root instead.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun HomeDrawer(
     store: StoreOf<HomeFeature.State, HomeFeature.Action>,
@@ -369,32 +379,95 @@ fun HomeDrawer(
                 }
                 .then(beneathArchived),
         ) {
+            val searching = viewState.search.isSearching
+            val searchFocus = remember { FocusRequester() }
+            val searchFieldKey = remember { Any() }
+            val focusManager = LocalFocusManager.current
+            val endSearch = {
+                focusManager.clearFocus()
+                viewState.search.isFocused = false
+                viewState.search.isSearching = false
+                viewState.endSearch()
+            }
+            val searchDescription = stringResource(R.string.drawer_search_description)
+            LaunchedEffect(searching) {
+                if (searching) {
+                    viewState.keyboardHold?.setDrawerSearching(true)
+                    runCatching { searchFocus.requestFocus() }
+                }
+            }
             OpenCodeTopBar(
                 title = {
-                    SelectionHeaderSwap(
-                        active = selection.isActive,
-                        bar = {
-                            val (main, overflow) = selectionActions(store, selection, pins = !inboxSidebarOn)
-                            DrawerSelectionBar(count = shownCount, onClose = selection::clear, actions = main, overflow = overflow)
-                        },
-                    ) {
-                        val titleModifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = DrawerMetrics.textInset)
-                            .drawerSearchTitleFade(viewState.search)
-                        ServerFlowTitle(store = store, onManage = viewState::manageServers, modifier = titleModifier)
+                    if (searching && !selection.isActive) {
+                        androidx.compose.material3.SearchBar(
+                            inputField = {
+                                androidx.compose.material3.SearchBarDefaults.InputField(
+                                    query = search,
+                                    onQueryChange = { store.send(HomeFeature.Action.SearchChanged(it)) },
+                                    onSearch = {},
+                                    expanded = false,
+                                    onExpandedChange = {},
+                                    placeholder = { Text(stringResource(CoreR.string.common_search), maxLines = 1) },
+                                    leadingIcon = {
+                                        IconButton(onClick = endSearch) {
+                                            OpenCodeIcon(SFSymbol.ChevronBackward, contentDescription = stringResource(CoreR.string.common_back))
+                                        }
+                                    },
+                                    trailingIcon = if (search.isNotEmpty()) {
+                                        {
+                                            IconButton(onClick = { store.send(HomeFeature.Action.SearchChanged("")) }) {
+                                                OpenCodeIcon(SFSymbol.XmarkCircleFill, contentDescription = stringResource(CoreR.string.common_close))
+                                            }
+                                        }
+                                    } else {
+                                        null
+                                    },
+                                    modifier = Modifier
+                                        .focusRequester(searchFocus)
+                                        .onFocusChanged { focus ->
+                                            viewState.keyboardHold?.drawerFieldFocusChanged(searchFieldKey, focus.isFocused) { focusManager.clearFocus(force = true) }
+                                            viewState.keyboardHold?.setDrawerSearching(focus.isFocused)
+                                            viewState.search.isFocused = focus.isFocused
+                                        }
+                                        .onPreviewKeyEvent { event ->
+                                            if (event.key == androidx.compose.ui.input.key.Key.Escape && event.type == KeyEventType.KeyDown) {
+                                                endSearch()
+                                                true
+                                            } else {
+                                                false
+                                            }
+                                        }
+                                        .semantics { contentDescription = searchDescription },
+                                )
+                            },
+                            expanded = false,
+                            onExpandedChange = {},
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { }
+                    } else {
+                        SelectionHeaderSwap(
+                            active = selection.isActive,
+                            bar = {
+                                val (main, overflow) = selectionActions(store, selection, pins = !inboxSidebarOn)
+                                DrawerSelectionBar(count = shownCount, onClose = selection::clear, actions = main, overflow = overflow)
+                            },
+                        ) {
+                            val titleModifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = DrawerMetrics.textInset)
+                                .drawerSearchTitleFade(viewState.search)
+                            ServerFlowTitle(store = store, onManage = viewState::manageServers, modifier = titleModifier)
+                        }
                     }
                 },
                 actions = {
-                    if (!selection.isActive) {
-                        DrawerSearchPill(
-                            state = viewState.search,
-                            text = search,
-                            onTextChange = { store.send(HomeFeature.Action.SearchChanged(it)) },
-                            reducedMotion = reducedMotion,
-                            onEnd = viewState::endSearch,
-                            keyboardHold = viewState.keyboardHold,
-                        )
+                    if (!selection.isActive && !searching) {
+                        IconButton(onClick = {
+                            viewState.search.isSearching = true
+                            viewState.search.isFocused = true
+                        }) {
+                            OpenCodeIcon(SFSymbol.Magnifyingglass, contentDescription = stringResource(CoreR.string.common_search))
+                        }
                     }
                 },
                 modifier = Modifier
