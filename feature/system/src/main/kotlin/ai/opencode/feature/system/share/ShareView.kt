@@ -2,8 +2,6 @@ package ai.opencode.feature.system.share
 
 import ai.opencode.core.R as CoreR
 import ai.opencode.core.strings.localizedPlural
-import ai.opencode.core.ui.AppSkin
-import ai.opencode.core.ui.rememberAppSkin
 import ai.opencode.core.ui.OpenCodeContentUnavailable
 import ai.opencode.core.ui.OpenCodeSearchField
 import ai.opencode.core.ui.OpenCodeSheetHandle
@@ -734,44 +732,12 @@ private fun Chip(
     content: @Composable () -> Unit,
 ) {
     val colors = OpenCodeTheme.colors
-    if (rememberAppSkin() == AppSkin.Material) {
-        FilterChip(
-            selected = selected,
-            onClick = onClick,
-            label = content,
-            modifier = Modifier.semantics { contentDescription = label },
-        )
-        return
-    }
-    val container = if (selected) colors.text else colors.inlineCodeFill
-    val foreground = if (selected) colors.canvas else colors.text
-    Box(
-        Modifier
-            .clip(OpenCodeShape.control)
-            .clickable(onClickLabel = hint, role = Role.Button, onClick = onClick)
-            .openCodeTapTarget(accessibility = false)
-            .semantics {
-                contentDescription = label
-                this.selected = selected
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        Row(
-            Modifier
-                .clearAndSetSemantics {}
-                .height(36.dp)
-                .background(container, OpenCodeShape.control)
-                .padding(horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-        ) {
-            CompositionLocalProvider(LocalContentColor provides foreground) {
-                androidx.compose.material3.ProvideTextStyle(
-                    OpenCodeTextStyles.subheadline.copy(fontWeight = FontWeight.Medium, color = foreground),
-                ) { content() }
-            }
-        }
-    }
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = content,
+        modifier = Modifier.semantics { contentDescription = label },
+    )
 }
 
 /**
