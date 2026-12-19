@@ -194,12 +194,12 @@ fun Modifier.openCodeFieldContainer(
     isError: Boolean = false,
     shape: Shape = openCodeControlShape(),
 ): Modifier {
-    val colors = OpenCodeTextFieldDefaults.colors()
+    val scheme = MaterialTheme.colorScheme
     val borderColor by animateColorAsState(
         when {
-            isError -> colors.error
-            isFocused -> colors.focusedBorder
-            else -> colors.border
+            isError -> scheme.error
+            isFocused -> scheme.primary
+            else -> scheme.outlineVariant
         },
         tween(FieldMetrics.ANIMATION_MILLIS),
         label = "fieldBorder",
@@ -209,13 +209,8 @@ fun Modifier.openCodeFieldContainer(
         tween(FieldMetrics.ANIMATION_MILLIS),
         label = "fieldBorderWidth",
     )
-    var lift: Modifier = Modifier
-    if (colors.shadow != Color.Transparent && !isFocused && !isError) {
-        lift = Modifier.shadow(FieldMetrics.elevation, shape, clip = false, ambientColor = colors.shadow, spotColor = colors.shadow)
-    }
     return this
-        .then(lift)
-        .background(colors.container, shape)
+        .background(scheme.surfaceContainerHighest, shape)
         .border(borderWidth, borderColor, shape)
 }
 
