@@ -236,7 +236,6 @@ internal fun SessionHeaderControls(
             modifier = Modifier.padding(top = if (onCatchUpOpen == null) 0.dp else CATCH_UP_COMPOSER_INSET.dp),
             containerColor = MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.onSurface,
-            windowInsets = WindowInsets(0, 0, 0, 0),
         )
     }
 }
