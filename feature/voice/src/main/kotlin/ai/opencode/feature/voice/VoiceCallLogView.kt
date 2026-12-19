@@ -1,8 +1,6 @@
 package ai.opencode.feature.voice
 
 import androidx.compose.material3.ListItem
-import ai.opencode.core.ui.rememberAppSkin
-import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.R as CoreR
 import ai.opencode.core.ui.OpenCodeContentUnavailable
 import ai.opencode.core.ui.OpenCodeTopBar
@@ -252,34 +250,14 @@ private fun VoiceCallLogRow(log: VoiceCallLog, onOpen: () -> Unit, onDelete: () 
     ) {
         val title = if (log.title == VoiceFeature.State.newSessionTitle) stringResource(R.string.voice_session_new_title) else log.title
         val detail = "${VoiceCallLogFormat.startedAt(log)} · ${VoiceCallLogFormat.duration(log.duration)}"
-        if (rememberAppSkin() == AppSkin.Material) {
-            ListItem(
-                headlineContent = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                supportingContent = { Text(detail) },
-                modifier = Modifier
-                    .background(MaterialTheme.colorScheme.surface)
-                    .clickable(onClick = onOpen)
-                    .testTag("voice-call-log-${log.id.toString().uppercase()}"),
-            )
-            return@SwipeToDismissBox
-        }
-        Column(
-            Modifier
-                .fillMaxWidth()
+        ListItem(
+            headlineContent = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            supportingContent = { Text(detail) },
+            modifier = Modifier
                 .background(MaterialTheme.colorScheme.surface)
                 .clickable(onClick = onOpen)
-                .heightIn(min = 48.dp)
-                .padding(horizontal = 16.dp, vertical = 10.dp)
                 .testTag("voice-call-log-${log.id.toString().uppercase()}"),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(title, style = OpenCodeTextStyles.body, color = OpenCodeTheme.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                detail,
-                style = OpenCodeTextStyles.footnote,
-                color = OpenCodeTheme.colors.secondaryText,
-            )
-        }
+        )
     }
 }
 

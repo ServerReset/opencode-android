@@ -1,8 +1,6 @@
 package ai.opencode.feature.voice
 
 import androidx.compose.material3.IconButton
-import ai.opencode.core.ui.rememberAppSkin
-import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.R as CoreR
 import ai.opencode.core.motion.rememberReduceMotion
 import ai.opencode.core.store.observe
@@ -212,21 +210,8 @@ private fun FloatingCallStageHeader(store: VoiceStoreOf, status: String, onMinim
             )
         }
         FloatingCallDuration(connectedAt, status, Modifier.padding(end = 4.dp))
-        if (rememberAppSkin() == AppSkin.Material) {
-            IconButton(onClick = onMinimize) {
-                OpenCodeIcon(SFSymbol.ChevronDown, minimizeDescription, tint = OpenCodeTheme.colors.secondaryText, size = 20.dp)
-            }
-        } else {
-        Box(
-            Modifier
-                .size(48.dp)
-                .clickable(role = Role.Button, onClick = onMinimize)
-                .openCodeTapTarget()
-                .semantics { contentDescription = minimizeDescription },
-            contentAlignment = Alignment.Center,
-        ) {
-            OpenCodeIcon(SFSymbol.ChevronDown, null, tint = OpenCodeTheme.colors.secondaryText, size = 20.dp)
-        }
+        IconButton(onClick = onMinimize) {
+            OpenCodeIcon(SFSymbol.ChevronDown, minimizeDescription, tint = OpenCodeTheme.colors.secondaryText, size = 20.dp)
         }
     }
 }

@@ -3,8 +3,6 @@ package ai.opencode.feature.voice
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.FilledIconButton
-import ai.opencode.core.ui.rememberAppSkin
-import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.dependencies.DateClient
 import ai.opencode.core.dependencies.DependencyKey
 import ai.opencode.core.dependencies.dependency
@@ -1733,37 +1731,16 @@ private fun FloatingCallOrbControls(isMuted: Boolean, statusText: String, reduce
 @Composable
 private fun FloatingCallEndButton(diameter: Float, isEnabled: Boolean, onEnd: () -> Unit, modifier: Modifier = Modifier) {
     val endDescription = stringResource(R.string.voice_floating_end_description)
-    if (rememberAppSkin() == AppSkin.Material) {
-        FilledIconButton(
-            onClick = onEnd,
-            enabled = isEnabled,
-            modifier = modifier.size(FloatingCallSurfaceModel.MIN_TOUCH.dp),
-            colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.error,
-                contentColor = MaterialTheme.colorScheme.onError,
-            ),
-        ) {
-            OpenCodeIcon(SFSymbol.PhoneDownFill, contentDescription = endDescription, size = 18.dp)
-        }
-        return
-    }
-    Box(
-        modifier
-            .size(FloatingCallSurfaceModel.MIN_TOUCH.dp)
-            // The press shows on the round button, not the square touch target around it.
-            .clip(CircleShape)
-            .clickable(enabled = isEnabled, role = Role.Button, onClick = onEnd)
-            .semantics { contentDescription = endDescription },
-        contentAlignment = Alignment.Center,
+    FilledIconButton(
+        onClick = onEnd,
+        enabled = isEnabled,
+        modifier = modifier.size(FloatingCallSurfaceModel.MIN_TOUCH.dp),
+        colors = IconButtonDefaults.filledIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.error,
+            contentColor = MaterialTheme.colorScheme.onError,
+        ),
     ) {
-        Box(
-            Modifier
-                .size(diameter.dp)
-                .background(VoiceCallSurfaceDefaults.red, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            OpenCodeIcon(SFSymbol.PhoneDownFill, null, size = 18.dp, tint = Color.White)
-        }
+        OpenCodeIcon(SFSymbol.PhoneDownFill, contentDescription = endDescription, size = 18.dp)
     }
 }
 
