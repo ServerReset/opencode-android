@@ -156,44 +156,36 @@ object VoiceCallSurfaceDefaults {
      * (`--surface-raised-stronger-non-alpha`, white in light, a step above the canvas in dark).
      */
     val color: Color
-        @Composable @ReadOnlyComposable get() = OpenCodeTheme.colors.floating
+        @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.surfaceContainerHigh
 
-    /** The dock's hairline ring (`--v2-border-border-base`). */
+    /** The dock's hairline ring. */
     val border: Color
-        @Composable @ReadOnlyComposable get() = OpenCodeTheme.colors.border
+        @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.outlineVariant
 
-    /**
-     * The floating call's card and sheet: one step off the page in both modes (`#F3F3F3` on the
-     * light canvas, `#252525` on the dark), so the card reads as its own surface with its hairline
-     * and shadow. Mixed from the theme's canvas and text, so curated themes and Material You follow.
-     */
+    /** The floating call's card and sheet, one step off the page in both modes. */
     val card: Color
-        @Composable @ReadOnlyComposable get() = OpenCodeTheme.colors.let { lerpColor(it.canvas, it.text, if (it.isDark) 0.07f else 0.05f) }
+        @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.surfaceContainer
 
     /** The card's hairline, a little stronger than [border] so it holds on the tinted card. */
     val cardBorder: Color
-        @Composable @ReadOnlyComposable get() = OpenCodeTheme.colors.let {
-            if (it.strongBorders) it.variant.borderStrong.color else lerpColor(it.canvas, it.text, if (it.isDark) 0.15f else 0.13f)
-        }
+        @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.outline
 
-    /** The card's controls: raised over the card (white in light, a step up in dark), worn with [controlBorder]. */
+    /** The card's controls, raised over the card, worn with [controlBorder]. */
     val controlFill: Color
-        @Composable @ReadOnlyComposable get() = OpenCodeTheme.colors.let { if (it.isDark) lerpColor(it.canvas, it.text, 0.13f) else it.canvas }
+        @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.surfaceContainerHighest
 
     /** The controls' hairline. */
     val controlBorder: Color
-        @Composable @ReadOnlyComposable get() = OpenCodeTheme.colors.let {
-            if (it.strongBorders) it.variant.borderStrong.color else lerpColor(it.canvas, it.text, if (it.isDark) 0.22f else 0.18f)
-        }
+        @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.outlineVariant
 
-    /** `UIColor.tertiarySystemFill`: Mute's soft disc. */
+    /** Mute's soft disc. */
     val tertiaryFill: Color
         @Composable @ReadOnlyComposable get() =
-            Color(0.4627f, 0.4627f, 0.502f, if (OpenCodeTheme.colors.isDark) 0.24f else 0.12f)
+            MaterialTheme.colorScheme.onSurface.copy(alpha = if (OpenCodeTheme.colors.isDark) 0.24f else 0.12f)
 
-    /** `UIColor.systemRed`: End. */
+    /** End. */
     val red: Color
-        @Composable @ReadOnlyComposable get() = OpenCodeTheme.colors.destructive
+        @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.error
 }
 
 /**
