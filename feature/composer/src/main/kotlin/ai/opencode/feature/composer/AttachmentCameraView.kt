@@ -1,5 +1,7 @@
 package ai.opencode.feature.composer
 
+import androidx.compose.material3.Surface as MaterialSurface
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.IconButton
 import ai.opencode.core.R as CoreR
 import ai.opencode.core.haptics.Haptic
@@ -456,23 +458,19 @@ fun AttachmentCameraControls(
                 // Android camera apps' shutter size. The face is sized after the tap target, which
                 // measures what follows it with no minimum: an empty Box sized before it drew only
                 // its 5 dp padding.
-                Box(
-                    Modifier
+                MaterialSurface(
+                    onClick = onShutter,
+                    enabled = canCapture,
+                    modifier = Modifier
                         .alpha(inert)
-                        .clip(CircleShape)
-                        .clickable(enabled = canCapture, role = Role.Button, onClick = onShutter)
-                        .openCodeTapTarget()
-                        .clearAndSetSemantics {
-                            contentDescription = takePhotoDescription
-                            role = Role.Button
-                            if (!canCapture) disabled()
-                            onClick { onShutter(); true }
-                        }
                         .size(SHUTTER_SIZE)
-                        .border(3.dp, Color.White, CircleShape)
-                        .padding(6.dp)
-                        .background(Color.White, CircleShape),
-                )
+                        .semantics(mergeDescendants = true) { contentDescription = takePhotoDescription },
+                    shape = CircleShape,
+                    color = Color.Transparent,
+                    border = BorderStroke(3.dp, Color.White),
+                ) {
+                    Box(Modifier.padding(6.dp).fillMaxSize().background(Color.White, CircleShape))
+                }
                 Spacer(Modifier.weight(1f))
                 if (canFlip) {
                     CameraCircleButton(symbol = SFSymbol.ArrowTriangle2Circlepath, label = stringResource(R.string.composer_camera_switch_description), enabled = canCapture, onClick = onFlip)
