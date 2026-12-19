@@ -72,18 +72,15 @@ jobs:
           name: drive-apks
           path: |
             app/build/outputs/apk/debug/app-debug.apk
-      - name: Publish the APK as a new release
-        if: github.event_name == 'push'
+      - name: Warn when the release cannot be signed
+        if: env.SIGNED != '1'
+        run: echo "::warning::No signing secrets configured - skipping the release publish. Releases carry the signed standard build only, never the dev APK."
+      - name: Publish the signed release APK
+        if: github.event_name == 'push' && env.SIGNED == '1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          APK=app/build/outputs/apk/debug/app-debug.apk
-          NAME=opencode-drive-dev.apk
-          if [ "$SIGNED" = "1" ]; then
-            APK=app/build/outputs/apk/release/app-release.apk
-            NAME=opencode-drive-release.apk
-          fi
-          cp "$APK" "$RUNNER_TEMP/$NAME"
-          gh release create "$RELEASE_TAG" "$RUNNER_TEMP/$NAME" \
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/opencode-drive-release.apk"
+          gh release create "$RELEASE_TAG" "$RUNNER_TEMP/opencode-drive-release.apk" \
             --title "OpenCode ${OC_VERSION_NAME}.0" \
-            --notes "The car UI APK $OC_VERSION_NAME from $GITHUB_SHA."
+            --notes "The signed standard OpenCode release APK $OC_VERSION_NAME from $GITHUB_SHA."
