@@ -131,8 +131,8 @@ fun CatchUpStack(
     }
     val cornerRadius = CatchUpMetrics.cornerRadius
     val borderWidth: Dp = if (isDark) 1.dp else with(density) { 1f.toDp() }
-    val baseBorder = CatchUpMetrics.borderColor(isDark, colors.border)
-    val canvas = colors.canvas
+    val baseBorder = MaterialTheme.colorScheme.outlineVariant
+    val canvas = MaterialTheme.colorScheme.surface
 
     SideEffect {
         controller.reducedMotion = reducedMotion
