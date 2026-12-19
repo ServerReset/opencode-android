@@ -19,6 +19,7 @@ import android.window.BackEvent
 import android.window.OnBackAnimationCallback
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -688,6 +689,8 @@ internal class MediaViewerController(
     private val reducesMotion: Boolean,
     private val scope: CoroutineScope,
     private val density: Density,
+    private val spatialSpec: FiniteAnimationSpec<Float>,
+    private val effectsSpec: FiniteAnimationSpec<Float>,
     private val onDismissed: () -> Unit,
 ) {
     /** Where the media flies to (open: from): a source's live frame, or a fixed one when there's nowhere to land. */
@@ -882,7 +885,7 @@ internal class MediaViewerController(
             updateStatusBarLight(true)
             if (drawsImage) setChromeHidden(false, flightDuration = MediaMotion.open.curve().duration)
             backdropJob = scope.launch {
-                animate(backdropAlpha, 1f, animationSpec = MediaMotion.backdropIn.animation(reduceMotion = false)) { v, _ -> backdropAlpha = v }
+                animate(backdropAlpha, 1f, animationSpec = effectsSpec) { v, _ -> backdropAlpha = v }
             }
         }
         motionJob = scope.launch {
@@ -1241,7 +1244,7 @@ internal class MediaViewerController(
 
     /** One curve of progress 0 → 1 for every property. */
     private suspend fun spring(role: MotionRole, velocity: Float = 0f, phase: MotionPhase = MotionPhase.Enter, update: (Float) -> Unit) {
-        val spec = role.animation(phase, reducesMotion, visibilityThreshold = 0.0005f)
+        val spec = if (role == MotionRole.Dim) effectsSpec else spatialSpec
         animate(0f, 1f, initialVelocity = role.initialVelocity(velocity, reducesMotion), animationSpec = spec) { value, _ -> update(value) }
         update(1f)
     }
@@ -1284,6 +1287,7 @@ private fun DrawScope.drawBadges(badges: List<Pair<MediaFlightAccessory, ImageBi
  * above it, over the whole window. It takes every touch while up, hides the content below from
  * TalkBack (the host does), dismisses on back, and runs the dark room's status bar.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun MediaViewerHost(
     sourceID: String?,
@@ -1300,8 +1304,10 @@ internal fun MediaViewerHost(
     val state = remember {
         MediaViewerState(sourceID).also { state -> flightAccessories?.let { state.flightAccessories = it } }
     }
+    val spatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     val controller = remember {
-        MediaViewerController(state, isMedia, reducesMotion, scope, density) { currentDismissed() }
+        MediaViewerController(state, isMedia, reducesMotion, scope, density, spatialSpec, effectsSpec) { currentDismissed() }
     }
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = LocalFocusManager.current
