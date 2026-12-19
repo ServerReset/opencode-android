@@ -536,26 +536,18 @@ private fun DrawerNewSessionButton(enabled: Boolean, onClick: () -> Unit) {
     val height = DrawerTunables.footerHeight.value
     val bearing = DrawerTunables.footerGlyphBearing.value * glyph / 17f
     val rise = DrawerTunables.footerGlyphRise.value * glyph / 17f
-    val tint = if (enabled) colors.text else colors.tertiaryText
+    val scheme = MaterialTheme.colorScheme
+    val tint = if (enabled) scheme.onPrimaryContainer else scheme.onSurfaceVariant
     val newSession = stringResource(R.string.drawer_new_session)
     Surface(
-        // The desktop's floating control: the popover fill, hairline ring and a soft shadow, at the
-        // floating panels' radius so the tall footer buttons don't read as keys.
-        shape = RoundedCornerShape(OpenCodeRadius.panel),
-        color = OpenCodeSurfaces.color,
-        border = OpenCodeSurfaces.border,
-        shadowElevation = OpenCodeSurfaces.raisedShadow,
-        contentColor = tint,
+        onClick = onClick,
+        enabled = enabled,
+        shape = androidx.compose.foundation.shape.CircleShape,
+        color = scheme.primaryContainer,
+        contentColor = scheme.onPrimaryContainer,
         modifier = Modifier
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .openCodeTapTarget()
             .testTag("drawer-new-session")
-            .clearAndSetSemantics {
-                contentDescription = newSession
-                role = Role.Button
-                if (!enabled) disabled()
-                onClick { onClick(); true }
-            },
+            .semantics(mergeDescendants = true) { contentDescription = newSession },
     ) {
         Row(
             Modifier
@@ -627,10 +619,10 @@ private fun DrawerFooterTrailing(
         }
         Surface(
             shape = RoundedCornerShape(OpenCodeRadius.panel),
-            color = OpenCodeSurfaces.color,
-            border = OpenCodeSurfaces.border,
-            shadowElevation = OpenCodeSurfaces.raisedShadow,
-            contentColor = OpenCodeTheme.colors.text,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            tonalElevation = 1.dp,
+            contentColor = MaterialTheme.colorScheme.onSurface,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AnimatedVisibility(
