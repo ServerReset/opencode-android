@@ -1,5 +1,6 @@
 package ai.opencode.feature.session
 
+import ai.opencode.core.ui.OpenCodeTopBar
 import ai.opencode.core.strings.localized
 import ai.opencode.core.R as CoreR
 
@@ -205,44 +206,38 @@ internal fun SessionHeaderControls(
     // A draft keeps the session menu's place, so the menu fading in as its session arrives moves nothing.
     val holdsSessionMenuSlot = onCatchUpOpen == null && model.isDraft
 
-    // A Material top app bar: start-aligned title, plain icon buttons, 64 dp tall.
-    Row(
-        modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface)
-            .padding(horizontal = 4.dp)
-            // Measured with the card's top inset, so the scrolled bar and the transcript's top
-            // clear the whole header.
-            .onSizeChanged { onHeaderHeight(with(density) { it.height.toDp().value }) }
-            .padding(top = if (onCatchUpOpen == null) 0.dp else CATCH_UP_COMPOSER_INSET.dp)
-            .heightIn(min = TOP_APP_BAR_HEIGHT),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    // Measured with the card's top inset, so the scrolled bar and the transcript's top
+    // clear the whole header.
+    Box(
+        modifier.onSizeChanged { onHeaderHeight(with(density) { it.height.toDp().value }) },
     ) {
-        when {
-            onBack != null -> BackControl(onBack)
-            onCatchUpOpen == null -> navigationIcon()
-        }
-        Box(
-            Modifier.weight(1f),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            HeaderTitle(store, model, listContext, onCatchUpOpen, reducedMotion)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
-            model.backToRootID?.let { rootID ->
-                FloatingControl(SFSymbol.ArrowUturnBackward, stringResource(R.string.session_back_to_main_description)) { store.send(Action.FamilyPicked(rootID)) }
-            }
-            when {
-                // It fades into the slot a draft kept for it.
-                showsSessionMenu -> AnimatedVisibility(
-                    visibleState = remember { MutableTransitionState(false).apply { targetState = true } },
-                    enter = fadeIn(Motion.microIn.animation(MotionPhase.Enter, reducedMotion)),
-                    exit = fadeOut(Motion.microIn.animation(MotionPhase.Exit, reducedMotion)),
-                ) { SessionMenuButton(store, model, listContext) }
-                holdsSessionMenuSlot -> Spacer(Modifier.size(headerButtonSize).clearAndSetSemantics {})
-            }
-        }
+        OpenCodeTopBar(
+            title = { HeaderTitle(store, model, listContext, onCatchUpOpen, reducedMotion) },
+            navigation = {
+                when {
+                    onBack != null -> BackControl(onBack)
+                    onCatchUpOpen == null -> navigationIcon()
+                }
+            },
+            actions = {
+                model.backToRootID?.let { rootID ->
+                    FloatingControl(SFSymbol.ArrowUturnBackward, stringResource(R.string.session_back_to_main_description)) { store.send(Action.FamilyPicked(rootID)) }
+                }
+                when {
+                    // It fades into the slot a draft kept for it.
+                    showsSessionMenu -> AnimatedVisibility(
+                        visibleState = remember { MutableTransitionState(false).apply { targetState = true } },
+                        enter = fadeIn(Motion.microIn.animation(MotionPhase.Enter, reducedMotion)),
+                        exit = fadeOut(Motion.microIn.animation(MotionPhase.Exit, reducedMotion)),
+                    ) { SessionMenuButton(store, model, listContext) }
+                    holdsSessionMenuSlot -> Spacer(Modifier.size(headerButtonSize).clearAndSetSemantics {})
+                }
+            },
+            modifier = Modifier.padding(top = if (onCatchUpOpen == null) 0.dp else CATCH_UP_COMPOSER_INSET.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            windowInsets = WindowInsets(0, 0, 0, 0),
+        )
     }
 }
 
