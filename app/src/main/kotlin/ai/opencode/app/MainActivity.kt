@@ -105,12 +105,6 @@ class MainActivity : ComponentActivity() {
         }
         // Debug lab hooks run before anything reads the store.
         if (savedInstanceState == null) LabLaunch.apply(intent)
-        if (savedInstanceState == null) {
-            // QA: `am start … -e skin material` records the Material skin for captures.
-            if (intent?.getStringExtra(EXTRA_SKIN) == "material") {
-                shared(ThemeSharedKeys.appSkin).set(ai.opencode.core.ui.AppSkin.Material)
-            }
-        }
         // The transcript cache decodes off the main thread; the store's first read takes it.
         dependency(TranscriptCachePersistence).prefetch()
         // The window's store: the first window's, or a further window's on its own session.
@@ -308,9 +302,6 @@ class MainActivity : ComponentActivity() {
     companion object {
         /** `am start … -e open settings` opens Settings (QA and screenshots). */
         const val EXTRA_OPEN = "open"
-
-        /** `am start … -e skin material` picks the UI skin (QA and screenshots). */
-        const val EXTRA_SKIN = "skin"
 
         /** One ask per process; a pairing attempt still asks again if this was denied. */
         @Volatile

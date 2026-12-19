@@ -12,15 +12,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 
-/** The two UI skins Settings → Appearance offers. */
-enum class AppSkin {
-    /** OpenCode's own design system (the default). */
-    OpenCode,
-
-    /** Material 3 Expressive restyled after the Claude app's warm palette. */
-    Material,
-}
-
 /** The shape shared controls (buttons, fields, chips) draw with: the expressive pill. */
 @Composable
 fun openCodeControlShape(): Shape = CircleShape
@@ -31,7 +22,7 @@ fun openCodeCardShape(): Shape = MaterialSkin.shapes.large
 
 /**
  * The Claude-like Material 3 Expressive palette: warm cream and clay in light, charcoal and clay
- * in dark. Used as the Material color scheme when [AppSkin.Material] is chosen.
+ * in dark: the fallback scheme when no dynamic color is available.
  */
 object MaterialSkin {
     private val Clay = Color(0xFFD97757)

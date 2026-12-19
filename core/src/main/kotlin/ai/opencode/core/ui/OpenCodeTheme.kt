@@ -115,10 +115,6 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
     else -> null
 }
 
-/** The UI skin: Material 3 Expressive on every screen. */
-@Composable
-fun rememberAppSkin(): AppSkin = AppSkin.Material
-
 /** The persisted Settings → Appearance choice. */
 @Immutable
 data class AppAppearance(val theme: AppTheme, val colorScheme: AppearanceColorScheme)
