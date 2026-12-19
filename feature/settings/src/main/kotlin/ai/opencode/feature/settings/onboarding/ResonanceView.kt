@@ -4,9 +4,7 @@ import ai.opencode.core.R as CoreR
 import ai.opencode.core.motion.rememberReduceMotion
 import ai.opencode.core.tuning.TuningContext
 import ai.opencode.core.tuning.TuningContextEffect
-import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.ui.OpenCodeIcon
-import ai.opencode.core.ui.rememberAppSkin
 import ai.opencode.core.ui.OpenCodeShape
 import ai.opencode.core.ui.openCodeControlShape
 import ai.opencode.core.ui.OpenCodeTheme
@@ -413,70 +411,14 @@ private fun ResonanceModePicker(
         ResonanceFeature.Mode.desktop to stringResource(R.string.settings_resonance_mode_desktop),
         ResonanceFeature.Mode.cli to stringResource(R.string.settings_resonance_mode_cli),
     )
-    if (rememberAppSkin() == AppSkin.Material) {
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().semantics { contentDescription = label }) {
-            options.forEachIndexed { index, (option, text) ->
-                SegmentedButton(
-                    selected = option == mode,
-                    onClick = { if (option != mode) onSelect(option) },
-                    shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                    label = { Text(text) },
-                )
-            }
-        }
-        return
-    }
-    Layout(
-        modifier = Modifier.semantics { contentDescription = label }.selectableGroup(),
-        content = {
-            Box(Modifier.background(palette.track, openCodeControlShape()))
-            Box(Modifier.background(palette.thumb, openCodeControlShape()).border(1.dp, edge, openCodeControlShape()))
-            for ((option, text) in options) {
-                val selected = option == mode
-                Box(
-                    Modifier
-                        .selectable(
-                            selected = selected,
-                            onClick = { if (!selected) onSelect(option) },
-                            role = Role.RadioButton,
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text,
-                        style = ResonanceText.segment,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                        color = if (selected) palette.fg else palette.fg2,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 14.dp),
-                    )
-                }
-            }
-        },
-    ) { measurables, constraints ->
-        val inset = 2.dp.roundToPx()
-        val maxHalf = ((constraints.maxWidth - 2 * inset) / 2).coerceAtLeast(0)
-        var textWidth = 0
-        for (i in 2..3) textWidth = max(textWidth, measurables[i].maxIntrinsicWidth(Constraints.Infinity))
-        val half = max(84.dp.roundToPx(), textWidth + 4.dp.roundToPx()).coerceAtMost(maxHalf)
-        var textHeight = 0
-        for (i in 2..3) textHeight = max(textHeight, measurables[i].minIntrinsicHeight(half))
-        val thumbHeight = max(28.dp.roundToPx(), textHeight + 8.dp.roundToPx())
-        val trackWidth = 2 * half + 2 * inset
-        val trackHeight = thumbHeight + 2 * inset
-        val height = max(48.dp.roundToPx(), trackHeight)
-        val track = measurables[0].measure(Constraints.fixed(trackWidth, trackHeight))
-        val thumb = measurables[1].measure(Constraints.fixed(half, thumbHeight))
-        val first = measurables[2].measure(Constraints.fixed(half, height))
-        val second = measurables[3].measure(Constraints.fixed(half, height))
-        layout(trackWidth, height) {
-            val trackY = (height - trackHeight) / 2
-            track.place(0, trackY)
-            thumb.place(inset + (position.value * half).roundToInt(), trackY + inset)
-            first.place(inset, 0)
-            second.place(inset + half, 0)
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().semantics { contentDescription = label }) {
+        options.forEachIndexed { index, (option, text) ->
+            SegmentedButton(
+                selected = option == mode,
+                onClick = { if (option != mode) onSelect(option) },
+                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
+                label = { Text(text) },
+            )
         }
     }
 }

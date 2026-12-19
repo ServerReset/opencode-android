@@ -1,8 +1,6 @@
 package ai.opencode.feature.settings.connection
 
 import androidx.compose.material3.Card
-import ai.opencode.core.ui.rememberAppSkin
-import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.motion.MotionTransition
 import ai.opencode.core.motion.MotionTunables
 import ai.opencode.core.ui.OpenCodeRadius
@@ -259,41 +257,20 @@ private fun ConnectionCardContent(
                     ),
                 )
         }
-        if (rememberAppSkin() == AppSkin.Material) {
-            Card(
-                onClick = onOpen,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .accessibilityFocusRequest(focusRequest)
-                    .clearAndSetSemantics {
-                        contentDescription = monitor.name
-                        stateDescription = accessibilityValue
-                        role = Role.Button
-                        onClick(label = showServerLabel) { onOpen(); true }
-                    },
-                shape = MaterialTheme.shapes.medium,
-            ) {
-                Column(Modifier.fillMaxWidth()) { cardBody() }
-            }
-        } else {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(cardShape)
-                    .background(colors.groupedCard)
-                    .border(1.dp, colors.border, cardShape)
-                    .clickable(interactionSource = interaction, indication = ripple(), role = Role.Button, onClick = onOpen)
-                    // Ahead of the clearing below, which would drop its marker.
-                    .accessibilityFocusRequest(focusRequest)
-                    .clearAndSetSemantics {
-                        contentDescription = monitor.name
-                        stateDescription = accessibilityValue
-                        role = Role.Button
-                        onClick(label = showServerLabel) { onOpen(); true }
-                    },
-            ) {
-                cardBody()
-            }
+        Card(
+            onClick = onOpen,
+            modifier = Modifier
+                .fillMaxWidth()
+                .accessibilityFocusRequest(focusRequest)
+                .clearAndSetSemantics {
+                    contentDescription = monitor.name
+                    stateDescription = accessibilityValue
+                    role = Role.Button
+                    onClick(label = showServerLabel) { onOpen(); true }
+                },
+            shape = MaterialTheme.shapes.medium,
+        ) {
+            Column(Modifier.fillMaxWidth()) { cardBody() }
         }
         val anchor = slot
         AnimatedVisibility(
@@ -321,19 +298,7 @@ private fun ConnectionCardContent(
                         CardAction.editServer -> onEditServer()
                     }
                 }
-                if (rememberAppSkin() == AppSkin.Material) {
-                    TextButton(onClick = perform) { Text(current.title) }
-                } else {
-                // A ripple inside the capsule answers the press.
-                val actionInteraction = remember { MutableInteractionSource() }
-                RetryLabel(
-                    title = current.title,
-                    interaction = actionInteraction,
-                    modifier = Modifier
-                        .clickable(interactionSource = actionInteraction, indication = null, role = Role.Button) { perform() }
-                        .openCodeTapTarget(),
-                )
-                }
+                TextButton(onClick = perform) { Text(current.title) }
             }
         }
     }

@@ -1,7 +1,5 @@
 package ai.opencode.feature.settings.serverdetails
 
-import ai.opencode.core.ui.rememberAppSkin
-import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.ui.OpenCodeContentUnavailable
 import ai.opencode.core.ui.OpenCodeTextField
 import ai.opencode.core.ui.OpenCodeRadius
@@ -351,35 +349,17 @@ private fun OverviewTile(
 ) {
     // A ripple answers the press.
     val shape = RoundedCornerShape(OpenCodeRadius.panel)
-    if (rememberAppSkin() == AppSkin.Material) {
-        Card(
-            onClick = onTap,
-            modifier = modifier.clearAndSetSemantics {
-                contentDescription = title
-                stateDescription = value
-                role = Role.Button
-            },
-            shape = MaterialTheme.shapes.medium,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        ) {
-            Box(Modifier.padding(PaddingValues(start = 18.dp, top = 16.dp, end = 18.dp, bottom = bottomPadding))) { content() }
-        }
-        return
-    }
-    Box(
-        modifier
-            .background(OpenCodeTheme.colors.groupedCard, shape)
-            .border(0.5.dp, OpenCodeTheme.colors.text.copy(alpha = 0.06f), shape)
-            .clip(shape)
-            .clickable(onClick = onTap)
-            .clearAndSetSemantics {
-                contentDescription = title
-                stateDescription = value
-                role = Role.Button
-            }
-            .padding(PaddingValues(start = 18.dp, top = 16.dp, end = 18.dp, bottom = bottomPadding)),
+    Card(
+        onClick = onTap,
+        modifier = modifier.clearAndSetSemantics {
+            contentDescription = title
+            stateDescription = value
+            role = Role.Button
+        },
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
-        content()
+        Box(Modifier.padding(PaddingValues(start = 18.dp, top = 16.dp, end = 18.dp, bottom = bottomPadding))) { content() }
     }
 }
 

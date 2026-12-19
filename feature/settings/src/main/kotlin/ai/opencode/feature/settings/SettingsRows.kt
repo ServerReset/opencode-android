@@ -10,9 +10,7 @@ import ai.opencode.core.ui.OpenCodeTypography
 import androidx.compose.foundation.BorderStroke
 import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.core.ui.OpenCodeRadius
-import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.ui.OpenCodeTheme
-import ai.opencode.core.ui.rememberAppSkin
 import ai.opencode.core.ui.SFSymbol
 import androidx.compose.foundation.clickable
 import androidx.compose.animation.animateContentSize
@@ -320,43 +318,22 @@ fun SettingsRow(
     badge: String? = null,
     onClick: (() -> Unit)? = null,
 ) {
-    if (rememberAppSkin() == AppSkin.Material) {
-        ListItem(
-            headlineContent = { Text(title) },
-            supportingContent = value?.let { { Text(it) } },
-            leadingContent = symbol?.let { { SettingsIcon(it, tint) } },
-            trailingContent = badge?.let { { SettingsBadge(it) } },
-            modifier = modifier.then(
-                if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier,
-            ),
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        )
-        return
-    }
-    SettingsRowFrame(modifier, onClick = onClick) {
-        if (symbol != null) SettingsIcon(symbol, tint)
-        SettingsRowText(title, value, Modifier.weight(1f))
-        if (badge != null) SettingsBadge(badge)
-    }
+    ListItem(
+        headlineContent = { Text(title) },
+        supportingContent = value?.let { { Text(it) } },
+        leadingContent = symbol?.let { { SettingsIcon(it, tint) } },
+        trailingContent = badge?.let { { SettingsBadge(it) } },
+        modifier = modifier.then(
+            if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier,
+        ),
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    )
 }
 
 /** A row's status as a small pill (subtle fill, hairline) at its end (“2 On”), as the desktop's settings badges. */
 @Composable
 fun SettingsBadge(text: String, modifier: Modifier = Modifier) {
-    if (rememberAppSkin() == AppSkin.Material) {
-        AssistChip(onClick = {}, enabled = false, label = { Text(text) }, modifier = modifier)
-        return
-    }
-    Text(
-        text,
-        style = OpenCodeTextStyles.caption1,
-        color = OpenCodeTheme.colors.secondaryText,
-        maxLines = 1,
-        modifier = modifier
-            .background(OpenCodeTheme.colors.inlineCodeFill, RoundedCornerShape(OpenCodeRadius.sm))
-            .border(1.dp, OpenCodeTheme.colors.border, RoundedCornerShape(OpenCodeRadius.sm))
-            .padding(horizontal = 6.dp, vertical = 2.dp),
-    )
+    AssistChip(onClick = {}, enabled = false, label = { Text(text) }, modifier = modifier)
 }
 
 /**
@@ -365,35 +342,23 @@ fun SettingsBadge(text: String, modifier: Modifier = Modifier) {
  */
 @Composable
 fun SettingsChoiceRow(title: String, value: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    if (rememberAppSkin() == AppSkin.Material) {
-        ListItem(
-            headlineContent = { Text(title) },
-            supportingContent = { Text(value) },
-            modifier = modifier.clickable(role = Role.Button, onClick = onClick),
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        )
-        return
-    }
-    SettingsRowFrame(modifier, onClick = onClick) {
-        SettingsTitleAndValue(title, value)
-    }
+    ListItem(
+        headlineContent = { Text(title) },
+        supportingContent = { Text(value) },
+        modifier = modifier.clickable(role = Role.Button, onClick = onClick),
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    )
 }
 
 /** A non-interactive title/value row; on Android the value is the summary. */
 @Composable
 fun SettingsValueRow(title: String, value: String, modifier: Modifier = Modifier) {
-    if (rememberAppSkin() == AppSkin.Material) {
-        ListItem(
-            headlineContent = { Text(title) },
-            supportingContent = { Text(value) },
-            modifier = modifier,
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        )
-        return
-    }
-    SettingsRowFrame(modifier.semantics(mergeDescendants = true) {}) {
-        SettingsRowText(title, value, Modifier.weight(1f))
-    }
+    ListItem(
+        headlineContent = { Text(title) },
+        supportingContent = { Text(value) },
+        modifier = modifier,
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    )
 }
 
 /**
@@ -411,29 +376,15 @@ fun SettingsToggleRow(
     enabled: Boolean = true,
 ) {
     val stateText = if (checked) stringResource(R.string.settings_value_on) else stringResource(R.string.settings_value_off)
-    if (rememberAppSkin() == AppSkin.Material) {
-        ListItem(
-            headlineContent = { Text(title) },
-            leadingContent = symbol?.let { { SettingsIcon(it, tint) } },
-            trailingContent = { Switch(checked = checked, onCheckedChange = null, enabled = enabled) },
-            modifier = modifier
-                .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
-                .semantics { stateDescription = stateText },
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        )
-        return
-    }
-    SettingsRowFrame(
-        modifier
+    ListItem(
+        headlineContent = { Text(title) },
+        leadingContent = symbol?.let { { SettingsIcon(it, tint) } },
+        trailingContent = { Switch(checked = checked, onCheckedChange = null, enabled = enabled) },
+        modifier = modifier
             .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
-            // Spelled out so the change is sent as a state description, which TalkBack speaks on the focused row.
             .semantics { stateDescription = stateText },
-        onClick = null,
-    ) {
-        if (symbol != null) SettingsIcon(symbol, tint)
-        SettingsRowText(title, null, Modifier.weight(1f))
-        OpenCodeSwitch(checked = checked, onCheckedChange = null, enabled = enabled)
-    }
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    )
 }
 
 /** A plain button row: accent text, or red for destructive. */
@@ -451,24 +402,17 @@ fun SettingsButtonRow(
         destructive -> OpenCodeTheme.colors.destructive
         else -> MaterialTheme.colorScheme.primary
     }
-    if (rememberAppSkin() == AppSkin.Material) {
-        TextButton(
-            onClick = onClick,
-            enabled = enabled,
-            modifier = modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-        ) {
-            if (symbol != null) {
-                OpenCodeIcon(symbol, contentDescription = null, size = 22.dp)
-                Spacer(Modifier.width(8.dp))
-            }
-            Text(title, modifier = Modifier.weight(1f), textAlign = TextAlign.Start)
+    TextButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+    ) {
+        if (symbol != null) {
+            OpenCodeIcon(symbol, contentDescription = null, size = 22.dp)
+            Spacer(Modifier.width(8.dp))
         }
-        return
-    }
-    SettingsRowFrame(modifier, onClick = onClick, enabled = enabled) {
-        if (symbol != null) OpenCodeIcon(symbol, contentDescription = null, size = 22.dp, tint = color)
-        Text(title, style = SettingsText.title, color = color, modifier = Modifier.weight(1f))
+        Text(title, modifier = Modifier.weight(1f), textAlign = TextAlign.Start)
     }
 }
 
@@ -493,30 +437,18 @@ fun <T> SettingsMenuRow(
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box(modifier) {
-        if (rememberAppSkin() == AppSkin.Material) {
-            ListItem(
-                headlineContent = { Text(title) },
-                supportingContent = { Text(value) },
-                trailingContent = { OpenCodeIcon(SFSymbol.ChevronDown, contentDescription = null, size = 20.dp) },
-                modifier = Modifier
-                    .semantics(mergeDescendants = true) {
-                        contentDescription = accessibilityLabel
-                        stateDescription = value
-                    }
-                    .clickable(role = Role.Button) { expanded = true },
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            )
-        } else {
-            SettingsRowFrame(
-                Modifier.semantics(mergeDescendants = true) {
+        ListItem(
+            headlineContent = { Text(title) },
+            supportingContent = { Text(value) },
+            trailingContent = { OpenCodeIcon(SFSymbol.ChevronDown, contentDescription = null, size = 20.dp) },
+            modifier = Modifier
+                .semantics(mergeDescendants = true) {
                     contentDescription = accessibilityLabel
                     stateDescription = value
-                },
-                onClick = { expanded = true },
-            ) {
-                SettingsTitleAndValue(title, value)
-            }
-        }
+                }
+                .clickable(role = Role.Button) { expanded = true },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        )
         TrailingDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             sections.forEachIndexed { index, (header, options) ->
                 if (index > 0) HorizontalDivider()
@@ -647,97 +579,14 @@ fun <T> SettingsSegmentedControl(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (rememberAppSkin() == AppSkin.Material) {
-        SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth()) {
-            options.forEachIndexed { index, option ->
-                SegmentedButton(
-                    selected = option == selected,
-                    onClick = { onSelect(option) },
-                    shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                    label = { Text(title(option)) },
-                )
-            }
-        }
-        return
-    }
-    val colors = OpenCodeTheme.colors
-    val shape = RoundedCornerShape(OpenCodeRadius.sm)
-    // Desktop: track bg-layer-01, chosen segment bg-base, edges border-base / border-strong.
-    val trackFill = if (colors.isDark) Color.Transparent else colors.groupedCanvas
-    val indicatorFill = colors.canvas
-    val indicatorEdge = when {
-        colors.strongBorders -> colors.border
-        colors.isDark -> Color.White.copy(alpha = 0.2f)
-        else -> Color.Black.copy(alpha = 0.2f)
-    }
-    val reduceMotion = rememberReduceMotion()
-    val position = animateFloatAsState(
-        options.indexOf(selected).toFloat(),
-        MotionRole.MicroOut.animation(),
-        label = "segmentIndicator",
-    )
-    Box(modifier.fillMaxWidth().height(SegmentTapHeight), contentAlignment = Alignment.Center) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(SegmentHeight)
-                .background(trackFill, shape)
-                .border(SegmentEdge, colors.rowDivider, shape),
-        )
-        if (!reduceMotion) {
-            Box(
-                Modifier
-                    .align(Alignment.CenterStart)
-                    .layout { measurable, constraints ->
-                        val placeable = measurable.measure(constraints)
-                        layout(placeable.width, placeable.height) {
-                            placeable.placeRelative((position.value * placeable.width).roundToInt(), 0)
-                        }
-                    }
-                    .fillMaxWidth(1f / options.size)
-                    .height(SegmentHeight)
-                    .background(indicatorFill, shape)
-                    .border(SegmentEdge, indicatorEdge, shape),
+    SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth()) {
+        options.forEachIndexed { index, option ->
+            SegmentedButton(
+                selected = option == selected,
+                onClick = { onSelect(option) },
+                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
+                label = { Text(title(option)) },
             )
-        }
-        Row(Modifier.fillMaxWidth().selectableGroup()) {
-            for (option in options) {
-                val isSelected = option == selected
-                val emphasis = animateFloatAsState(
-                    if (isSelected) 1f else 0f,
-                    MotionRole.MicroOut.animation(reduceMotion = reduceMotion),
-                    label = "segmentEmphasis",
-                )
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .height(SegmentTapHeight)
-                        .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(option) }),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (reduceMotion) {
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .height(SegmentHeight)
-                                .graphicsLayer { alpha = emphasis.value }
-                                .background(indicatorFill, shape)
-                                .border(SegmentEdge, indicatorEdge, shape),
-                        )
-                    }
-                    val labelStyle = MaterialTheme.typography.labelLarge
-                    BasicText(
-                        title(option),
-                        style = labelStyle,
-                        color = { lerp(colors.secondaryText, colors.text, emphasis.value) },
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis,
-                        autoSize = TextAutoSize.StepBased(minFontSize = labelStyle.fontSize * 0.8f, maxFontSize = labelStyle.fontSize),
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                    )
-                }
-            }
         }
     }
 }

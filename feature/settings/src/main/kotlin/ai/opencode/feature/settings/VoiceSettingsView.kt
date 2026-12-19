@@ -1,8 +1,6 @@
 package ai.opencode.feature.settings
 
 import androidx.compose.material3.IconButton
-import ai.opencode.core.ui.rememberAppSkin
-import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.experiments.ExperimentalFeature
 import ai.opencode.core.experiments.key
 import ai.opencode.core.motion.rememberReduceMotion
@@ -429,46 +427,13 @@ private fun VoiceRow(
         val accent = MaterialTheme.colorScheme.primary
         val previewDescription = if (isPlaying) stringResource(R.string.settings_voice_stop_preview_description, voice.title) else stringResource(R.string.settings_voice_preview_description, voice.title)
         val previewState = if (isPlaying) stringResource(R.string.settings_voice_preview_playing) else (previewHint ?: "")
-        if (rememberAppSkin() == AppSkin.Material) {
-            IconButton(onClick = onPreview, enabled = canPreview, modifier = Modifier.padding(end = 8.dp)) {
-                OpenCodeIcon(
-                    if (isPlaying) SFSymbol.StopFill else SFSymbol.PlayFill,
-                    contentDescription = previewDescription,
-                    size = 20.dp,
-                    tint = if (isPlaying) accent else OpenCodeTheme.colors.secondaryText,
-                )
-            }
-            return@Row
-        }
-        Box(
-            Modifier
-                .padding(end = 8.dp)
-                .clickable(enabled = canPreview, role = Role.Button, onClick = onPreview)
-                .openCodeTapTarget()
-                .semantics {
-                    contentDescription = previewDescription
-                    stateDescription = previewState
-                },
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(
-                Modifier
-                    .size(28.dp)
-                    .clip(CircleShape)
-                    .background(if (isPlaying) accent.copy(alpha = 0.15f) else OpenCodeTheme.colors.text.copy(alpha = 0.06f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                OpenCodeIcon(
-                    if (isPlaying) SFSymbol.StopFill else SFSymbol.PlayFill,
-                    contentDescription = null,
-                    size = 14.dp,
-                    tint = when {
-                        isPlaying -> accent
-                        canPreview -> OpenCodeTheme.colors.secondaryText
-                        else -> OpenCodeTheme.colors.secondaryText.copy(alpha = 0.38f)
-                    },
-                )
-            }
+        IconButton(onClick = onPreview, enabled = canPreview, modifier = Modifier.padding(end = 8.dp)) {
+            OpenCodeIcon(
+                if (isPlaying) SFSymbol.StopFill else SFSymbol.PlayFill,
+                contentDescription = previewDescription,
+                size = 20.dp,
+                tint = if (isPlaying) accent else OpenCodeTheme.colors.secondaryText,
+            )
         }
     }
 }

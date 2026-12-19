@@ -2,8 +2,6 @@ package ai.opencode.feature.settings.onboarding
 
 import ai.opencode.core.motion.motionPress
 import ai.opencode.core.ui.OpenCodeFonts
-import ai.opencode.core.ui.AppSkin
-import ai.opencode.core.ui.rememberAppSkin
 import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.core.ui.OpenCodeShape
 import ai.opencode.core.ui.openCodeControlShape
@@ -189,65 +187,19 @@ internal fun ResonancePrimaryButton(
     symbol: SFSymbol? = null,
     enabled: Boolean = true,
 ) {
-    if (rememberAppSkin() == AppSkin.Material) {
-        Button(onClick = onClick, enabled = enabled, modifier = modifier.fillMaxWidth()) {
-            if (symbol != null) {
-                OpenCodeIcon(symbol, contentDescription = null, size = 18.dp)
-                Spacer(Modifier.width(8.dp))
-            }
-            Text(text, textAlign = TextAlign.Center)
+    Button(onClick = onClick, enabled = enabled, modifier = modifier.fillMaxWidth()) {
+        if (symbol != null) {
+            OpenCodeIcon(symbol, contentDescription = null, size = 18.dp)
+            Spacer(Modifier.width(8.dp))
         }
-        return
-    }
-    if (rememberAppSkin() == AppSkin.Material) {
-        Button(onClick = onClick, enabled = enabled, modifier = modifier.fillMaxWidth()) {
-            if (symbol != null) {
-                OpenCodeIcon(symbol, contentDescription = null, size = 18.dp)
-                Spacer(Modifier.width(8.dp))
-            }
-            Text(text, textAlign = TextAlign.Center)
-        }
-        return
-    }
-    val interaction = remember { MutableInteractionSource() }
-    Row(
-        modifier
-            .fillMaxWidth()
-            .heightIn(min = 50.dp)
-            .motionPress(interaction)
-            .graphicsLayer { alpha = if (enabled) 1f else 0.4f }
-            .clip(openCodeControlShape())
-            .background(palette.ctaBackground)
-            .clickable(interactionSource = interaction, indication = ripple(color = palette.ctaForeground), enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (symbol != null) OpenCodeIcon(symbol, contentDescription = null, size = 18.dp, tint = palette.ctaForeground)
-        Text(text, style = ResonanceText.cta, color = palette.ctaForeground, textAlign = TextAlign.Center)
+        Text(text, textAlign = TextAlign.Center)
     }
 }
 
 /** A secondary action: words only, full width. */
 @Composable
 internal fun ResonanceQuietButton(text: String, palette: ResonancePalette, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    if (rememberAppSkin() == AppSkin.Material) {
-        TextButton(onClick = onClick, modifier = modifier.fillMaxWidth()) { Text(text, textAlign = TextAlign.Center) }
-        return
-    }
-    val interaction = remember { MutableInteractionSource() }
-    Box(
-        modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clip(openCodeControlShape())
-            .clickable(interactionSource = interaction, indication = ripple(color = palette.fg), role = Role.Button, onClick = onClick)
-            .openCodeTapTarget()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(text, style = ResonanceText.quiet, color = palette.fg2, textAlign = TextAlign.Center)
-    }
+    TextButton(onClick = onClick, modifier = modifier.fillMaxWidth()) { Text(text, textAlign = TextAlign.Center) }
 }
 
 /** A small floating control (Cancel at the top, Paste Link over the camera). */
@@ -259,37 +211,12 @@ internal fun ResonancePillButton(
     modifier: Modifier = Modifier,
     symbol: SFSymbol? = null,
 ) {
-    if (rememberAppSkin() == AppSkin.Material) {
-        FilledTonalButton(onClick = onClick, modifier = modifier) {
-            if (symbol != null) {
-                OpenCodeIcon(symbol, contentDescription = null, size = 16.dp)
-                Spacer(Modifier.width(7.dp))
-            }
-            Text(text)
+    FilledTonalButton(onClick = onClick, modifier = modifier) {
+        if (symbol != null) {
+            OpenCodeIcon(symbol, contentDescription = null, size = 16.dp)
+            Spacer(Modifier.width(7.dp))
         }
-        return
-    }
-    val interaction = remember { MutableInteractionSource() }
-    Box(
-        modifier
-            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
-            .openCodeTapTarget(),
-        contentAlignment = Alignment.Center,
-    ) {
-        Row(
-            Modifier
-                .motionPress(interaction)
-                .heightIn(min = if (symbol != null) 40.dp else 34.dp)
-                .clip(openCodeControlShape())
-                .background(palette.glass)
-                .border(1.dp, palette.hair, openCodeControlShape())
-                .padding(start = if (symbol != null) 13.dp else 14.dp, end = if (symbol != null) 16.dp else 14.dp, top = 6.dp, bottom = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(7.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (symbol != null) OpenCodeIcon(symbol, contentDescription = null, size = 16.dp, tint = palette.fg)
-            Text(text, style = ResonanceText.pill, color = palette.fg)
-        }
+        Text(text)
     }
 }
 
@@ -449,33 +376,10 @@ internal fun ResonanceNavBar(
     leading: @Composable () -> Unit,
     title: @Composable () -> Unit,
 ) {
-    if (rememberAppSkin() == AppSkin.Material) {
-        CenterAlignedTopAppBar(
-            title = { title() },
-            navigationIcon = { leading() },
-            modifier = modifier,
-            colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = Color.Transparent),
-        )
-        return
-    }
-    Layout(contents = listOf(leading, title), modifier = modifier) { (leadingMeasurables, titleMeasurables), constraints ->
-        val width = constraints.maxWidth
-        val gap = 8.dp.roundToPx()
-        val loose = constraints.copy(minWidth = 0, minHeight = 0)
-        val leadingPlaceable = leadingMeasurables.firstOrNull()?.measure(loose)
-        val leadingWidth = leadingPlaceable?.width ?: 0
-        val titleMeasurable = titleMeasurables.firstOrNull()
-        val centredRoom = width - 2 * (leadingWidth + gap)
-        val centred = titleMeasurable != null && centredRoom > 0 && titleMeasurable.maxIntrinsicWidth(Constraints.Infinity) <= centredRoom
-        val titleRoom = if (centred) centredRoom else (width - leadingWidth - gap).coerceAtLeast(0)
-        val titlePlaceable = titleMeasurable?.measure(loose.copy(maxWidth = titleRoom))
-        val height = maxOf(leadingPlaceable?.height ?: 0, titlePlaceable?.height ?: 0, constraints.minHeight)
-        layout(width, height) {
-            leadingPlaceable?.placeRelative(0, (height - leadingPlaceable.height) / 2)
-            if (titlePlaceable != null) {
-                val x = if (centred) (width - titlePlaceable.width) / 2 else leadingWidth + gap
-                titlePlaceable.placeRelative(x, (height - titlePlaceable.height) / 2)
-            }
-        }
-    }
+    CenterAlignedTopAppBar(
+        title = { title() },
+        navigationIcon = { leading() },
+        modifier = modifier,
+        colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = Color.Transparent),
+    )
 }
