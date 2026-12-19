@@ -1,5 +1,6 @@
 package ai.opencode.feature.auto
 
+import ai.opencode.feature.system.notifications.SystemNotificationChannels
 import ai.opencode.feature.drive.DriveMessage
 import ai.opencode.server.model.OpenCodeSession
 import android.Manifest
@@ -34,7 +35,15 @@ object SessionReplyNotifications {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             return
         }
-        createChannel(context)
+        val channelId = AutoServers.saved()?.let { server ->
+            SystemNotificationChannels.serverChannel(
+                context, CHANNEL_ID, server.persistenceID, server.displayName,
+                context.getString(R.string.auto_reply_channel), NotificationManager.IMPORTANCE_HIGH,
+            )
+        } ?: run {
+            createChannel(context)
+            CHANNEL_ID
+        }
         val agent = Person.Builder().setName(context.getString(R.string.auto_message_assistant)).build()
         val style = NotificationCompat.MessagingStyle(agent).setConversationTitle(session.title)
         val shown = messages.take(MAX_MESSAGES)
@@ -72,7 +81,7 @@ object SessionReplyNotifications {
         )
         val stop = NotificationCompat.Action.Builder(0, context.getString(R.string.auto_stop), stopPending).build()
 
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.auto_reply)
             .setContentTitle(session.title)
             .setContentText(shown.firstOrNull()?.text ?: "")

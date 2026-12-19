@@ -5,6 +5,7 @@ import ai.opencode.feature.system.R
 import ai.opencode.feature.system.liveactivity.SessionActivityAttributes
 import ai.opencode.feature.system.liveactivity.SessionActivityAttributes.ContentState.Phase
 import android.Manifest
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -30,11 +31,11 @@ object SessionAttentionNotifications {
     const val ACTION_STOP = "ai.opencode.session.STOP"
     const val ACTION_CONTINUE = "ai.opencode.session.CONTINUE"
 
-    enum class Kind(val channel: String, val title: Int, val message: Int) {
-        Done(SystemNotificationChannels.PUSH_FINISHED, R.string.system_attention_done_title, R.string.system_attention_done_message),
-        Failed(SystemNotificationChannels.PUSH_FAILED, R.string.system_attention_failed_title, R.string.system_attention_failed_message),
-        Stopped(SystemNotificationChannels.PUSH_STOPPED, R.string.system_attention_stopped_title, R.string.system_attention_stopped_message),
-        NeedsInput(SystemNotificationChannels.PUSH_ATTENTION, R.string.system_attention_input_title, R.string.system_attention_input_message),
+    enum class Kind(val channel: String, val channelLabel: Int, val importance: Int, val title: Int, val message: Int) {
+        Done(SystemNotificationChannels.PUSH_FINISHED, R.string.system_channel_push_finished, NotificationManager.IMPORTANCE_DEFAULT, R.string.system_attention_done_title, R.string.system_attention_done_message),
+        Failed(SystemNotificationChannels.PUSH_FAILED, R.string.system_channel_push_failed, NotificationManager.IMPORTANCE_HIGH, R.string.system_attention_failed_title, R.string.system_attention_failed_message),
+        Stopped(SystemNotificationChannels.PUSH_STOPPED, R.string.system_channel_push_stopped, NotificationManager.IMPORTANCE_DEFAULT, R.string.system_attention_stopped_title, R.string.system_attention_stopped_message),
+        NeedsInput(SystemNotificationChannels.PUSH_ATTENTION, R.string.system_channel_push_attention, NotificationManager.IMPORTANCE_HIGH, R.string.system_attention_input_title, R.string.system_attention_input_message),
     }
 
     fun kind(phase: Phase): Kind? = when (phase) {
@@ -79,7 +80,13 @@ object SessionAttentionNotifications {
             .setAllowGeneratedReplies(true)
             .build()
 
-        val builder = NotificationCompat.Builder(context, kind.channel)
+        val server = SessionNotifications.shared.serverWithID(attributes.serverID ?: attributes.serverKey)
+        val channel = if (server != null) {
+            SystemNotificationChannels.serverChannel(context, kind.channel, server.persistenceID, server.displayName, context.getString(kind.channelLabel), kind.importance)
+        } else {
+            kind.channel
+        }
+        val builder = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_opencode_mark)
             .setContentTitle(content.title)
             .setContentText(body)

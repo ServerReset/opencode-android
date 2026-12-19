@@ -29,6 +29,22 @@ object SystemNotificationChannels {
     /** The share sheet's “sent” and “continue” notices. */
     const val SHARE = "share"
 
+    /** The per-server channel id for [base]: one channel per server per kind, keyed by persistence ID. */
+    fun serverChannelID(base: String, serverID: String): String =
+        base + ":" + serverID.replace(Regex("[^A-Za-z0-9_-]"), "_")
+
+    /**
+     * The channel for [base] notifications from one server, created on first use named
+     * "<server> • <kind>". Falls back to [base] when no manager is available.
+     */
+    fun serverChannel(context: Context, base: String, serverID: String, serverName: String, kindLabel: String, importance: Int): String {
+        ensure(context)
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return base
+        val id = serverChannelID(base, serverID)
+        manager.createNotificationChannel(NotificationChannel(id, "$serverName • $kindLabel", importance))
+        return id
+    }
+
     fun ensure(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         manager.createNotificationChannels(
