@@ -1,8 +1,6 @@
 package ai.opencode.app
 
 import ai.opencode.core.R as CoreR
-import ai.opencode.core.ui.AppSkin
-import ai.opencode.core.ui.rememberAppSkin
 import ai.opencode.core.ui.OpenCodeErrorText
 import ai.opencode.core.ui.OpenCodeShape
 import ai.opencode.core.ui.OpenCodeSheetHandle
@@ -452,60 +450,23 @@ private fun SavedServerList(store: StoreOf<AppFeature.State, AppFeature.Action>,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (rememberAppSkin() == AppSkin.Material) {
-                            ListItem(
-                                headlineContent = { Text(server.displayName, maxLines = if (accessibilitySize) 2 else 1, overflow = TextOverflow.MiddleEllipsis) },
-                                supportingContent = {
-                                    val detail = if (connectingID == server.id && progress != null) progress else serverRowDetail(server, lastUsedID)
-                                    detail?.let { Text(it, maxLines = if (accessibilitySize) 2 else 1, overflow = TextOverflow.MiddleEllipsis) }
-                                },
-                                leadingContent = {
-                                    OpenCodeIcon(
-                                        if (server.isSecure) SFSymbol.LockFill else SFSymbol.ServerRack,
-                                        contentDescription = null,
-                                        tint = OpenCodeTheme.colors.secondaryText,
-                                        size = 20.dp,
-                                    )
-                                },
-                                modifier = Modifier.weight(1f).clickable { store.send(AppFeature.Action.ServerTapped(server)) },
-                                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                            )
-                        } else {
-                        Row(
-                            Modifier.weight(1f)
-                                .clickable { store.send(AppFeature.Action.ServerTapped(server)) }
-                                .heightIn(min = 72.dp)
-                                .padding(vertical = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            OpenCodeIcon(
-                                if (server.isSecure) SFSymbol.LockFill else SFSymbol.ServerRack,
-                                contentDescription = null,
-                                tint = OpenCodeTheme.colors.secondaryText,
-                                size = 20.dp,
-                            )
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(
-                                    server.displayName,
-                                    style = OpenCodeTextStyles.headline,
-                                    maxLines = if (accessibilitySize) 2 else 1,
-                                    overflow = TextOverflow.MiddleEllipsis,
+                        ListItem(
+                            headlineContent = { Text(server.displayName, maxLines = if (accessibilitySize) 2 else 1, overflow = TextOverflow.MiddleEllipsis) },
+                            supportingContent = {
+                                val detail = if (connectingID == server.id && progress != null) progress else serverRowDetail(server, lastUsedID)
+                                detail?.let { Text(it, maxLines = if (accessibilitySize) 2 else 1, overflow = TextOverflow.MiddleEllipsis) }
+                            },
+                            leadingContent = {
+                                OpenCodeIcon(
+                                    if (server.isSecure) SFSymbol.LockFill else SFSymbol.ServerRack,
+                                    contentDescription = null,
+                                    tint = OpenCodeTheme.colors.secondaryText,
+                                    size = 20.dp,
                                 )
-                                val detail = if (connectingID == server.id && progress != null) progress
-                                else serverRowDetail(server, lastUsedID)
-                                detail?.let {
-                                    Text(
-                                        it,
-                                        style = OpenCodeTextStyles.footnote,
-                                        color = OpenCodeTheme.colors.secondaryText,
-                                        maxLines = if (accessibilitySize) 2 else 1,
-                                        overflow = TextOverflow.MiddleEllipsis,
-                                    )
-                                }
-                            }
-                        }
-                        }
+                            },
+                            modifier = Modifier.weight(1f).clickable { store.send(AppFeature.Action.ServerTapped(server)) },
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        )
                         if (connectingID == server.id) {
                             Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                                 CircularProgressIndicator(
