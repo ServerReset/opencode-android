@@ -55,6 +55,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.selectAll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -628,6 +629,7 @@ internal fun Modifier.voiceMessageBackground(
 ): Modifier {
     val reduceMotion = rememberReduceMotion()
     val colors = OpenCodeTheme.colors
+    val scheme = MaterialTheme.colorScheme
     // The shader compiles only for a bubble that reveals, not for every row.
     val glow = remember { lazy(LazyThreadSafetyMode.NONE) { AgentRevealGlow() } }
     // Only the shape: a run's corners tighten or round on their own.
@@ -644,12 +646,12 @@ internal fun Modifier.voiceMessageBackground(
         val body = reveal.body.toFloat()
         when (style) {
             VoiceMessageStyle.Standard -> if (resting) {
-                drawOutline(outline, colors.userBubble.copy(alpha = colors.userBubble.alpha * fillAlpha))
+                drawOutline(outline, scheme.secondaryContainer.copy(alpha = fillAlpha))
             } else {
                 // One layer, so the body's fade-in doesn't let the fill show through the light.
                 drawIntoCanvas { canvas ->
                     canvas.saveLayer(Rect(0f, 0f, size.width, size.height), Paint().apply { alpha = body })
-                    drawOutline(outline, colors.userBubble.copy(alpha = colors.userBubble.alpha * fillAlpha))
+                    drawOutline(outline, scheme.secondaryContainer.copy(alpha = fillAlpha))
                     // Clipped to the bubble's shape, as iOS clips the light (`clipShape`).
                     clipPath(Path().apply { addOutline(outline) }) { with(glow.value) { draw(reveal.light, corners, colors.isDark) } }
                     canvas.restore()
@@ -665,7 +667,7 @@ internal fun Modifier.voiceMessageBackground(
                 }
                 drawOutline(
                     outline,
-                    SolidColor(if (increased) colors.secondaryText else colors.border),
+                    SolidColor(if (increased) scheme.onSurfaceVariant else scheme.outlineVariant),
                     alpha = (if (isPending) 0.55f else 1f) * body,
                     style = Stroke(1.dp.toPx()),
                 )
