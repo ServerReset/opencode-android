@@ -812,7 +812,7 @@ private fun OnePickerSearchBar(
     finishInteractiveDrag: (Double, Double) -> Unit,
 ) {
     val colors = OpenCodeTheme.colors
-    val fieldColors = OpenCodeTextFieldDefaults.colors()
+    val scheme = MaterialTheme.colorScheme
     val density = LocalDensity.current
     val focusManager = LocalFocusManager.current
     val text = state.modelFilter
@@ -859,15 +859,15 @@ private fun OnePickerSearchBar(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            OpenCodeIcon(SFSymbol.Magnifyingglass, null, size = OpenCodeTextFieldDefaults.iconSize, tint = fieldColors.icon)
+            OpenCodeIcon(SFSymbol.Magnifyingglass, null, size = OpenCodeTextFieldDefaults.iconSize, tint = scheme.onSurfaceVariant)
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                if (text.isEmpty()) Text(searchModelsText, style = OpenCodeTextFieldDefaults.textStyle, color = fieldColors.placeholder, maxLines = 1)
+                if (text.isEmpty()) Text(searchModelsText, style = OpenCodeTextFieldDefaults.textStyle, color = scheme.onSurfaceVariant, maxLines = 1)
                 BasicTextField(
                     value = text,
                     onValueChange = { onEvent(ModelPickerEvent.FilterChanged(it)) },
                     singleLine = true,
                     textStyle = OpenCodeTextFieldDefaults.textStyle.copy(color = colors.text),
-                    cursorBrush = SolidColor(fieldColors.cursor),
+                    cursorBrush = SolidColor(scheme.primary),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Go),
                     keyboardActions = KeyboardActions(onAny = { onSubmit() }),
                     modifier = Modifier
