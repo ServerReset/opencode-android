@@ -76,6 +76,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
@@ -405,6 +406,15 @@ fun SessionView(
                 if (!isInertPreview) {
                     SessionComposerDismissArea(store, composerHost)
                 }
+                // No header: an opaque strip behind the status bar, so scrolled text
+                // never shows through the system icons.
+                Box(
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .height(with(density) { (WindowInsets.statusBarsIgnoringVisibility.inContainer().getTop(density) + 8.dp.toPx()).toDp() })
+                        .background(colors.canvas),
+                )
                 // One Picker's surface grows out of the composer, over the transcript and under the composer.
                 if (!isInertPreview) {
                     SessionOnePickerBackdrop(composerHost, Modifier.matchParentSize())
