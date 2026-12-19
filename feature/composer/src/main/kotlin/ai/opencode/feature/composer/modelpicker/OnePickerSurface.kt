@@ -798,6 +798,7 @@ private fun OnePickerGrabber(
 }
 
 /** Search under the thumb, riding the keyboard. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun OnePickerSearchBar(
     state: ModelPickerState,
@@ -817,7 +818,6 @@ private fun OnePickerSearchBar(
     val focusManager = LocalFocusManager.current
     val text = state.modelFilter
     var sheetDragging by remember { mutableStateOf(false) }
-    val hasTrailing = text.isNotEmpty() || focused
     val searchModelsText = stringResource(R.string.composer_model_search_placeholder)
     Box(
         Modifier
@@ -849,43 +849,38 @@ private fun OnePickerSearchBar(
                 },
             ),
     ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 10.dp)
-                .height(44.dp)
-                .openCodeFieldContainer(isFocused = focused)
-                .padding(start = 10.dp, end = if (hasTrailing) 2.dp else 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            OpenCodeIcon(SFSymbol.Magnifyingglass, null, size = OpenCodeTextFieldDefaults.iconSize, tint = scheme.onSurfaceVariant)
-            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                if (text.isEmpty()) Text(searchModelsText, style = OpenCodeTextFieldDefaults.textStyle, color = scheme.onSurfaceVariant, maxLines = 1)
-                BasicTextField(
-                    value = text,
-                    onValueChange = { onEvent(ModelPickerEvent.FilterChanged(it)) },
-                    singleLine = true,
-                    textStyle = OpenCodeTextFieldDefaults.textStyle.copy(color = colors.text),
-                    cursorBrush = SolidColor(scheme.primary),
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Go),
-                    keyboardActions = KeyboardActions(onAny = { onSubmit() }),
+        androidx.compose.material3.SearchBar(
+            inputField = {
+                androidx.compose.material3.SearchBarDefaults.InputField(
+                    query = text,
+                    onQueryChange = { onEvent(ModelPickerEvent.FilterChanged(it)) },
+                    onSearch = { onSubmit() },
+                    expanded = false,
+                    onExpandedChange = {},
+                    placeholder = { Text(searchModelsText, maxLines = 1) },
+                    leadingIcon = {
+                        OpenCodeIcon(SFSymbol.Magnifyingglass, null, size = OpenCodeTextFieldDefaults.iconSize, tint = scheme.onSurfaceVariant)
+                    },
+                    trailingIcon = {
+                        if (text.isNotEmpty()) {
+                            OnePickerSearchButton(SFSymbol.XmarkCircleFill, stringResource(R.string.composer_model_clear_search_description), "model-search-clear") {
+                                onEvent(ModelPickerEvent.FilterChanged(""))
+                            }
+                        } else if (focused) {
+                            OnePickerSearchButton(SFSymbol.KeyboardChevronCompactDown, stringResource(R.string.composer_model_hide_keyboard_description), "model-search-hide-keyboard", onHideKeyboard)
+                        }
+                    },
                     modifier = Modifier
-                        .fillMaxWidth()
                         .focusRequester(focusRequester)
                         .onFocusChanged { onFocusChanged(it.isFocused) }
                         .semantics { contentDescription = searchModelsText }
                         .testTag("model-search"),
                 )
-            }
-            if (text.isNotEmpty()) {
-                OnePickerSearchButton(SFSymbol.XmarkCircleFill, stringResource(R.string.composer_model_clear_search_description), "model-search-clear") {
-                    onEvent(ModelPickerEvent.FilterChanged(""))
-                }
-            } else if (focused) {
-                OnePickerSearchButton(SFSymbol.KeyboardChevronCompactDown, stringResource(R.string.composer_model_hide_keyboard_description), "model-search-hide-keyboard", onHideKeyboard)
-            }
-        }
+            },
+            expanded = false,
+            onExpandedChange = {},
+            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 2.dp),
+        ) { }
     }
 }
 
