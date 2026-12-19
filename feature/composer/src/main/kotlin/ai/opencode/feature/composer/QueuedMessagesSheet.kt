@@ -1,7 +1,5 @@
 package ai.opencode.feature.composer
 
-import ai.opencode.core.ui.rememberAppSkin
-import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.R as CoreR
 import ai.opencode.core.ui.OpenCodeShape
 import ai.opencode.core.ui.OpenCodeSheetHandle
@@ -400,46 +398,16 @@ private fun SwipeAction(label: String, symbol: SFSymbol, fill: androidx.compose.
 private fun QueuedRowActions(onCancel: () -> Unit, onSendNow: () -> Unit, modifier: Modifier = Modifier) {
     val cancelMessageText = stringResource(R.string.composer_queued_cancel_message)
     val sendNowText = stringResource(R.string.composer_queued_send_now)
-    if (rememberAppSkin() == AppSkin.Material) {
-        Row(modifier) {
-            IconButton(onClick = onCancel) {
-                OpenCodeIcon(SFSymbol.Trash, contentDescription = cancelMessageText, tint = OpenCodeTheme.colors.secondaryText)
-            }
-            IconButton(onClick = onSendNow) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.size(30.dp).background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(8.dp)),
-                ) {
-                    OpenCodeIcon(SFSymbol.ArrowUp, contentDescription = sendNowText, size = OpenCodeIconSize.small, tint = OpenCodeTheme.colors.text)
-                }
-            }
-        }
-        return
-    }
     Row(modifier) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                .clip(CircleShape)
-                .clickable(onClick = onCancel)
-                .semantics { contentDescription = cancelMessageText },
-        ) {
-            OpenCodeIcon(SFSymbol.Trash, contentDescription = null, tint = OpenCodeTheme.colors.secondaryText)
+        IconButton(onClick = onCancel) {
+            OpenCodeIcon(SFSymbol.Trash, contentDescription = cancelMessageText, tint = OpenCodeTheme.colors.secondaryText)
         }
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                .clip(CircleShape)
-                .clickable(onClick = onSendNow)
-                .semantics { contentDescription = sendNowText },
-        ) {
+        IconButton(onClick = onSendNow) {
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.size(30.dp).background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(8.dp)),
             ) {
-                OpenCodeIcon(SFSymbol.ArrowUp, contentDescription = null, size = OpenCodeIconSize.small, tint = OpenCodeTheme.colors.text)
+                OpenCodeIcon(SFSymbol.ArrowUp, contentDescription = sendNowText, size = OpenCodeIconSize.small, tint = OpenCodeTheme.colors.text)
             }
         }
     }

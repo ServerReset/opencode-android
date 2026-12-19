@@ -1,8 +1,6 @@
 package ai.opencode.feature.composer
 
 import androidx.compose.material3.IconButton
-import ai.opencode.core.ui.rememberAppSkin
-import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.motion.transitionBlur
 
 import ai.opencode.core.dependencies.AppContext
@@ -739,33 +737,17 @@ private fun LocatingSurface(footerHeight: Dp, cardHeight: Dp, isHidden: Boolean,
  */
 @Composable
 internal fun ComposerRemoveBadge(label: String, testTag: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    if (rememberAppSkin() == AppSkin.Material) {
-        IconButton(
-            onClick = onClick,
-            modifier = modifier.semantics {
-                contentDescription = label
-                this.testTag = testTag
-            },
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Box(Modifier.size(12.dp).background(Color.White, RoundedCornerShape(50)))
-                OpenCodeIcon(SFSymbol.XmarkCircleFill, contentDescription = label, size = 22.dp, tint = Color.Black.copy(alpha = 0.65f))
-            }
-        }
-        return
-    }
-    Box(
-        modifier
-            .clickable(role = Role.Button, onClickLabel = null, onClick = onClick)
-            .openCodeTapTarget()
-            .semantics {
-                contentDescription = label
-                this.testTag = testTag
-            },
-        contentAlignment = Alignment.Center,
+    IconButton(
+        onClick = onClick,
+        modifier = modifier.semantics {
+            contentDescription = label
+            this.testTag = testTag
+        },
     ) {
-        Box(Modifier.size(12.dp).background(Color.White, RoundedCornerShape(50)))
-        OpenCodeIcon(SFSymbol.XmarkCircleFill, contentDescription = null, size = 22.dp, tint = Color.Black.copy(alpha = 0.65f))
+        Box(contentAlignment = Alignment.Center) {
+            Box(Modifier.size(12.dp).background(Color.White, RoundedCornerShape(50)))
+            OpenCodeIcon(SFSymbol.XmarkCircleFill, contentDescription = label, size = 22.dp, tint = Color.Black.copy(alpha = 0.65f))
+        }
     }
 }
 

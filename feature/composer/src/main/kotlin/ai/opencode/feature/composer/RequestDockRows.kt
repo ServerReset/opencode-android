@@ -3,8 +3,6 @@ package ai.opencode.feature.composer
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Checkbox
-import ai.opencode.core.ui.rememberAppSkin
-import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.motion.Motion
 import ai.opencode.core.motion.rememberReduceMotion
 import ai.opencode.core.strings.localized
@@ -61,41 +59,20 @@ fun RequestOptionRow(
     onClick: () -> Unit,
 ) {
     val colors = OpenCodeTheme.colors
-    if (rememberAppSkin() == AppSkin.Material) {
-        Row(
-            modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .selectable(selected = selected, enabled = enabled, role = if (multiple) Role.Checkbox else Role.RadioButton, onClick = onClick)
-                .padding(vertical = 11.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            if (multiple) {
-                Checkbox(checked = selected, onCheckedChange = null)
-            } else {
-                RadioButton(selected = selected, onClick = null)
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(title, style = OpenCodeTextStyles.body, color = colors.text)
-                description?.ifEmpty { null }?.let {
-                    Text(it, style = OpenCodeTextStyles.footnote, color = colors.secondaryText)
-                }
-            }
-        }
-        return
-    }
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .clickable(enabled = enabled, role = if (multiple) Role.Checkbox else Role.RadioButton, onClick = onClick)
-            .semantics(mergeDescendants = true) { this.selected = selected }
+            .selectable(selected = selected, enabled = enabled, role = if (multiple) Role.Checkbox else Role.RadioButton, onClick = onClick)
             .padding(vertical = 11.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        SelectionMark(selected, multiple)
+        if (multiple) {
+            Checkbox(checked = selected, onCheckedChange = null)
+        } else {
+            RadioButton(selected = selected, onClick = null)
+        }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(title, style = OpenCodeTextStyles.body, color = colors.text)
             description?.ifEmpty { null }?.let {

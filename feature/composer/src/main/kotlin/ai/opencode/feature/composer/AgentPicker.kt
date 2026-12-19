@@ -4,7 +4,6 @@ import ai.opencode.core.motion.rememberReduceMotion
 import ai.opencode.core.sharing.FileDirectory
 import ai.opencode.core.sharing.SharedKey
 import ai.opencode.core.sharing.shared
-import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.ui.OpenCodeButtonMenu
 import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.core.ui.OpenCodeIconSize
@@ -12,7 +11,6 @@ import ai.opencode.core.ui.OpenCodeMinTapTarget
 import ai.opencode.core.ui.OpenCodeTextStyles
 import ai.opencode.core.ui.OpenCodeTheme
 import ai.opencode.core.ui.SFSymbol
-import ai.opencode.core.ui.rememberAppSkin
 import ai.opencode.feature.composer.modelpicker.OnePickerChipRoll
 import ai.opencode.feature.composer.plusmenu.findActivity
 import ai.opencode.server.model.AgentDisplayName
@@ -144,41 +142,21 @@ fun AgentChip(
             // A tap on the chip while the menu is open has already closed it as an outside tap.
             if (SystemClock.uptimeMillis() - closedAt > 500) open = !open
         }
-        if (rememberAppSkin() == AppSkin.Material) {
-            FilterChip(
-                selected = open,
-                onClick = toggle,
-                enabled = enabled,
-                label = chipLabel,
-                trailingIcon = { OpenCodeIcon(SFSymbol.ChevronDown, null, size = 11.dp, tint = secondary) },
-                modifier = Modifier
-                    .clearAndSetSemantics {
-                        contentDescription = chooseAgentDescription
-                        stateDescription = name
-                        role = Role.DropdownList
-                    }
-                    .testTag("composer-agent")
-                    .offset(y = -targetDrop),
-            )
-        } else {
-            Row(
-                Modifier
-                    .clickable(enabled = enabled, role = Role.Button, onClick = toggle)
-                    .heightIn(min = 48.dp)
-                    .clearAndSetSemantics {
-                        contentDescription = chooseAgentDescription
-                        stateDescription = name
-                        role = Role.DropdownList
-                    }
-                    .testTag("composer-agent")
-                    .offset(y = -targetDrop),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                chipLabel()
-                OpenCodeIcon(SFSymbol.ChevronDown, null, size = 11.dp, tint = secondary)
-            }
-        }
+        FilterChip(
+            selected = open,
+            onClick = toggle,
+            enabled = enabled,
+            label = chipLabel,
+            trailingIcon = { OpenCodeIcon(SFSymbol.ChevronDown, null, size = 11.dp, tint = secondary) },
+            modifier = Modifier
+                .clearAndSetSemantics {
+                    contentDescription = chooseAgentDescription
+                    stateDescription = name
+                    role = Role.DropdownList
+                }
+                .testTag("composer-agent")
+                .offset(y = -targetDrop),
+        )
         Box(Modifier.matchParentSize().offset(y = -targetDrop)) {
             AgentMenu(
                 open = open,

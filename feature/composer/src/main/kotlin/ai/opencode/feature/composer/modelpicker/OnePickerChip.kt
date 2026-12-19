@@ -4,11 +4,9 @@ import ai.opencode.core.motion.Motion
 import ai.opencode.core.motion.MotionRollDirection
 import ai.opencode.core.motion.MotionTransition
 import ai.opencode.core.motion.rememberReduceMotion
-import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.core.ui.OpenCodeTextStyles
 import ai.opencode.core.ui.OpenCodeTheme
-import ai.opencode.core.ui.rememberAppSkin
 import ai.opencode.core.ui.SFSymbol
 import ai.opencode.core.ui.excludedFromDrawerPan
 import ai.opencode.core.ui.openCodeTapTarget
@@ -167,37 +165,20 @@ fun OnePickerChip(
             }
         }
     }
-    if (rememberAppSkin() == AppSkin.Material) {
-        AssistChip(
-            onClick = onOpen,
-            enabled = isEnabled,
-            label = {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    chipContent()
-                }
-            },
-            modifier = frame
-                .animateContentSize(if (animates) Motion.layout.animation(reduceMotion = reduceMotion) else snap())
-                .then(chipSemantics)
-                .testTag("composer-model")
-                .offset(y = -targetDrop),
-        )
-    } else {
-        Row(
-            frame
-                .clickable(enabled = isEnabled, role = Role.Button) { onOpen() }
-                .openCodeTapTarget()
-                .heightIn(min = 48.dp)
-                .animateContentSize(if (animates) Motion.layout.animation(reduceMotion = reduceMotion) else snap())
-                .then(chipSemantics)
-                .testTag("composer-model")
-                .offset(y = -targetDrop),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            chipContent()
-        }
-    }
+    AssistChip(
+        onClick = onOpen,
+        enabled = isEnabled,
+        label = {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                chipContent()
+            }
+        },
+        modifier = frame
+            .animateContentSize(if (animates) Motion.layout.animation(reduceMotion = reduceMotion) else snap())
+            .then(chipSemantics)
+            .testTag("composer-model")
+            .offset(y = -targetDrop),
+    )
 }
 
 /** Names [OnePickerChip]'s identity: what changes it rolls the name. */

@@ -1,8 +1,6 @@
 package ai.opencode.feature.composer
 
 import androidx.compose.material3.Surface
-import ai.opencode.core.ui.rememberAppSkin
-import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.files.AttachmentFileType
 import ai.opencode.core.strings.localized
 import ai.opencode.core.ui.OpenCodeIcon
@@ -124,20 +122,11 @@ fun ComposerFileChip(
             modifier = cardModifier,
         ) { detail() }
     }
-    if (rememberAppSkin() == AppSkin.Material) {
-        Surface(
-            onClick = action ?: {},
-            enabled = action != null,
-            modifier = container,
-            shape = RoundedCornerShape(cornerRadius),
-            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-        ) { card(Modifier) }
-    } else {
-        card(
-            container
-                .clip(RoundedCornerShape(cornerRadius))
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                .then(if (action != null) Modifier.clickable(role = Role.Button, onClick = action) else Modifier),
-        )
-    }
+    Surface(
+        onClick = action ?: {},
+        enabled = action != null,
+        modifier = container,
+        shape = RoundedCornerShape(cornerRadius),
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    ) { card(Modifier) }
 }

@@ -2,8 +2,6 @@ package ai.opencode.feature.composer
 
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Card
-import ai.opencode.core.ui.rememberAppSkin
-import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.R as CoreR
 import androidx.compose.foundation.lazy.rememberLazyListState
 import ai.opencode.core.ui.rememberOverscrollIfContentScrolls
@@ -149,39 +147,22 @@ fun PastedTextCard(
                 }
             }
     }
-    if (rememberAppSkin() == AppSkin.Material) {
-        Card(
-            onClick = onOpen,
-            modifier = modifier
-                .width(width)
-                .heightIn(min = height ?: 0.dp)
-                .semantics {
-                    contentDescription = PastedText.title
-                    stateDescription = summary.summary
-                    testTag = "pasted-text-card"
-                },
-            shape = shape,
-            colors = CardDefaults.cardColors(containerColor = fill),
-        ) {
-            Column(
-                Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) { cardContent() }
-        }
-    } else {
+    Card(
+        onClick = onOpen,
+        modifier = modifier
+            .width(width)
+            .heightIn(min = height ?: 0.dp)
+            .semantics {
+                contentDescription = PastedText.title
+                stateDescription = summary.summary
+                testTag = "pasted-text-card"
+            },
+        shape = shape,
+        colors = CardDefaults.cardColors(containerColor = fill),
+    ) {
         Column(
+            Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = modifier
-                .width(width)
-                .heightIn(min = height ?: 0.dp)
-                .background(fill, shape)
-                .clickable(onClickLabel = stringResource(R.string.composer_pasted_text_open_action), role = Role.Button, onClick = onOpen)
-                .semantics {
-                    contentDescription = PastedText.title
-                    stateDescription = summary.summary
-                    testTag = "pasted-text-card"
-                }
-                .padding(horizontal = 12.dp, vertical = 10.dp),
         ) { cardContent() }
     }
 }

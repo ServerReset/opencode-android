@@ -3,8 +3,6 @@ package ai.opencode.feature.composer.modelpicker
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItem
-import ai.opencode.core.ui.rememberAppSkin
-import ai.opencode.core.ui.AppSkin
 import ai.opencode.core.motion.Motion
 import ai.opencode.core.motion.MotionPhase
 import ai.opencode.core.motion.MotionTunables
@@ -498,26 +496,10 @@ private fun OnePickerLevelButton(item: OnePickerRowItem, onPickLevel: (String?) 
 private fun OnePickerShowAllRow(footer: OnePickerFooterSnapshot, onTap: () -> Unit) {
     val title = if (footer.showsAll) stringResource(R.string.composer_model_show_fewer) else stringResource(R.string.composer_model_show_all)
     val hiddenText = pluralStringResource(R.plurals.composer_model_hidden_count, footer.hiddenCount, footer.hiddenCount)
-    if (rememberAppSkin() == AppSkin.Material) {
-        ListItem(
-            headlineContent = { Text(title) },
-            trailingContent = { Text(hiddenText) },
-            modifier = Modifier.clickable(role = Role.Button, onClick = onTap).testTag("model-show-all"),
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        )
-        return
-    }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 44.dp)
-            .clickable(role = Role.Button, onClick = onTap)
-            .semantics { contentDescription = title; stateDescription = hiddenText }
-            .testTag("model-show-all")
-            .padding(horizontal = 22.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(title, style = OpenCodeTextStyles.subheadline, fontWeight = FontWeight.Medium, color = OpenCodeTheme.colors.secondaryText, modifier = Modifier.weight(1f))
-        Text(hiddenText, style = OpenCodeTextStyles.footnote, color = OpenCodeTheme.colors.tertiaryText)
-    }
+    ListItem(
+        headlineContent = { Text(title) },
+        trailingContent = { Text(hiddenText) },
+        modifier = Modifier.clickable(role = Role.Button, onClick = onTap).testTag("model-show-all"),
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    )
 }
