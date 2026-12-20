@@ -412,7 +412,7 @@ fun SessionView(
                     Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
-                        .height(with(density) { (WindowInsets.statusBarsIgnoringVisibility.inContainer().getTop(density) + 8.dp.toPx()).toDp() })
+                        .height(with(density) { (WindowInsets.statusBarsIgnoringVisibility.getTop(density) + 8.dp.toPx()).toDp() })
                         .background(colors.canvas),
                 )
                 // One Picker's surface grows out of the composer, over the transcript and under the composer.
