@@ -470,7 +470,7 @@ sealed interface ComposerTrailingControl {
         return when (this) {
             Mic -> scheme.onSurfaceVariant
             is Send -> if (enabled) scheme.onPrimary else scheme.onSurfaceVariant
-            Stop -> scheme.surface
+            Stop -> scheme.onSecondaryContainer
             Call -> scheme.onSecondaryContainer
         }
     }
@@ -480,7 +480,7 @@ sealed interface ComposerTrailingControl {
         val scheme = MaterialTheme.colorScheme
         return when (this) {
             is Send -> if (enabled) scheme.primary else Color.Transparent
-            Stop -> scheme.onSurface
+            Stop -> scheme.secondaryContainer
             Call -> scheme.secondaryContainer
             Mic -> scheme.surfaceContainerHighest
         }

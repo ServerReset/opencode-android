@@ -133,7 +133,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 
-private val HOME_FAB_RESERVE = 104.dp
+private val HOME_FAB_RESERVE = 96.dp
 
 /**
  * One server's Home. A window at least [SidebarMetrics.minimumWindowWidth] wide and

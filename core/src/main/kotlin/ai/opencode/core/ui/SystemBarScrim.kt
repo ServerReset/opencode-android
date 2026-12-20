@@ -32,34 +32,38 @@ fun SystemBarScrims(
     val fade = 56.dp
     Box(modifier.fillMaxSize()) {
         if (topInset > 0.dp) {
+            val height = topInset + fade
+            val solidStop = (topInset / height)
             Box(
                 Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .height(topInset + fade)
+                    .height(height)
                     .background(
                         brush = Brush.verticalGradient(
-                            colors = listOf(
-                                color.copy(alpha = 0.95f),
-                                color.copy(alpha = 0.55f),
-                                color.copy(alpha = 0f),
+                            colorStops = arrayOf(
+                                0f to color,
+                                solidStop to color,
+                                1f to color.copy(alpha = 0f),
                             ),
                         ),
                     ),
             )
         }
         if (bottomInset > 0.dp) {
+            val height = bottomInset + fade
+            val solidStop = 1f - (bottomInset / height)
             Box(
                 Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .height(bottomInset + fade)
+                    .height(height)
                     .background(
                         brush = Brush.verticalGradient(
-                            colors = listOf(
-                                color.copy(alpha = 0f),
-                                color.copy(alpha = 0.55f),
-                                color.copy(alpha = 0.95f),
+                            colorStops = arrayOf(
+                                0f to color.copy(alpha = 0f),
+                                solidStop to color,
+                                1f to color,
                             ),
                         ),
                     ),
