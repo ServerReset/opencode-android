@@ -27,9 +27,7 @@ import kotlin.math.pow
 
 /**
  * A message an agent sent (Voice, the delegator, another session, a parent spawning a subagent)
- * arriving bright and settling: the bubble fades in while a luminous edge inside it and a slight
- * lift of its fill rise in 70 ms, then decay like phosphor, fast and then a slower tail, to exactly
- * the plain bubble. Under Reduce Motion it only fades in. Messages typed or dictated on this phone
+ * arriving and settling: the bubble fades in on the standard reveal, to exactly the plain bubble. Under Reduce Motion it only fades in. Messages typed or dictated on this phone
  * never reveal.
  */
 object AgentMessageReveal {
@@ -50,8 +48,6 @@ object AgentMessageReveal {
     const val halfLife = 0.18
     const val slowHalfLife = 0.32
     const val slowShare = 0.22
-    const val innerGlow = 0.7
-    const val fillLift = 0.08
     const val fadeIn = 0.14
     const val textStart = 0.06
     const val textDuration = 0.2
@@ -84,105 +80,11 @@ object AgentMessageReveal {
         return Frame(light = light, body = cubic(t / fadeIn), text = cubic((t - textStart) / textDuration))
     }
 
-    /**
-     * The colour the fill lifts toward and the inner edge's light: the voice scope's cool pearl,
-     * a cool light (not a grey shade) in light mode.
-     */
-    fun colors(dark: Boolean): Pair<Color, Color> =
-        if (dark) Color(0.30f, 0.33f, 0.39f) to Color(0.72f, 0.80f, 0.98f)
-        else Color(0.90f, 0.93f, 1.0f) to Color(0.748f, 0.822f, 1.0f)
-
     private fun cubic(x: Double): Double = 1 - (1 - min(1.0, max(0.0, x))).pow(3)
 
     private fun smootherstep(a: Double, b: Double, x: Double): Double {
         val t = min(1.0, max(0.0, (x - a) / (b - a)))
         return t * t * t * (t * (6 * t - 15) + 10)
-    }
-}
-
-/**
- * Port of `ShaderLibrary.agentMessageRevealGlow` (`AgentActivityShaders.metal`): an analytical
- * rounded-rect SDF inner glow, the uniform fill lift and inward exponential edge glow
- * (`exp(-depth / 7)`) in one pass. `radii`: (topLeading, bottomLeading, topTrailing,
- * bottomTrailing) in pixels.
- */
-private const val AGENT_REVEAL_GLOW_AGSL = """
-uniform float2 size;
-uniform float4 radii;
-uniform float density;
-layout(color) uniform half4 liftIn;
-layout(color) uniform half4 glowIn;
-uniform float fillLift;
-uniform float innerGlow;
-
-half4 main(float2 position) {
-  if ((fillLift <= 1e-4 && innerGlow <= 1e-4) || size.x <= 0.0 || size.y <= 0.0) {
-    return half4(0.0);
-  }
-  // The Metal shader works in points; do the same so the 7 pt falloff matches.
-  float2 sizePt = size / density;
-  float2 halfSize = sizePt * 0.5;
-  float2 p = position / density - halfSize;
-  float r = p.x > 0.0 ? (p.y > 0.0 ? radii.w : radii.z) : (p.y > 0.0 ? radii.y : radii.x);
-  r = min(r, min(halfSize.x, halfSize.y));
-  float2 q = abs(p) - halfSize + r;
-  float2 qPos = max(q, 0.0);
-  float cornerDist = r > 1e-3
-    ? pow(pow(qPos.x / r, 2.4) + pow(qPos.y / r, 2.4), 1.0 / 2.4) * r
-    : length(qPos);
-  float sd = min(max(q.x, q.y), 0.0) + cornerDist - r;
-  if (sd >= 0.5) {
-    return half4(0.0);
-  }
-  float edgeMask = clamp(0.5 - sd, 0.0, 1.0);
-  float depth = max(0.0, -sd);
-
-  float aLift = clamp(fillLift, 0.0, 1.0);
-  float3 premul = float3(liftIn.rgb) * aLift;
-  float alpha = aLift;
-
-  float shoulder = 1.0 - 0.24 * exp(-depth * depth / 5.5);
-  float aGlow = clamp(innerGlow * shoulder * exp(-depth / 7.0), 0.0, 1.0);
-  premul = premul * (1.0 - aGlow) + float3(glowIn.rgb) * aGlow;
-  alpha = alpha * (1.0 - aGlow) + aGlow;
-
-  return half4(half3(premul * edgeMask), half(alpha * edgeMask));
-}
-"""
-
-/**
- * The light inside the bubble: its fill lifted, and an edge glowing inward. Fills its parent;
- * clipped to the run's corners.
- */
-@Composable
-fun AgentMessageRevealLight(light: Double, corners: UserSurfaceCorners = UserSurfaceCorners.round, modifier: Modifier = Modifier) {
-    val dark = OpenCodeTheme.colors.isDark
-    val glow = remember { AgentRevealGlow() }
-    Box(
-        modifier
-            .clip(corners.shape(TranscriptMetrics.bubbleCornerRadius))
-            .drawBehind { with(glow) { draw(light, corners, dark) } },
-    )
-}
-
-/** The reveal light's shader, drawn into a surface's own bounds (shared by [AgentMessageRevealLight] and the bubble fill). */
-internal class AgentRevealGlow {
-    private val shader = RuntimeShader(AGENT_REVEAL_GLOW_AGSL)
-    private val brush = ShaderBrush(shader)
-
-    fun DrawScope.draw(light: Double, corners: UserSurfaceCorners, dark: Boolean) {
-        if (light <= 1e-4) return
-        val (lift, glow) = AgentMessageReveal.colors(dark)
-        val full = TranscriptMetrics.bubbleCornerRadius.value
-        val tight = UserMessageRun.tightRadius.value
-        shader.setFloatUniform("size", size.width, size.height)
-        shader.setFloatUniform("radii", full, full, if (corners.top) tight else full, if (corners.bottom) tight else full)
-        shader.setFloatUniform("density", density)
-        shader.setColorUniform("liftIn", lift.toArgb())
-        shader.setColorUniform("glowIn", glow.toArgb())
-        shader.setFloatUniform("fillLift", (AgentMessageReveal.fillLift * light).toFloat())
-        shader.setFloatUniform("innerGlow", (AgentMessageReveal.innerGlow * light).toFloat())
-        drawRect(brush)
     }
 }
 
