@@ -51,6 +51,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
@@ -399,9 +400,10 @@ internal fun SessionComposerEnv.SecondaryMicButton() {
             ComposerControlLabel(
                 systemImage = ComposerTunables.micSymbol,
                 showsProgress = false,
-                foreground = OpenCodeTheme.colors.secondaryText,
-                background = Color.Transparent,
+                foreground = MaterialTheme.colorScheme.onSurfaceVariant,
+                background = MaterialTheme.colorScheme.surfaceContainerHighest,
                 glyphSize = 22.dp,
+                glyphRise = ComposerTunables.micInkRise,
             )
         }
     }

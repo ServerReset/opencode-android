@@ -373,11 +373,20 @@ private fun MaterialDrawerListSessionCell(
 @Composable
 private fun MaterialSessionStatus(indicator: Indicator, failed: Boolean) {
     val colors = OpenCodeTheme.colors
-    when {
-        failed -> OpenCodeIcon("exclamationmark.circle.fill", contentDescription = null, size = 18.dp, tint = colors.danger)
-        indicator == Indicator.running -> CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-        indicator == Indicator.attention -> Box(Modifier.size(10.dp).background(colors.warning, CircleShape))
-        indicator == Indicator.unread -> Box(Modifier.size(10.dp).background(colors.signal, CircleShape))
+    if (!failed && indicator == Indicator.none) {
+        return
+    }
+    Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+        when {
+            failed -> OpenCodeIcon("exclamationmark.circle.fill", contentDescription = null, size = 18.dp, tint = colors.danger)
+            indicator == Indicator.running -> CircularProgressIndicator(
+                Modifier.size(18.dp),
+                strokeWidth = 2.5.dp,
+                trackColor = MaterialTheme.colorScheme.secondaryContainer,
+            )
+            indicator == Indicator.attention -> Box(Modifier.size(8.dp).background(colors.warning, CircleShape))
+            indicator == Indicator.unread -> Box(Modifier.size(8.dp).background(colors.signal, CircleShape))
+        }
     }
 }
 

@@ -482,7 +482,7 @@ sealed interface ComposerTrailingControl {
             is Send -> if (enabled) scheme.primary else Color.Transparent
             Stop -> scheme.onSurface
             Call -> scheme.secondaryContainer
-            Mic -> Color.Transparent
+            Mic -> scheme.surfaceContainerHighest
         }
     }
 }
