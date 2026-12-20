@@ -18,7 +18,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -50,20 +49,19 @@ import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.dp
 
 /**
- * The `ComposerTunables` defaults the + reads: `innerHorizontal` 6, `plusOffset` 28, `plusScale`
- * 17, `buttonDiameter` 34.
+ * The `ComposerTunables` defaults the + reads: `plusScale` 17, `buttonDiameter` 40 (the
+ * trailing faces' diameter).
  */
 private object PlusButtonComposerTunables {
-    const val INNER_HORIZONTAL = 6f
-    const val PLUS_OFFSET = 28f
     const val PLUS_SCALE = 17f
-    const val BUTTON_DIAMETER = 34f
+    const val BUTTON_DIAMETER = 40f
 }
 
 /**
- * The composer's + button. A tap opens the attachment menu, a dropdown hanging from the button.
- * While the menu is open the + turns into a × that closes it. While dictating the same + turns into
- * the recording's ×, which cancels it, and a filled circle grows in behind it in the same spring.
+ * The composer's + button, on the same tonal face as the composer's other controls. A tap opens
+ * the attachment menu, a dropdown hanging from the button. While the menu is open the + turns
+ * into a × that closes it. While dictating the same + turns into the recording's ×, which
+ * cancels it, the face swelling as cancel arms.
  */
 object AttachmentPickerButton {
     /** The recording the × cancels while dictating. */
@@ -80,8 +78,6 @@ object AttachmentPickerButton {
 
 /**
  * @param menu the attachment menu, anchored to the button.
- * @param glyphOffset moves the glyph's ink inside the target (the composer lines its + up with
- *   the placeholder's leading edge); the target stays put. Dp.
  */
 @Composable
 fun AttachmentPickerButton(
@@ -91,7 +87,6 @@ fun AttachmentPickerButton(
     modifier: Modifier = Modifier,
     dictation: AttachmentPickerButton.Dictation? = null,
     onCancelDictation: () -> Unit = {},
-    glyphOffset: Float = 0f,
     menu: @Composable () -> Unit = {},
 ) {
     val reduceMotion = rememberReduceMotion()
@@ -107,7 +102,6 @@ fun AttachmentPickerButton(
         if (isDictating) isTouching = false
     }
 
-    val visualOffsetX = PlusButtonComposerTunables.PLUS_OFFSET - (PlusButtonComposerTunables.INNER_HORIZONTAL + 22f)
     val rotation by animateFloatAsState(
         if (showsX) 45f else 0f,
         if (showsX) AttachmentMenuMotion.open(reduceMotion) else AttachmentMenuMotion.close(reduceMotion),
@@ -117,19 +111,13 @@ fun AttachmentPickerButton(
     val armedPhase = if (cancelArmed) MotionPhase.Enter else MotionPhase.Exit
     val armedSpec = Motion.microIn.animation<Float>(armedPhase, reduceMotion)
     val glyphScale by animateFloatAsState(if (cancelArmed) 1.1f else 1f, armedSpec, label = "plus-armed")
-    val dictationSpec = if (isDictating) AttachmentMenuMotion.open<Float>(reduceMotion) else AttachmentMenuMotion.close(reduceMotion)
-    val circleScale by animateFloatAsState(
-        if (reduceMotion) 1f else if (isDictating) (if (cancelArmed) 1.1f else 1f) else 0.6f,
-        if (cancelArmed || !isDictating) armedSpec else dictationSpec,
-        label = "dictation-circle-scale",
-    )
-    val circleAlpha by animateFloatAsState(if (isDictating) 1f else 0f, dictationSpec, label = "dictation-circle")
+    val circleScale by animateFloatAsState(if (cancelArmed) 1.1f else 1f, armedSpec, label = "dictation-circle-scale")
+    val circleAlpha = 1f
     val circleColor by animateColorAsState(
         if (cancelArmed) SystemRed else MaterialTheme.colorScheme.surfaceContainerHighest,
         Motion.microIn.animation(armedPhase, reduceMotion),
         label = "dictation-circle-color",
     )
-    val glyphX by animateFloatAsState(if (isDictating) 0f else glyphOffset, dictationSpec, label = "plus-glyph-x")
     val glyphColor = if (cancelArmed) Color.White else OpenCodeTheme.colors.text
     val label = when {
         isDictating -> stringResource(R.string.composer_plus_cancel_dictation_description)
@@ -173,9 +161,7 @@ fun AttachmentPickerButton(
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            Modifier
-                .offset(x = visualOffsetX.dp)
-                .motionPressEffect(isTouching && !showsX, reduceMotion),
+            Modifier.motionPressEffect(isTouching && !showsX, reduceMotion),
             contentAlignment = Alignment.Center,
         ) {
             val diameter = minOf(34f * fontScale * (PlusButtonComposerTunables.BUTTON_DIAMETER / 34f), 44f)
@@ -190,10 +176,7 @@ fun AttachmentPickerButton(
                     }
                     .background(circleColor, CircleShape),
             )
-            Box(
-                Modifier.offset(x = glyphX.dp),
-                contentAlignment = Alignment.Center,
-            ) {
+            Box(contentAlignment = Alignment.Center) {
                 val glyphSize = (PlusButtonComposerTunables.PLUS_SCALE * 1.3f * fontScale).dp
                 if (isLoading && !isDictating) {
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)

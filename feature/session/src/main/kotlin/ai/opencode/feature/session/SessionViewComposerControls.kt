@@ -218,8 +218,6 @@ private fun SessionComposerEnv.AttachmentButton() {
         onToggle = { host.onPlusTapped?.invoke() },
         dictation = pose?.let { AttachmentPickerButton.Dictation(isCancelArmed = it.cancelArmed, isEnabled = !it.isFinishing) },
         onCancelDictation = { store.send(Action.micPressCancelled) },
-        // Its ink as far from the surface's leading edge as from its top; the expanded text inset starts on the same line.
-        glyphOffset = ComposerTunables.plusInkOffset,
         modifier = if (menu != null) Modifier.accessibilityFocusTarget(menu.plusButton) else Modifier,
         menu = host.attachmentDropdown,
     )
