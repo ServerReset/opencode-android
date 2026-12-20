@@ -102,6 +102,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.unit.IntSize
 import ai.opencode.core.R as CoreR
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -131,7 +132,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 
-private val HOME_FLOATING_TOOLBAR_RESERVE = 96.dp
+private val HOME_FAB_RESERVE = 104.dp
 
 /**
  * One server's Home. A window at least [SidebarMetrics.minimumWindowWidth] wide and
@@ -284,7 +285,7 @@ private fun HomeLayout(
         content = {
             ai.opencode.feature.composer.OpenCodeSheetPane(ComposerTunables.horizontalMargin.dp, Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxSize()) {
-                    Box(Modifier.fillMaxSize().padding(bottom = if (catchUp == null) HOME_FLOATING_TOOLBAR_RESERVE else 0.dp)) {
+                    Box(Modifier.fillMaxSize().padding(bottom = if (catchUp == null) HOME_FAB_RESERVE else 0.dp)) {
                         HomeSessionStack(store, view, usesSidebar, onCatchUpOpen = {
                             controller.captureCardThen {
                                 if (store.state.catchUp != null) store.send(HomeFeature.Action.catchUpOpenTapped)
@@ -297,7 +298,10 @@ private fun HomeLayout(
                         // out of it to the left and the Cookie creates the session.
                         var fabActionsExpanded by rememberSaveable { mutableStateOf(false) }
                         Row(
-                            Modifier.align(Alignment.BottomEnd).padding(bottom = 16.dp),
+                            Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(end = ComposerTunables.horizontalMargin.dp, bottom = 16.dp)
+                                .navigationBarsPadding(),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {

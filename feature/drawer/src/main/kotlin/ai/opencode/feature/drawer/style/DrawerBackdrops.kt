@@ -192,8 +192,8 @@ object DrawerFooterBackdrop {
         val stops = mutableListOf<Pair<Float, Color>>()
 
         if (topFadeEnd > 0.001f) {
-            for (step in 0..8) {
-                val t = step / 8f
+            for (step in 0..16) {
+                val t = step / 16f
                 stops += (topFadeEnd * t) to background.copy(alpha = alpha * washOpacity * curve.ease(t))
             }
         } else {

@@ -351,8 +351,8 @@ object DrawerTunables {
     val bottomGap: Dp = 12.dp
     /** Bottom edge. */
     val bottomEdge: DrawerEdgeStyle = DrawerEdgeStyle.Soft
-    /** Rows under the buttons (× their height). */
-    const val controlsReach: Float = 0.5f
+    /** How far below the buttons' top edge the wash turns solid (× their height). */
+    const val controlsReach: Float = 0f
     /** Bottom edge mode. */
     val bottomMode: DrawerBottomEdgeMode = DrawerBottomEdgeMode.System
     /** Fade above the buttons. */
