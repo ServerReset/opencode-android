@@ -66,11 +66,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import ai.opencode.core.ui.OpenCodeAlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
@@ -560,18 +562,16 @@ private fun StatusLine(presentation: ConnectionStatusPresentation, style: Connec
 /** The status glyph (footnote semibold); Reconnecting's turns. */
 @Composable
 private fun StatusGlyph(presentation: ConnectionStatusPresentation, color: Color, spins: Boolean) {
-    val rotation = if (spins) {
-        val transition = rememberInfiniteTransition(label = "Reconnecting")
-        transition.animateFloat(0f, 360f, infiniteRepeatable(tween(1000, easing = LinearEasing), RepeatMode.Restart), label = "spin").value
-    } else {
-        0f
+    if (spins) {
+        CircularProgressIndicator(Modifier.size(15.dp), color = color, strokeWidth = 2.dp)
+        return
     }
     AnimatedContent(
         targetState = presentation.symbol,
         transitionSpec = { (scaleIn(initialScale = 0.6f) + fadeIn()) togetherWith (scaleOut(targetScale = 0.6f) + fadeOut()) },
         label = "ConnectionStatusGlyph",
     ) { symbol ->
-        OpenCodeIcon(symbol, contentDescription = null, size = 15.dp, tint = color, modifier = Modifier.rotate(rotation))
+        OpenCodeIcon(symbol, contentDescription = null, size = 15.dp, tint = color)
     }
 }
 

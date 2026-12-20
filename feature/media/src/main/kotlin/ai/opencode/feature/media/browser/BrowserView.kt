@@ -275,6 +275,7 @@ private fun disappear(reduceMotion: Boolean): ExitTransition {
 
 @Composable
 private fun Bar(store: StoreOf<BrowserFeature.State, BrowserFeature.Action>, page: BrowserFeature.State.Snapshot?) {
+    val reduceMotion = rememberReduceMotion()
     val isAsking = page?.isAsking == true
     val cancelDescription = stringResource(CoreR.string.common_cancel)
     val askDescription = stringResource(R.string.media_browser_ask_description)
@@ -320,7 +321,7 @@ private fun Bar(store: StoreOf<BrowserFeature.State, BrowserFeature.Action>, pag
                 .semantics { contentDescription = if (isAsking) cancelDescription else askDescription }
                 .testTag("browser-ask"),
         ) {
-            Crossfade(isAsking, Modifier.fillMaxSize(), animationSpec = tween((Motion.fadeStandard * 1000).toInt()), label = "browser-ask") { asking ->
+            Crossfade(isAsking, Modifier.fillMaxSize(), animationSpec = MotionRole.Swap.animation<Float>(MotionPhase.Enter, reduceMotion), label = "browser-ask") { asking ->
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     OpenCodeIcon(if (asking) "xmark" else "text.bubble", contentDescription = null, tint = OpenCodeTheme.colors.text)
                 }

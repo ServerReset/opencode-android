@@ -549,6 +549,7 @@ private fun DictationLockedReveal(isLocked: Boolean, reducedMotion: Boolean, con
  * Coordinates are root px; [origin] is this layer's own root position, so it can draw at the mic
  * whatever the composer's layout.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DictationHoldLayer(
     pose: DictationBarPose,
@@ -596,8 +597,9 @@ fun DictationHoldLayer(
         label = "holdCircleSize",
     )
     val follow = p.follow
-    val followX by animateFloatAsState(follow.x, if (p.reducedMotion) tween(0) else MotionSpring(0.18).spec(), label = "followX")
-    val followY by animateFloatAsState(follow.y, if (p.reducedMotion) tween(0) else MotionSpring(0.18).spec(), label = "followY")
+    val followSpec = if (p.reducedMotion) tween(0) else androidx.compose.material3.MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+    val followX by animateFloatAsState(follow.x, followSpec, label = "followX")
+    val followY by animateFloatAsState(follow.y, followSpec, label = "followY")
     val armedFill by animateFloatAsState(
         if (p.lockArmed) 1f else 0f,
         micro(p.lockArmed),

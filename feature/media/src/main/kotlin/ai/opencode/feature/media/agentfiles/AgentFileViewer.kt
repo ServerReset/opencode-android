@@ -406,6 +406,7 @@ private fun PlayerControls(player: Player, modifier: Modifier) {
     }
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun AudioArtwork(name: String) {
     val reducedMotion = rememberReduceMotion()
@@ -413,7 +414,7 @@ internal fun AudioArtwork(name: String) {
         1f
     } else {
         val transition = rememberInfiniteTransition(label = "waveform")
-        val value by transition.animateFloat(0.45f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "waveform")
+        val value by transition.animateFloat(0.45f, 1f, infiniteRepeatable(tween(ai.opencode.core.motion.Motion.millis(ai.opencode.core.motion.MotionTunables.breathPeriod.value / 2)), RepeatMode.Reverse), label = "waveform")
         value
     }
     Column(
