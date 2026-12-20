@@ -290,7 +290,7 @@ fun DictationScopeBar(
     // ↑ became the delivery menu during a run; it stays one until the bar leaves.
     var offersDelivery by remember { mutableStateOf(isRunning) }
     var wasLeaving by remember { mutableStateOf(isLeaving) }
-    val diameter = min(34f * density.fontScale, 44f)
+    val diameter = min(40f * density.fontScale, 46f)
     LaunchedEffect(Unit) { DictationLatency.mark("bar") }
     // Initial too: TalkBack opens the bar already locked, and the tap guard still applies.
     LaunchedEffect(p.isLocked) { if (p.isLocked) lockedAt = android.os.SystemClock.uptimeMillis() }
@@ -346,7 +346,7 @@ fun DictationScopeBar(
                     foreground = OpenCodeTheme.colors.text,
                     background = OpenCodeTheme.colors.variant.surfaceStrong.color,
                     diameter = diameter,
-                    glyph = 12f,
+                    glyph = 14f,
                     showsProgress = finishing,
                     enabled = p.isLocked && !p.isFinishing,
                     // Not “Stop”: during a run that's the composer's Stop for the run.
@@ -366,7 +366,7 @@ fun DictationScopeBar(
                         foreground = OpenCodeTheme.colors.sendButtonForeground,
                         background = OpenCodeTheme.colors.sendButtonBackground,
                         diameter = diameter,
-                        glyph = 18f,
+                        glyph = 20f,
                         showsProgress = p.isSending,
                         enabled = p.isLocked && !p.isSending,
                         label = sendLabel,
