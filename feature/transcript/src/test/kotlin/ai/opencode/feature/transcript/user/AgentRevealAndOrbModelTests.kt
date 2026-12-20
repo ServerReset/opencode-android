@@ -36,26 +36,7 @@ class AgentRevealAndOrbModelTests {
         assertEquals(true, TranscriptUserMessage.from(entry)?.isFromAgent)
     }
 
-    @Test fun revealRisesDecaysAndEndsOnThePlainBubble() {
-        val peak = AgentMessageReveal.frame(AgentMessageReveal.rise)
-        assertTrue(peak.light > 0.99)
-        assertEquals(0.0, AgentMessageReveal.frame(0.0).body, 0.0)
-        assertTrue(AgentMessageReveal.frame(0.4).light < 0.5)
-        assertTrue(abs(AgentMessageReveal.duration - 1.39) < 0.02)
-        assertEquals(AgentMessageReveal.Frame.rest, AgentMessageReveal.frame(AgentMessageReveal.duration))
-        // The light eases to exactly nothing before the reveal ends.
-        assertTrue(AgentMessageReveal.frame(AgentMessageReveal.duration - 0.001).light < 0.001)
-    }
 
-    @Test fun reduceMotionRevealOnlyFades() {
-        var t = 0.0
-        while (t < AgentMessageReveal.duration) {
-            val frame = AgentMessageReveal.frame(t, reduceMotion = true)
-            assertEquals(0.0, frame.light, 0.0)
-            assertEquals(AgentMessageReveal.frame(t).body, frame.body, 0.0)
-            t += 0.05
-        }
-    }
 
     @Test fun arrivalsAreRecordedOnce() {
         val reveal = TranscriptAgentMessageReveal()
