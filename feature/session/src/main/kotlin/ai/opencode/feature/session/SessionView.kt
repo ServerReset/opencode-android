@@ -406,15 +406,8 @@ fun SessionView(
                 if (!isInertPreview) {
                     SessionComposerDismissArea(store, composerHost)
                 }
-                // No header: an opaque strip behind the status bar, so scrolled text
-                // never shows through the system icons.
-                Box(
-                    Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth()
-                        .height(with(density) { (WindowInsets.statusBarsIgnoringVisibility.getTop(density) + 8.dp.toPx()).toDp() })
-                        .background(colors.canvas),
-                )
+                // No header: scrolled text runs behind the container's progressive status-bar
+                // scrim (SystemBarScrims), strongest at the very top edge.
                 // One Picker's surface grows out of the composer, over the transcript and under the composer.
                 if (!isInertPreview) {
                     SessionOnePickerBackdrop(composerHost, Modifier.matchParentSize())
