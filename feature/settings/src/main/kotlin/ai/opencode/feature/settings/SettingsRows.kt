@@ -3,7 +3,6 @@ package ai.opencode.feature.settings
 import ai.opencode.core.motion.MotionPhase
 import ai.opencode.core.motion.MotionRole
 import ai.opencode.core.motion.rememberReduceMotion
-import ai.opencode.core.ui.OpenCodeSwitch
 import ai.opencode.core.ui.OpenCodeTextStyles
 import androidx.compose.ui.text.font.FontWeight
 import ai.opencode.core.ui.OpenCodeTypography

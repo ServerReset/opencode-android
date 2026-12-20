@@ -14,10 +14,10 @@ import ai.opencode.core.motion.rememberReduceMotion
 import ai.opencode.core.tuning.TuningContext
 import ai.opencode.core.tuning.TuningStore
 import ai.opencode.core.ui.OpenCodeSecondaryButton
+import androidx.compose.material3.Switch
 import ai.opencode.core.ui.OpenCodeShape
 import ai.opencode.core.ui.OpenCodeSpacing
 import ai.opencode.core.ui.OpenCodeSurfaces
-import ai.opencode.core.ui.OpenCodeSwitch
 import ai.opencode.core.ui.OpenCodeTextStyles
 import ai.opencode.core.ui.OpenCodeTheme
 import androidx.compose.animation.core.Animatable
@@ -79,7 +79,7 @@ fun MotionPlaygroundView(modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text("Reduce Motion", Modifier.weight(1f), style = OpenCodeTextStyles.body, color = OpenCodeTheme.colors.text)
-            OpenCodeSwitch(checked = reduceMotion, onCheckedChange = { reduceMotion = it })
+            Switch(checked = reduceMotion, onCheckedChange = { reduceMotion = it })
         }
         MicroStage(reduceMotion)
         PanelStage(reduceMotion)

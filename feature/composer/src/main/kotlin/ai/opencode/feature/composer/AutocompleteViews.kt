@@ -8,6 +8,8 @@ import ai.opencode.core.motion.rememberReduceMotion
 import ai.opencode.core.ui.OpenCodeTextStyles
 import ai.opencode.core.ui.OpenCodeColors
 import ai.opencode.core.ui.OpenCodeTheme
+import ai.opencode.core.ui.SFSymbol
+import ai.opencode.core.ui.OpenCodeIcon
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
@@ -106,11 +108,8 @@ import kotlin.math.tan
 
 // MARK: - Kind icons
 
-/**
- * Filled wrench (skill), person (subagent), file page (file), speech bubble (session), slash square
- * (command), magnifier (no matches). Every glyph is drawn on a 24 dp grid with even-odd fill at the
- * same optical weight, at 22 dp.
- */
+/** Stock Material symbols for the autocomplete kinds: hammer (skill), person (agent), page
+ * (file), bubble (session), terminal (command), magnifier (no matches). */
 @Composable
 fun AutocompleteKindIcon(
     kind: AutocompleteItem.Kind,
@@ -118,220 +117,17 @@ fun AutocompleteKindIcon(
     color: Color = OpenCodeTheme.colors.text,
     modifier: Modifier = Modifier,
 ) {
-    val path = remember(kind) { AutocompleteKindPaths.path(kind) }
-    Canvas(modifier.size(size.dp).clearAndSetSemantics {}) {
-        scale(this.size.width / 24f, pivot = Offset.Zero) {
-            drawPath(path, color)
-        }
+    val symbol = when (kind) {
+        AutocompleteItem.Kind.Skill -> SFSymbol.HammerFill
+        AutocompleteItem.Kind.Agent -> SFSymbol.PersonFill
+        AutocompleteItem.Kind.File -> SFSymbol.DocRichtext
+        AutocompleteItem.Kind.Session -> SFSymbol.BubbleLeftFill
+        AutocompleteItem.Kind.Command -> SFSymbol.Terminal
+        AutocompleteItem.Kind.Empty -> SFSymbol.Magnifyingglass
     }
+    OpenCodeIcon(symbol, contentDescription = null, size = size.dp, tint = color, modifier = modifier.clearAndSetSemantics {})
 }
 
-/** The 24-unit paths behind [AutocompleteKindIcon]. */
-object AutocompleteKindPaths {
-    private val cache = HashMap<AutocompleteItem.Kind, Path>()
-
-    /** The glyph for [kind] on the 24-unit grid, even-odd filled. */
-    fun path(kind: AutocompleteItem.Kind): Path = synchronized(cache) { cache.getOrPut(kind) { build(kind) } }
-
-    /** A `CGMutablePath`-like builder that tracks the current point for tangent arcs. */
-    private class Builder(val path: Path = Path()) {
-        var cx = 0f
-        var cy = 0f
-
-        fun move(x: Double, y: Double) {
-            path.moveTo(x.toFloat(), y.toFloat()); cx = x.toFloat(); cy = y.toFloat()
-        }
-
-        fun line(x: Double, y: Double) {
-            path.lineTo(x.toFloat(), y.toFloat()); cx = x.toFloat(); cy = y.toFloat()
-        }
-
-        fun curve(x: Double, y: Double, c1x: Double, c1y: Double, c2x: Double, c2y: Double) {
-            path.cubicTo(c1x.toFloat(), c1y.toFloat(), c2x.toFloat(), c2y.toFloat(), x.toFloat(), y.toFloat())
-            cx = x.toFloat(); cy = y.toFloat()
-        }
-
-        /**
-         * `CGMutablePath.addArc(center:radius:startAngle:endAngle:clockwise:)`: `clockwise = false`
-         * sweeps toward increasing angles, `true` toward decreasing ones. Joins with a line from
-         * the current point.
-         */
-        fun arc(centerX: Double, centerY: Double, radius: Double, start: Double, end: Double, clockwise: Boolean) {
-            var sweep = end - start
-            if (!clockwise) {
-                while (sweep < 0) sweep += 2 * PI
-            } else {
-                while (sweep > 0) sweep -= 2 * PI
-            }
-            val rect = Rect(
-                (centerX - radius).toFloat(),
-                (centerY - radius).toFloat(),
-                (centerX + radius).toFloat(),
-                (centerY + radius).toFloat(),
-            )
-            path.arcToRad(rect, start.toFloat(), sweep.toFloat(), forceMoveTo = false)
-            cx = (centerX + radius * cos(end)).toFloat()
-            cy = (centerY + radius * sin(end)).toFloat()
-        }
-
-        /** `CGMutablePath.addArc(tangent1End:tangent2End:radius:)`. */
-        fun tangentArc(t1x: Double, t1y: Double, t2x: Double, t2y: Double, radius: Double) {
-            val p0x = cx.toDouble()
-            val p0y = cy.toDouble()
-            val v1x = p0x - t1x
-            val v1y = p0y - t1y
-            val v2x = t2x - t1x
-            val v2y = t2y - t1y
-            val l1 = hypot(v1x, v1y)
-            val l2 = hypot(v2x, v2y)
-            if (l1 < 1e-9 || l2 < 1e-9 || radius <= 0) {
-                line(t1x, t1y)
-                return
-            }
-            val u1x = v1x / l1
-            val u1y = v1y / l1
-            val u2x = v2x / l2
-            val u2y = v2y / l2
-            val cosTheta = (u1x * u2x + u1y * u2y).coerceIn(-1.0, 1.0)
-            val theta = kotlin.math.acos(cosTheta)
-            if (theta < 1e-6 || abs(theta - PI) < 1e-6) {
-                line(t1x, t1y)
-                return
-            }
-            val d = radius / tan(theta / 2)
-            val ax = t1x + u1x * d
-            val ay = t1y + u1y * d
-            val bx = t1x + u2x * d
-            val by = t1y + u2y * d
-            val bisX = u1x + u2x
-            val bisY = u1y + u2y
-            val bisL = hypot(bisX, bisY)
-            val centerDistance = radius / sin(theta / 2)
-            val ccx = t1x + bisX / bisL * centerDistance
-            val ccy = t1y + bisY / bisL * centerDistance
-            line(ax, ay)
-            val start = atan2(ay - ccy, ax - ccx)
-            val end = atan2(by - ccy, bx - ccx)
-            var sweep = end - start
-            while (sweep > PI) sweep -= 2 * PI
-            while (sweep < -PI) sweep += 2 * PI
-            val rect = Rect((ccx - radius).toFloat(), (ccy - radius).toFloat(), (ccx + radius).toFloat(), (ccy + radius).toFloat())
-            path.arcToRad(rect, start.toFloat(), sweep.toFloat(), forceMoveTo = false)
-            cx = bx.toFloat(); cy = by.toFloat()
-        }
-
-        fun close() = path.close()
-    }
-
-    private fun build(kind: AutocompleteItem.Kind): Path {
-        val base = Builder()
-        when (kind) {
-            AutocompleteItem.Kind.Skill -> {
-                // Upright adjustable wrench (`d="M10 1.88V5.5a2 2 0 0 0 4 0V1.88A5.5 5.5 0 0 1 13.9 12.16V20.1a1.9 1.9 0 0 1-3.8 0V12.16A5.5 5.5 0 0 1 10 1.88Z"`)
-                // rotated 45° around (12, 12), translated (-0.48, -0.22), scaled 1.04.
-                val wrench = Builder()
-                val hx = 12.0
-                val hy = 7.02
-                val headRadius = 5.5
-                val startRight = atan2(1.88 - hy, 14.0 - hx)
-                val endRight = atan2(12.16 - hy, 13.9 - hx)
-                val startLeft = atan2(12.16 - hy, 10.1 - hx)
-                val endLeft = atan2(1.88 - hy, 10.0 - hx)
-                wrench.move(10.0, 1.88)
-                wrench.line(10.0, 5.5)
-                wrench.arc(12.0, 5.5, 2.0, PI, 0.0, clockwise = true)
-                wrench.line(14.0, 1.88)
-                wrench.arc(hx, hy, headRadius, startRight, endRight, clockwise = false)
-                wrench.line(13.9, 20.1)
-                wrench.arc(12.0, 20.1, 1.9, 0.0, PI, clockwise = false)
-                wrench.line(10.1, 12.16)
-                wrench.arc(hx, hy, headRadius, startLeft, endLeft, clockwise = false)
-                wrench.close()
-                // T(12,12) · R(45°) · T(-12,-12) · T(-0.48,-0.22) · S(1.04), as CG composes it.
-                val angle = PI / 4
-                val s = 1.04
-                val c = cos(angle)
-                val n = sin(angle)
-                val matrix = Matrix()
-                matrix.values[Matrix.ScaleX] = (s * c).toFloat()
-                matrix.values[Matrix.SkewX] = (-s * n).toFloat()
-                matrix.values[Matrix.SkewY] = (s * n).toFloat()
-                matrix.values[Matrix.ScaleY] = (s * c).toFloat()
-                matrix.values[Matrix.TranslateX] = (c * -12.48 - n * -12.22 + 12).toFloat()
-                matrix.values[Matrix.TranslateY] = (n * -12.48 + c * -12.22 + 12).toFloat()
-                wrench.path.transform(matrix)
-                base.path.addPath(wrench.path)
-            }
-
-            AutocompleteItem.Kind.Agent -> {
-                // `<circle cx="12" cy="7.6" r="4.1"/><path d="M4.6 19.4c0-3.9 3.3-6.4 7.4-6.4s7.4 2.5 7.4 6.4a1.1 1.1 0 0 1-1.1 1.1H5.7a1.1 1.1 0 0 1-1.1-1.1Z"/>`
-                base.path.addOval(Rect(12f - 4.1f, 7.6f - 4.1f, 12f + 4.1f, 7.6f + 4.1f))
-                base.move(4.6, 19.4)
-                base.curve(12.0, 13.0, 4.6, 15.5, 7.9, 13.0)
-                base.curve(19.4, 19.4, 16.1, 13.0, 19.4, 15.5)
-                base.arc(18.3, 19.4, 1.1, 0.0, PI / 2, clockwise = false)
-                base.line(5.7, 20.5)
-                base.arc(5.7, 19.4, 1.1, PI / 2, PI, clockwise = false)
-                base.close()
-            }
-
-            AutocompleteItem.Kind.File -> {
-                base.move(7.2, 3.0)
-                base.line(13.5, 3.0)
-                base.line(13.5, 7.7)
-                base.curve(15.1, 9.3, 13.5, 8.6, 14.2, 9.3)
-                base.line(19.5, 9.3)
-                base.line(19.5, 19.0)
-                base.arc(17.5, 19.0, 2.0, 0.0, PI / 2, clockwise = false)
-                base.line(7.2, 21.0)
-                base.arc(7.2, 19.0, 2.0, PI / 2, PI, clockwise = false)
-                base.line(5.2, 5.0)
-                base.arc(7.2, 5.0, 2.0, PI, -PI / 2, clockwise = false)
-                base.close()
-
-                base.move(15.0, 3.4)
-                base.line(19.1, 7.8)
-                base.line(15.5, 7.8)
-                base.arc(15.5, 7.3, 0.5, PI / 2, PI, clockwise = false)
-                base.close()
-            }
-
-            AutocompleteItem.Kind.Session -> {
-                // Speech bubble: a rounded body with its tail at the lower left, one contour.
-                base.move(7.6, 4.0)
-                base.tangentArc(20.6, 4.0, 20.6, 16.6, 4.2)
-                base.tangentArc(20.6, 16.6, 3.4, 16.6, 4.2)
-                base.line(12.4, 16.6)
-                base.line(7.4, 20.6)
-                base.line(8.2, 16.6)
-                base.tangentArc(3.4, 16.6, 3.4, 4.0, 4.2)
-                base.tangentArc(3.4, 4.0, 20.6, 4.0, 4.2)
-                base.close()
-            }
-
-            AutocompleteItem.Kind.Command -> {
-                base.path.addRoundRect(RoundRect(3.6f, 3.6f, 3.6f + 16.8f, 3.6f + 16.8f, CornerRadius(4.8f, 4.8f)))
-                base.move(13.9, 7.1)
-                base.line(15.6, 7.9)
-                base.line(10.1, 16.9)
-                base.line(8.4, 16.1)
-                base.close()
-            }
-
-            AutocompleteItem.Kind.Empty -> {
-                base.path.addOval(Rect(3.5f, 3.5f, 17.5f, 17.5f))
-                base.path.addOval(Rect(6.0f, 6.0f, 15.0f, 15.0f))
-                base.move(16.5, 14.8)
-                base.line(20.8, 19.1)
-                base.arc(19.95, 19.95, 1.2, -PI / 4, 3 * PI / 4, clockwise = false)
-                base.line(14.8, 16.5)
-                base.close()
-            }
-        }
-        base.path.fillType = PathFillType.EvenOdd
-        return base.path
-    }
-}
 
 // MARK: - Shared colours
 

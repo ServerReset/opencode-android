@@ -1,6 +1,5 @@
 package ai.opencode.feature.settings.whatsnew
 
-import ai.opencode.core.ui.OpenCodeSwitch
 import ai.opencode.core.ui.OpenCodeRadius
 import ai.opencode.core.experiments.key
 import ai.opencode.core.motion.AmbientClock
@@ -52,6 +51,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.Switch
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -188,7 +188,7 @@ private fun WhatsNewOptionsMenu(isButtonEnabled: Boolean, onEnabledChange: (Bool
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.settings_whatsnew_show_in_drawer)) },
-                trailingIcon = { OpenCodeSwitch(checked = isButtonEnabled, onCheckedChange = null) },
+                trailingIcon = { Switch(checked = isButtonEnabled, onCheckedChange = null) },
                 onClick = { onEnabledChange(!isButtonEnabled) },
                 modifier = Modifier.semantics { toggleableState = ToggleableState(isButtonEnabled) },
             )
