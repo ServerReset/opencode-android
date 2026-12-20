@@ -122,6 +122,7 @@ fun CarHomeScreen(
 ) {
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
+    val context = LocalContext.current
     var server by remember { mutableStateOf(initialServer) }
 
     var sessions by remember { mutableStateOf<List<DriveSession>>(emptyList()) }
@@ -179,6 +180,7 @@ fun CarHomeScreen(
             try {
                 val detail = drive.sessionDetail(srv, current)
                 messages = detail.messages
+                SessionReplyNotifications.postNew(context, current, detail.messages)
                 permission = detail.permission
                 running = detail.isActive
                 error = null

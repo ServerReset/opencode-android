@@ -1,6 +1,7 @@
 package ai.opencode.feature.auto
 
 import ai.opencode.feature.system.notifications.SystemNotificationChannels
+import ai.opencode.feature.drive.DriveSpeaker
 import ai.opencode.feature.drive.DriveMessage
 import ai.opencode.server.model.OpenCodeSession
 import android.Manifest
@@ -28,6 +29,22 @@ object SessionReplyNotifications {
     const val EXTRA_SESSION_ID = "session_id"
     const val ACTION_REPLY = "ai.opencode.feature.auto.REPLY"
     const val ACTION_STOP = "ai.opencode.feature.auto.STOP"
+
+    private val notifiedBySession = mutableMapOf<String, MutableSet<String>>()
+    private val seededSessions = mutableSetOf<String>()
+
+    /**
+     * Posts [messages]' new assistant replies for [session]. The first sighting of a session
+     * only seeds the seen set (history is not re-notified); later refreshes post just the fresh
+     * replies, on the session's server channel.
+     */
+    fun postNew(context: Context, session: OpenCodeSession, messages: List<DriveMessage>) {
+        val seen = notifiedBySession.getOrPut(session.id) { mutableSetOf() }
+        val fresh = messages.filter { it.speaker == DriveSpeaker.Assistant && it.id !in seen }
+        seen.addAll(messages.map { it.id })
+        if (!seededSessions.add(session.id)) return
+        if (fresh.isNotEmpty()) notify(context, session, fresh)
+    }
 
     // The entry checkSelfPermission guard holds for the whole function.
     @SuppressLint("MissingPermission")
