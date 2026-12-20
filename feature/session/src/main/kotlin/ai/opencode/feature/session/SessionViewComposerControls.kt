@@ -40,8 +40,6 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -125,13 +123,12 @@ internal fun SessionComposerEnv.ComposerLeadingControls(expanded: Boolean, recor
         val chips = @Composable {
             val chipSpacing = ComposerTunables.leadingSpacing.dp + if (agentSelection) 8.dp else 0.dp
             Row(
-                Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(chipSpacing),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 // The composer survives a server switch; the new detail needs its own chip mount to request agents.
-                if (agentSelection) key(s.taskIdentity) { AgentButton() }
-                ModelButton(enabled = expanded && !recording)
+                if (agentSelection) key(s.taskIdentity) { AgentButton(Modifier.weight(1f, fill = false)) }
+                ModelButton(enabled = expanded && !recording, modifier = Modifier.weight(1f, fill = false))
             }
         }
         if (morph != null) {
@@ -148,13 +145,13 @@ internal fun SessionComposerEnv.ComposerLeadingControls(expanded: Boolean, recor
  * menu of the server's primary agents; mounted as the composer expands, which refreshes the list.
  */
 @Composable
-private fun SessionComposerEnv.AgentButton() {
+private fun SessionComposerEnv.AgentButton(modifier: Modifier = Modifier) {
     // A pick in a session changes only the shared `sessionAgents`, which the store's states don't follow.
     val picks by remember(store) { store.state.agentSelection.sessionAgents.flow }.collectAsState(store.state.sessionAgents)
     val name by key(picks) { store.observe { it.currentAgentName } }
     val currentID by key(picks) { store.observe { it.currentAgentID } }
     val agents by store.observe { it.primaryAgents }
-    ComposerHidden(foldsComposerControls) {
+    ComposerHidden(foldsComposerControls, modifier = modifier) {
         ComposerAgentChip(
             isEnabled = true,
             name = name,
@@ -172,9 +169,9 @@ private fun SessionComposerEnv.AgentButton() {
  * out of the composer, or opens it in a sheet when the morph can't present.
  */
 @Composable
-private fun SessionComposerEnv.ModelButton(enabled: Boolean) {
+private fun SessionComposerEnv.ModelButton(enabled: Boolean, modifier: Modifier = Modifier) {
     val picker = rememberModelPickerState(store)
-    ComposerHidden(foldsComposerControls) {
+    ComposerHidden(foldsComposerControls, modifier = modifier) {
         val panels = host.modelPanels
         val unmounted = remember { OnePickerController() }
         OnePickerChip(

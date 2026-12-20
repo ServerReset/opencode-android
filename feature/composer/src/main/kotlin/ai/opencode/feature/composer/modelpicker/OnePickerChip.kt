@@ -88,7 +88,7 @@ fun OnePickerChip(
     val value = listOfNotNull(key.shortName, levelLabel).joinToString(", ")
 
     val chipContent: @Composable RowScope.() -> Unit = {
-        // The name takes its intrinsic width; the chips row scrolls instead of ellipsizing it.
+        // The name takes its intrinsic width up to its share of the chips row, then ellipsizes.
         OnePickerChipRoll(key, animates, reduceMotion, label = "onePickerName") { rolled ->
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (OnePickerTunables.CHIP_SHOWS_LOGO && (state.currentModel != null || model != null)) {
@@ -104,6 +104,7 @@ fun OnePickerChip(
                     style = ChipTextStyle,
                     color = OpenCodeTheme.colors.text,
                     maxLines = 1,
+                    softWrap = false,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -131,7 +132,7 @@ fun OnePickerChip(
             OpenCodeIcon(SFSymbol.ChevronDown, null, size = 11.dp, tint = OpenCodeTheme.colors.secondaryText)
         }
     }
-    val frame = Modifier
+    val frame = modifier
             .excludedFromDrawerPan()
             .onGloballyPositioned { coordinates ->
                 val bounds = coordinates.boundsInRoot()
