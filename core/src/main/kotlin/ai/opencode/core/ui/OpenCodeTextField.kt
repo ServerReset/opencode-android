@@ -188,6 +188,7 @@ fun OpenCodeSearchField(
  * The field container on its own, for a custom field row (a search capsule with its own clear
  * button): fill, hairline (or the focus / error ring), 8 dp corners, and the light-mode lift.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun Modifier.openCodeFieldContainer(
     isFocused: Boolean,
@@ -201,12 +202,12 @@ fun Modifier.openCodeFieldContainer(
             isFocused -> scheme.primary
             else -> scheme.outlineVariant
         },
-        tween(FieldMetrics.ANIMATION_MILLIS),
+        MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "fieldBorder",
     )
     val borderWidth by animateDpAsState(
         if (isFocused) FieldMetrics.focusedBorderWidth else FieldMetrics.borderWidth,
-        tween(FieldMetrics.ANIMATION_MILLIS),
+        MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "fieldBorderWidth",
     )
     return this
@@ -361,6 +362,5 @@ private object FieldMetrics {
     val labelSpacing: Dp = 6.dp
     val iconSpacing: Dp = 8.dp
     val multilineVerticalPadding: Dp = 13.dp
-    const val ANIMATION_MILLIS = 120
     const val DISABLED_ALPHA = 0.5f
 }
