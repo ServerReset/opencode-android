@@ -66,6 +66,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import android.os.SystemClock
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -604,7 +605,7 @@ private fun Modifier.orbClearancePadding(host: SessionComposerHost): Modifier = 
 /**
  * The + menu (iOS `attachmentMenuOverlay`, `toggleAttachmentMenu` and `chooseAttachment`) and what
  * it opens: Photos (the system photo picker), Files (the system document picker), Location (one at
- * a time), Camera (when the device has one, the composer's full-screen [AttachmentCameraView]) and
+ * a time), Camera (when the device has one, the system camera) and
  * Paste (while the clipboard holds an image, checked as the menu opens). The menu is a dropdown
  * hanging from the + ([SessionAttachmentDropdown]). It doesn't take focus, so the keyboard stays up
  * while it's open; choosing a picker gives the keyboard up, which returns once something is
@@ -629,8 +630,10 @@ private fun SessionAttachmentMenu(
     val files = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) importer.importPickedFiles(uris, onFocus = host::focusComposer)
     }
-    val photos = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        importer.importPickedMedia(ComposerPickers.uris(result.resultCode, result.data), onAdded = host::focusComposer)
+    val photos = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickMultipleVisualMedia(AttachmentPickerButton.MAX_PHOTO_SELECTION),
+    ) { uris ->
+        importer.importPickedMedia(uris, onAdded = host::focusComposer)
     }
 
     // Another session in place: the menu closes at once.
@@ -705,9 +708,12 @@ private fun SessionAttachmentMenu(
             AttachmentMenuItem.Photos -> {
                 menu.closeAttachmentMenu()
                 photos.launch(
-                    ComposerPickers.photosIntent(
-                        maxItems = AttachmentPickerButton.MAX_PHOTO_SELECTION,
-                        includesVideos = store.state.supportsFileUploads,
+                    PickVisualMediaRequest(
+                        if (store.state.supportsFileUploads) {
+                            ActivityResultContracts.PickVisualMedia.ImageAndVideo
+                        } else {
+                            ActivityResultContracts.PickVisualMedia.ImageOnly
+                        },
                     ),
                 )
             }

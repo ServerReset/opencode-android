@@ -5,12 +5,8 @@ import ai.opencode.core.files.AttachmentFileType
 import ai.opencode.core.dependencies.AppContext
 import ai.opencode.core.dependencies.dependency
 import ai.opencode.core.files.ComposerStagedFile
-import android.app.Activity
-import android.content.ClipData
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
-import android.provider.MediaStore
 import android.provider.OpenableColumns
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -151,29 +147,8 @@ object ComposerUriStaging {
     }
 }
 
-/**
- * The system pickers behind the + menu's Files and Photos. Activity results need an Activity, so
- * the screen launches these intents and routes the result [uris].
- */
+/** The system pickers behind the + menu's Files and Photos (standard Android contracts). */
 object ComposerPickers {
-    /**
-     * The system photo picker, up to [maxItems]. Videos upload as files, so they appear only
-     * when the server takes uploads ([includesVideos]). Needs no storage permission.
-     */
-    fun photosIntent(maxItems: Int = AttachmentPickerButton.MAX_PHOTO_SELECTION, includesVideos: Boolean): Intent {
-        val intent = Intent(MediaStore.ACTION_PICK_IMAGES)
-        if (maxItems > 1) intent.putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, maxItems)
-        if (!includesVideos) intent.type = "image/*"
-        return intent
-    }
-
-    /** The picked URIs of an `ACTION_OPEN_DOCUMENT` / `ACTION_PICK_IMAGES` result, in order. */
-    fun uris(resultCode: Int, data: Intent?): List<Uri> {
-        if (resultCode != Activity.RESULT_OK || data == null) return emptyList()
-        val clip: ClipData? = data.clipData
-        if (clip != null && clip.itemCount > 0) return (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).uri }
-        return listOfNotNull(data.data)
-    }
 
     /** A picked item whose type is a movie. */
     fun isVideo(uri: Uri, context: Context = dependency(AppContext)): Boolean =
