@@ -384,7 +384,6 @@ internal fun SessionComposerEnv.AnswerTrailingControls(bar: RequestBar) {
                             showsProgress = responding,
                             foreground = foreground,
                             background = background,
-                            faceDiameter = ComposerTunables.faceDiameter,
                             glyphSize = 20.dp,
                             modifier = Modifier.motionPress(interactions),
                         )
@@ -581,7 +580,6 @@ internal fun SessionComposerEnv.DictationTrailingControls(controls: ComposerCont
                 showsProgress = controls.isFinishing,
                 foreground = OpenCodeTheme.colors.text,
                 background = OpenCodeTheme.colors.variant.surfaceStrong.color,
-                faceDiameter = ComposerTunables.faceDiameter,
                 glyphSize = 24.dp,
             )
         }
@@ -601,7 +599,6 @@ internal fun SessionComposerEnv.DictationTrailingControls(controls: ComposerCont
                 showsProgress = false,
                 foreground = OpenCodeTheme.colors.sendButtonForeground,
                 background = OpenCodeTheme.colors.sendButtonBackground,
-                faceDiameter = ComposerTunables.faceDiameter,
                 glyphSize = 20.dp,
             )
         }

@@ -619,7 +619,7 @@ enum class VoiceMessageStyle {
     }
 }
 
-/** iOS `VoiceMessageBackground`: the bubble's fill (or outline) and the reveal's light, one layer. */
+/** The bubble's fill (or outline): scheme roles on the run's corners, fading with the reveal body. */
 @Composable
 internal fun Modifier.voiceMessageBackground(
     style: VoiceMessageStyle,
@@ -630,8 +630,6 @@ internal fun Modifier.voiceMessageBackground(
     val reduceMotion = rememberReduceMotion()
     val colors = OpenCodeTheme.colors
     val scheme = MaterialTheme.colorScheme
-    // The shader compiles only for a bubble that reveals, not for every row.
-    val glow = remember { lazy(LazyThreadSafetyMode.NONE) { AgentRevealGlow() } }
     // Only the shape: a run's corners tighten or round on their own.
     val full = TranscriptMetrics.bubbleCornerRadius
     val spec = PromotionMotion.animation<Dp>(reduceMotion)
@@ -642,36 +640,17 @@ internal fun Modifier.voiceMessageBackground(
     val increased = colors.highContrast
     return drawBehind {
         val outline = shape.createOutline(size, layoutDirection, this)
-        val resting = reveal == AgentMessageReveal.Frame.rest
         val body = reveal.body.toFloat()
         when (style) {
-            VoiceMessageStyle.Standard -> if (resting) {
-                drawOutline(outline, scheme.secondaryContainer.copy(alpha = fillAlpha))
-            } else {
-                // One layer, so the body's fade-in doesn't let the fill show through the light.
-                drawIntoCanvas { canvas ->
-                    canvas.saveLayer(Rect(0f, 0f, size.width, size.height), Paint().apply { alpha = body })
-                    drawOutline(outline, scheme.secondaryContainer.copy(alpha = fillAlpha))
-                    // Clipped to the bubble's shape, as iOS clips the light (`clipShape`).
-                    clipPath(Path().apply { addOutline(outline) }) { with(glow.value) { draw(reveal.light, corners, colors.isDark) } }
-                    canvas.restore()
-                }
-            }
-            VoiceMessageStyle.Outlined -> {
-                if (!resting) {
-                    drawIntoCanvas { canvas ->
-                        canvas.saveLayer(Rect(0f, 0f, size.width, size.height), Paint().apply { alpha = body })
-                        clipPath(Path().apply { addOutline(outline) }) { with(glow.value) { draw(reveal.light, corners, colors.isDark) } }
-                        canvas.restore()
-                    }
-                }
+            VoiceMessageStyle.Standard ->
+                drawOutline(outline, scheme.secondaryContainer.copy(alpha = fillAlpha * body))
+            VoiceMessageStyle.Outlined ->
                 drawOutline(
                     outline,
                     SolidColor(if (increased) scheme.onSurfaceVariant else scheme.outlineVariant),
                     alpha = (if (isPending) 0.55f else 1f) * body,
                     style = Stroke(1.dp.toPx()),
                 )
-            }
         }
     }
 }

@@ -22,6 +22,12 @@ import ai.opencode.feature.composer.DictationLatency
 import ai.opencode.feature.composer.DictationLevels
 import ai.opencode.server.model.OpenCodeDelivery
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
@@ -404,6 +410,7 @@ fun DictationScopeBar(
 /** After a tap opens the bar, a quick second tap on the mic would land on a bar button; they ignore taps this long. */
 private const val TAP_GUARD_MILLIS = 400L
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun RoundBarButton(
     symbol: SFSymbol,
@@ -452,9 +459,13 @@ private fun RoundBarButton(
             Modifier.motionPress(interactions).size(diameter.dp).clip(OpenCodeShape.circle).background(background).indication(interactions, ripple()),
             contentAlignment = Alignment.Center,
         ) {
+            val swapSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
             AnimatedContent(
                 targetState = ControlGlyph(if (showsProgress) null else symbol.sfName, glyph.dp, 0f),
-                transitionSpec = { controlGlyphSwap(reduceMotion) },
+                transitionSpec = {
+                    (fadeIn(swapSpec, initialAlpha = 0f) + scaleIn(swapSpec, initialScale = 0.85f)) togetherWith
+                        (fadeOut(swapSpec) + scaleOut(swapSpec, targetScale = 0.85f))
+                },
                 contentAlignment = Alignment.Center,
                 label = "barButtonGlyph",
             ) { shown ->

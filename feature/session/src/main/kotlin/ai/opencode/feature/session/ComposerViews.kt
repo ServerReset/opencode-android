@@ -586,9 +586,11 @@ internal fun Modifier.blockTouches(): Modifier = pointerInput(Unit) {
 // region Control label
 
 /**
- * A trailing control's glyph in its circle. The circle grows with the font scale up to 44 dp; the
- * 48 dp target comes from the enclosing control.
+ * A trailing control's glyph on a stock Material surface: one fixed face (growing with the font
+ * scale to 46 dp inside its 48 dp target), glyphs swapping on the scheme's effects spring. The
+ * enclosing control owns touch and semantics.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ComposerControlLabel(
     systemImage: String,
@@ -599,39 +601,38 @@ fun ComposerControlLabel(
     glyphSize: Dp = 18.dp,
     visualOffsetX: Float = 0f,
     glyphRise: Float = 0f,
-    faceDiameter: Float = ComposerTunables.buttonDiameter,
 ) {
-    val reduceMotion = rememberReduceMotion()
     val fontScale = LocalDensity.current.fontScale
-    // Grows with the font scale up to 44 (Send's bigger face up to 46), inside its 48 dp target.
-    val diameter = min(fontScale * faceDiameter, max(44f, faceDiameter + 6f))
+    val diameter = min(fontScale * ComposerTunables.faceDiameter, 46f)
     // Body grows 28/17 by Accessibility 1, where the glyph stops.
     val textScale = min(fontScale, 28f / 17f)
-    Box(
-        modifier
-            .offset(x = visualOffsetX.dp)
-            .size(diameter.dp)
-            // The desktop's submit button: a rounded square, not a circle.
-            .clip(RoundedCornerShape(8.dp))
-            .background(background),
-        contentAlignment = Alignment.Center,
+    val swapSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    Surface(
+        modifier = modifier.offset(x = visualOffsetX.dp).size(diameter.dp),
+        shape = RoundedCornerShape(12.dp),
+        color = background,
     ) {
-        AnimatedContent(
-            targetState = ControlGlyph(if (showsProgress) null else systemImage, glyphSize, glyphRise),
-            transitionSpec = { controlGlyphSwap(reduceMotion) },
-            contentAlignment = Alignment.Center,
-            label = "composerControlGlyph",
-        ) { glyph ->
-            if (glyph.symbol == null) {
-                CircularProgressIndicator(Modifier.size(16.dp), color = foreground, strokeWidth = 2.dp)
-            } else {
-                OpenCodeIcon(
-                    glyph.symbol,
-                    contentDescription = null,
-                    size = (glyph.size.value * textScale).dp,
-                    tint = foreground,
-                    modifier = Modifier.offset(y = (-glyph.rise * textScale).dp),
-                )
+        Box(contentAlignment = Alignment.Center) {
+            AnimatedContent(
+                targetState = ControlGlyph(if (showsProgress) null else systemImage, glyphSize, glyphRise),
+                transitionSpec = {
+                    (fadeIn(swapSpec, initialAlpha = 0f) + scaleIn(swapSpec, initialScale = 0.85f)) togetherWith
+                        (fadeOut(swapSpec) + scaleOut(swapSpec, targetScale = 0.85f))
+                },
+                contentAlignment = Alignment.Center,
+                label = "composerControlGlyph",
+            ) { glyph ->
+                if (glyph.symbol == null) {
+                    CircularProgressIndicator(Modifier.size(16.dp), color = foreground, strokeWidth = 2.dp)
+                } else {
+                    OpenCodeIcon(
+                        glyph.symbol,
+                        contentDescription = null,
+                        size = (glyph.size.value * textScale).dp,
+                        tint = foreground,
+                        modifier = Modifier.offset(y = (-glyph.rise * textScale).dp),
+                    )
+                }
             }
         }
     }
@@ -641,32 +642,10 @@ fun ComposerControlLabel(
 internal data class ControlGlyph(val symbol: String?, val size: Dp, val rise: Float)
 
 /**
- * Send's arrow rises into the face and leaves upward as the message goes (down when the draft
- * empties); every other glyph grows in and shrinks out.
+ * The trailing slot's face. Send, Stop, Call and Mic share one face; a change of control blends
+ * the colours on the scheme's effects spring and swaps the glyph, so the slot reads as one button.
  */
-internal fun AnimatedContentTransitionScope<ControlGlyph>.controlGlyphSwap(reduceMotion: Boolean): ContentTransform {
-    if (reduceMotion) return fadeIn(tween(0)) togetherWith fadeOut(tween(0))
-    val arrow = "arrow.up"
-    val fadeIn = fadeIn(Motion.easeOut(Motion.fadeFast, delaySeconds = 0.04))
-    val fadeOut = fadeOut(Motion.easeOut(Motion.fadeFast))
-    val enter = if (targetState.symbol == arrow) {
-        slideInVertically(Motion.microIn.animation(MotionPhase.Enter, false)) { it } + fadeIn
-    } else {
-        scaleIn(Motion.microIn.animation(MotionPhase.Enter, false), initialScale = 0.4f) + fadeIn
-    }
-    val exit = when {
-        initialState.symbol != arrow -> scaleOut(Motion.microOut.animation(MotionPhase.Exit, false), targetScale = 0.4f) + fadeOut
-        targetState.symbol == "stop.fill" || targetState.symbol == null ->
-            slideOutVertically(Motion.microOut.animation(MotionPhase.Exit, false)) { -it * 3 / 2 } + fadeOut
-        else -> slideOutVertically(Motion.microOut.animation(MotionPhase.Exit, false)) { it } + fadeOut
-    }
-    return (enter togetherWith exit).using(SizeTransform(clip = false))
-}
-
-/**
- * The trailing slot's face. Send, Stop and Call share one size, and a change of control blends
- * the colours, swaps the glyph and gives the face a small press, so the slot reads as one button.
- */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ComposerTrailingLabel(
     control: ComposerTrailingControl,
@@ -674,41 +653,21 @@ fun ComposerTrailingLabel(
     visualOffsetX: Float,
     modifier: Modifier = Modifier,
 ) {
-    val reduceMotion = rememberReduceMotion()
-    val colors = OpenCodeTheme.colors
     val isMic = control == ComposerTrailingControl.Mic
     val dimmedSend = control == ComposerTrailingControl.Send(enabled = false)
-    val blend = Motion.swap.animation<Color>(MotionPhase.Enter, reduceMotion)
+    val blend = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
     val foreground by animateColorAsState(control.foreground(), blend, label = "trailingForeground")
     val background by animateColorAsState(
         if (dimmedSend) MaterialTheme.colorScheme.surfaceContainerHighest else control.background(),
         blend,
         label = "trailingBackground",
     )
-    val diameter by animateFloatAsState(
-        if (isMic) ComposerTunables.buttonDiameter else ComposerTunables.faceDiameter,
-        Motion.layout.animation(MotionPhase.Enter, reduceMotion),
-        label = "trailingDiameter",
-    )
-    val press = remember { Animatable(1f) }
-    val symbol = control.symbolName
-    var shown by remember { mutableStateOf(symbol) }
-    LaunchedEffect(symbol, reduceMotion) {
-        if (shown == symbol) return@LaunchedEffect
-        shown = symbol
-        if (reduceMotion) return@LaunchedEffect
-        press.animateTo(0.9f, Motion.easeOut(0.08))
-        press.animateTo(1f, Motion.microIn.animation(MotionPhase.Enter, false))
-    }
     ComposerControlLabel(
-        systemImage = symbol,
+        systemImage = control.symbolName,
         showsProgress = showsProgress,
         foreground = foreground,
         background = background,
-        modifier = modifier.graphicsLayer {
-            scaleX = press.value
-            scaleY = press.value
-        },
+        modifier = modifier,
         glyphSize = when (control) {
             ComposerTrailingControl.Stop -> 24.dp
             ComposerTrailingControl.Mic -> 22.dp
@@ -717,7 +676,6 @@ fun ComposerTrailingLabel(
         visualOffsetX = visualOffsetX,
         // The mic's stand and base weigh its mass low: lifted, its optical centre sits on the end-cap's centre.
         glyphRise = if (isMic) ComposerTunables.micInkRise else 0f,
-        faceDiameter = diameter,
     )
 }
 
