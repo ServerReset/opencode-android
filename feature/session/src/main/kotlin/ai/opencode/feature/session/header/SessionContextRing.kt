@@ -2,13 +2,9 @@ package ai.opencode.feature.session.header
 
 import ai.opencode.feature.session.R
 import ai.opencode.core.strings.localized
-import ai.opencode.core.motion.Motion
-import ai.opencode.core.motion.rememberReduceMotion
 import ai.opencode.core.ui.OpenCodeTheme
 import ai.opencode.core.ui.appFormattingLocale
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -16,7 +12,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -31,10 +26,11 @@ import kotlin.math.roundToInt
  * carries [SessionContextText.accessibilityValue].
  *
  * @param fraction tokens used over the context limit (clamped to 0…1 for drawing).
- * @param modifier size it here (the ring fills its bounds, inset by half the line width).
+ * @param modifier size it here.
  * @param lineWidth Stroke width.
  * @param trackOpacity the unfilled track's opacity; doubled under high contrast.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SessionContextRing(
     fraction: Double,
@@ -42,31 +38,24 @@ fun SessionContextRing(
     lineWidth: Dp = 3.5.dp,
     trackOpacity: Double = 0.2,
 ) {
-    val reduceMotion = rememberReduceMotion()
     val colors = OpenCodeTheme.colors
     val clamped = fraction.coerceIn(0.0, 1.0).toFloat()
     val animated by animateFloatAsState(
         targetValue = clamped,
-        // The reduced fade under Reduce Motion.
-        animationSpec = Motion.layout.animation(reduceMotion = reduceMotion),
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>(),
         label = "contextRing",
     )
     val track = colors.text.copy(alpha = (if (colors.highContrast) trackOpacity * 2 else trackOpacity).toFloat().coerceIn(0f, 1f))
     val tint = SessionContextRing.tint(fraction, colors.isDark, colors.text, colors.destructive)
-    Canvas(modifier.padding(lineWidth / 2).clearAndSetSemantics {}) {
-        val width = lineWidth.toPx()
-        drawCircle(color = track, radius = size.minDimension / 2, style = Stroke(width))
-        // Butt ends read as a gauge rather than a spinner.
-        drawArc(
-            color = tint,
-            startAngle = -90f,
-            sweepAngle = 360f * animated,
-            useCenter = false,
-            topLeft = androidx.compose.ui.geometry.Offset((size.width - size.minDimension) / 2, (size.height - size.minDimension) / 2),
-            size = androidx.compose.ui.geometry.Size(size.minDimension, size.minDimension),
-            style = Stroke(width, cap = StrokeCap.Butt),
-        )
-    }
+    // The stock determinate indicator; butt ends read as a gauge rather than a spinner.
+    CircularProgressIndicator(
+        progress = { animated },
+        modifier = modifier.clearAndSetSemantics {},
+        color = tint,
+        strokeWidth = lineWidth,
+        trackColor = track,
+        strokeCap = StrokeCap.Butt,
+    )
 }
 
 
@@ -75,13 +64,13 @@ fun SessionContextRing(
  * part of the header, so here it is M3's determinate circular progress indicator: the same fill and
  * tint as [SessionContextRing], over a full `outlineVariant` track, so it always reads as a ring.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SessionContextGauge(fraction: Double, modifier: Modifier = Modifier) {
-    val reduceMotion = rememberReduceMotion()
     val colors = OpenCodeTheme.colors
     val animated by animateFloatAsState(
         targetValue = fraction.coerceIn(0.0, 1.0).toFloat(),
-        animationSpec = Motion.layout.animation(reduceMotion = reduceMotion),
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>(),
         label = "contextGauge",
     )
     CircularProgressIndicator(

@@ -11,7 +11,6 @@ import ai.opencode.core.motion.transitionBlur
 
 import ai.opencode.core.files.AttachmentFileType
 import ai.opencode.core.motion.Motion
-import ai.opencode.core.motion.AmbientClock
 import ai.opencode.core.motion.MotionRole
 import ai.opencode.core.motion.MotionTransition
 import ai.opencode.core.motion.motionPressEffect
@@ -918,34 +917,25 @@ private fun SendButton(state: ShareModel.State, onSend: () -> Unit, reduceMotion
     }
 }
 
-/**
- * The sending arc, drawn in the background colour on the label-coloured circle. It turns once
- * per half of the ambient sweep, and holds still under Reduce Motion.
- */
+/** The sending arc: the stock indeterminate indicator on the label-coloured circle (still under Reduce Motion). */
 @Composable
 private fun SendingSpinner(color: androidx.compose.ui.graphics.Color) {
     val reduceMotion = rememberReduceMotion()
-    val transition = rememberInfiniteTransition(label = "spinner")
-    val turn by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(Motion.millis(AmbientClock.sweepPeriod / 2), easing = LinearEasing), RepeatMode.Restart),
-        label = "spinnerAngle",
-    )
-    val angle = if (reduceMotion) 0f else turn
-    Canvas(Modifier.size(15.dp).semantics { hideFromAccessibility() }) {
-        val stroke = 2.2.dp.toPx()
-        rotate(angle) {
-            drawArc(
-                color = color,
-                startAngle = 0f,
-                sweepAngle = 0.72f * 360f,
-                useCenter = false,
-                topLeft = Offset(stroke / 2, stroke / 2),
-                size = Size(size.width - stroke, size.height - stroke),
-                style = Stroke(width = stroke, cap = StrokeCap.Round),
-            )
-        }
+    if (reduceMotion) {
+        CircularProgressIndicator(
+            progress = { 0.72f },
+            modifier = Modifier.size(15.dp).semantics { hideFromAccessibility() },
+            color = color,
+            strokeWidth = 2.2.dp,
+            strokeCap = StrokeCap.Round,
+        )
+    } else {
+        CircularProgressIndicator(
+            modifier = Modifier.size(15.dp).semantics { hideFromAccessibility() },
+            color = color,
+            strokeWidth = 2.2.dp,
+            strokeCap = StrokeCap.Round,
+        )
     }
 }
 
