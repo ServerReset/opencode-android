@@ -41,6 +41,7 @@ import ai.opencode.feature.voice.VoiceStoreOf
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.runtime.mutableFloatStateOf
@@ -285,7 +286,11 @@ private fun HomeLayout(
         content = {
             ai.opencode.feature.composer.OpenCodeSheetPane(ComposerTunables.horizontalMargin.dp, Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxSize()) {
-                    Box(Modifier.fillMaxSize().padding(bottom = if (catchUp == null) HOME_FAB_RESERVE else 0.dp)) {
+                    // The FAB reserve shrinks as the IME rises: the composer rides the
+                    // keys with only its keyboard gap above them, no dead FAB space.
+                    val imeBottom = with(density) { WindowInsets.ime.getBottom(density).toDp() }
+                    val fabReserve = if (catchUp == null) (HOME_FAB_RESERVE - imeBottom).coerceAtLeast(0.dp) else 0.dp
+                    Box(Modifier.fillMaxSize().padding(bottom = fabReserve)) {
                         HomeSessionStack(store, view, usesSidebar, onCatchUpOpen = {
                             controller.captureCardThen {
                                 if (store.state.catchUp != null) store.send(HomeFeature.Action.catchUpOpenTapped)

@@ -323,10 +323,10 @@ fun SessionDrawerContainer(
                     .width(width)
                     .fillMaxHeight()
                     .align(Alignment.CenterStart)
-                    .zIndex(if (modal && drawerShows && (entering || drawerHeldOpen || motion.isPresented || motion.isCardMoving)) 1f else 0f)
+                    .zIndex(if (modal && drawerShows && (entering || drawerHeldOpen || motion.isPresented || motion.progress > 0f)) 1f else 0f)
                     .layout { measurable, constraints ->
                         val placeable = measurable.measure(constraints)
-                        val placed = drawerShows && (!modal || entering || drawerHeldOpen || motion.isPresented || motion.isCardMoving)
+                        val placed = drawerShows && (!modal || entering || drawerHeldOpen || motion.isPresented || motion.progress > 0f)
                         if (placed) {
                             layout(constraints.maxWidth, constraints.maxHeight) { placeable.placeRelative(0, 0) }
                         } else {

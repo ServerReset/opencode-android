@@ -328,6 +328,9 @@ class DrawerMotionState(
                         callbacks.onPresentationChanged(open)
                     }
                 }
+                // The anchored state settled: nothing is moving any more, whatever path
+                // (a cancelled settle job must not leave the card "moving" for good).
+                movingState.value = false
                 // A programmatic settle already fired its arrival synchronously (or fires it
                 // from its continuation); a late emission must not fire it again.
                 if (programmaticSettle) return@collect
