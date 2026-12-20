@@ -140,7 +140,7 @@ internal fun SessionComposerEnv.ComposerFabBar() {
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             host.onPushedBack?.let { back ->
                 IconButton(onClick = back) {
@@ -151,17 +151,17 @@ internal fun SessionComposerEnv.ComposerFabBar() {
                 }
             }
             // The composer survives a server switch; the new detail needs its own chip mount to request agents.
-            // The agent chip yields width first (its names run short); the model chip keeps up to 120dp.
-            if (agentSelection) key(s.taskIdentity) { AgentButton(Modifier.weight(1f, fill = false).widthIn(min = 56.dp)) }
-            ModelButton(enabled = true, modifier = Modifier.widthIn(max = 120.dp))
+            // The agent chip yields width first (its names run short); the model chip keeps 88dp+.
+            if (agentSelection) key(s.taskIdentity) { AgentButton(Modifier.weight(1f, fill = false).widthIn(min = 44.dp)) }
+            ModelButton(enabled = true, modifier = Modifier.widthIn(min = 88.dp, max = 124.dp))
             Spacer(Modifier.weight(1f))
-            IconButton(onClick = { host.onOpenSessions?.invoke() }, modifier = Modifier.size(40.dp).openCodeTapTarget()) {
+            IconButton(onClick = { host.onOpenSessions?.invoke() }, modifier = Modifier.size(36.dp).openCodeTapTarget()) {
                 OpenCodeIcon(
                     SFSymbol.Line3Horizontal,
                     contentDescription = stringResource(R.string.session_open_sessions_description),
                 )
             }
-            IconButton(onClick = { host.onCatchUpOpen?.invoke() }, modifier = Modifier.size(40.dp).openCodeTapTarget()) {
+            IconButton(onClick = { host.onCatchUpOpen?.invoke() }, modifier = Modifier.size(36.dp).openCodeTapTarget()) {
                 OpenCodeIcon(
                     SFSymbol.ArrowClockwise,
                     contentDescription = stringResource(R.string.session_catch_up_title),
