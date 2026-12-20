@@ -26,6 +26,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
@@ -462,10 +463,10 @@ class MarkdownBlockTests {
         assertEquals(1, heading.level)
 
         val style = markdownStyle(standardColors)
-        // In prose, inline code is `.subheadline` monospaced.
+        // In prose, inline code is monospaced at the body size (no shrink step).
         val paragraphCode = codeSpans(present(heading.text, style))
         assertEquals(listOf(OpenCodeFonts.monospace), paragraphCode.map { it.style.fontFamily })
-        assertEquals(listOf(OpenCodeTextStyles.subheadline.fontSize), paragraphCode.map { it.style.fontSize })
+        assertEquals(listOf(TextUnit.Unspecified), paragraphCode.map { it.style.fontSize })
         assertTrue(paragraphCode.all { it.style.fontWeight == null })
 
         // In a heading it takes the heading's size, monospaced and semibold. Headings are the

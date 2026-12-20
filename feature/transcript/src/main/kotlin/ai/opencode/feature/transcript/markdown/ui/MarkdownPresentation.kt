@@ -438,7 +438,7 @@ object MarkdownPresentation {
             fontStyle = if (run.emphasized) FontStyle.Italic else null,
             fontFamily = if (run.code) OpenCodeFonts.monospace else null,
             // In a heading it takes the heading's size.
-            fontSize = if (run.code && heading == null) OpenCodeTextStyles.subheadline.fontSize else TextUnit.Unspecified,
+            fontSize = TextUnit.Unspecified,
             background = if (run.code) colors.inlineCodeFill else Color.Unspecified,
             textDecoration = if (run.strikethrough) TextDecoration.LineThrough else null,
         )

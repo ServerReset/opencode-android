@@ -305,8 +305,11 @@ class DrawerMotionState(
             draggingState.value = value
         }
     private var ignoresDragUntilItEnds = false
-    private var programmaticSettle = false
+    private var programmaticSettle by mutableStateOf(false)
     private var pendingCommit = false
+
+    /** A programmatic settle is running: a touch must not hijack it (a close that reopens). */
+    val isProgrammaticSettling: Boolean get() = programmaticSettle
 
     init {
         scope.launch {
@@ -394,6 +397,9 @@ class DrawerMotionState(
     fun touchDown() = callbacks.onTouchDown()
 
     fun beginDrag() {
+        // A programmatic close in flight lands first: the next touch belongs to the card
+        // coming back, not to a fresh drawer drag from the still-open offset.
+        if (programmaticSettle && !isPresented) return
         ignoresDragUntilItEnds = false
         programmaticSettle = false
         job?.cancel()
