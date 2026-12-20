@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlin.math.min
 
 /**
  * Port of the wide-window metrics `SessionDrawerContainer` uses: a window at least
@@ -43,6 +44,18 @@ object SidebarMetrics {
 
     /** The rail on a medium window (600-839 dp), so the session beside it keeps room. */
     val mediumWidth: Dp = 280.dp
+
+    /** The narrowest the sidebar drags to. */
+    val minWidth: Dp = 240.dp
+
+    /** The widest the sidebar drags to. */
+    val maxWidth: Dp = 520.dp
+
+    /** Clamps a dragged width, keeping at least 320 dp for the session beside it. */
+    fun clampWidth(widthDp: Float, windowWidth: Dp): Dp {
+        val ceiling = min(maxWidth.value, (windowWidth - 320.dp).value.coerceAtLeast(minWidth.value))
+        return widthDp.coerceIn(minWidth.value, ceiling).dp
+    }
 
     /** Material's breakpoint: expanded gets the full rail, medium a narrower one. */
     val expandedWidth: Dp = 840.dp

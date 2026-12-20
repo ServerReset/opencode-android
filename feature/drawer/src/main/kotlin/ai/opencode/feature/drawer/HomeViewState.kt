@@ -43,6 +43,9 @@ class HomeViewState internal constructor(
     var usesSidebar: Boolean by mutableStateOf(false)
         internal set
 
+    /** The user's dragged sidebar width (dp), until reset by a window resize past the clamp. */
+    var sidebarWidthOverride: Float? by mutableStateOf(null)
+
     /** The app is in the foreground. */
     var isSceneActive: Boolean by mutableStateOf(true)
         internal set

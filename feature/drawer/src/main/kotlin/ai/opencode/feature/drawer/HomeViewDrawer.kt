@@ -92,11 +92,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import ai.opencode.core.ui.OpenCodeAlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -594,53 +597,21 @@ fun HomeDeleteConfirmation(store: StoreOf<HomeFeature.State, HomeFeature.Action>
 }
 
 /**
- * New Session's pill. The symbol's ink sits as far from the pill's leading end as from its top at
- * every text size, so its leading padding shrinks as the symbol grows; the trailing stays
- * `footerPadding`. Disconnected, the label dims (not the capsule) and it takes no taps.
+ * New Session: a stock expressive tonal button at the footer's height, icon and label inside.
+ * Disconnected, the stock disabled colors dim it and it takes no taps.
  */
 @Composable
 private fun DrawerNewSessionButton(enabled: Boolean, onClick: () -> Unit) {
-    val colors = OpenCodeTheme.colors
-    // The label caps at accessibility1 (28 sp over 17 sp body).
-    val fontScale = min(LocalDensity.current.fontScale, 28f / 17f)
-    val glyph = 17f * fontScale
-    val height = DrawerTunables.footerHeight.value
-    val bearing = DrawerTunables.footerGlyphBearing.value * glyph / 17f
-    val rise = DrawerTunables.footerGlyphRise.value * glyph / 17f
-    val scheme = MaterialTheme.colorScheme
-    val tint = if (enabled) scheme.onPrimaryContainer else scheme.onSurfaceVariant
     val newSession = stringResource(R.string.drawer_new_session)
-    Surface(
+    FilledTonalButton(
         onClick = onClick,
         enabled = enabled,
-        shape = androidx.compose.foundation.shape.CircleShape,
-        color = scheme.primaryContainer,
-        contentColor = scheme.onPrimaryContainer,
-        modifier = Modifier
-            .testTag("drawer-new-session")
-            .semantics(mergeDescendants = true) { contentDescription = newSession },
+        modifier = Modifier.heightIn(min = DrawerTunables.footerHeight).testTag("drawer-new-session"),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 10.dp),
     ) {
-        Row(
-            Modifier
-                .heightIn(min = DrawerTunables.footerHeight)
-                .padding(start = max(4f, (height - glyph) / 2 - bearing).dp, end = DrawerTunables.footerPadding),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            OpenCodeIcon(
-                SFSymbol.SquareAndPencil,
-                contentDescription = null,
-                size = glyph.dp,
-                tint = tint,
-                modifier = Modifier.offset(y = -rise.dp),
-            )
-            Text(
-                newSession,
-                style = OpenCodeTextStyles.subheadline.copy(fontWeight = FontWeight.Medium),
-                color = tint,
-                maxLines = 1,
-            )
-        }
+        OpenCodeIcon(SFSymbol.SquareAndPencil, contentDescription = null, size = 18.dp, tint = androidx.compose.material3.LocalContentColor.current)
+        Spacer(Modifier.width(8.dp))
+        Text(newSession, maxLines = 1)
     }
 }
 
@@ -652,10 +623,9 @@ private fun Modifier.swallowingTouches(): Modifier = pointerInput(Unit) {
 }
 
 /**
- * The footer's trailing controls: the call button and Settings in one tonal capsule, the New
- * Session pill's colour and height, each a `footerHeight` square. Without the call button (during a
- * call, or Voice not set up) the capsule is Settings' circle alone: Settings keeps its place, and
- * the call's half folds into it.
+ * The footer's trailing controls: stock tonal icon buttons (call, Settings) at the footer's
+ * height. Without the call button (during a call, or Voice not set up) Settings stands alone
+ * and keeps its place.
  */
 @Composable
 private fun DrawerFooterTrailing(
@@ -688,14 +658,7 @@ private fun DrawerFooterTrailing(
                 Box(Modifier.size(ComposerTunables.buttonDiameter.dp).floatingCallDrawerButton())
             }
         }
-        Surface(
-            shape = RoundedCornerShape(OpenCodeRadius.panel),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            tonalElevation = 1.dp,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AnimatedVisibility(
                     visible = offersCall && showsCall,
                     // The call button comes on layout and goes on collapse.
@@ -712,29 +675,24 @@ private fun DrawerFooterTrailing(
                             fadeOut(MotionRole.Layout.animation(MotionPhase.Exit))
                     },
                 ) {
-                    OpenCodeIconButton(
-                        symbol = SFSymbol.PhoneFill,
-                        contentDescription = stringResource(R.string.drawer_start_voice_call_description),
+                    FilledTonalIconButton(
                         onClick = {
                             // The orb breaks out of this button, not the composer's under the drawer.
                             center.breakoutFrom = center.drawerCallButton
                             store.send(HomeFeature.Action.DrawerCallTapped)
                         },
-                        style = OpenCodeIconButtonStyle.Standard,
-                        size = square,
                         enabled = !disconnected,
-                        modifier = Modifier.testTag("drawer-call"),
-                    )
+                        modifier = Modifier.size(square).testTag("drawer-call"),
+                    ) {
+                        OpenCodeIcon(SFSymbol.PhoneFill, contentDescription = stringResource(R.string.drawer_start_voice_call_description), size = 22.dp, tint = androidx.compose.material3.LocalContentColor.current)
+                    }
                 }
-                OpenCodeIconButton(
-                    symbol = SFSymbol.GearshapeFill,
-                    contentDescription = stringResource(CoreR.string.common_settings),
+                FilledTonalIconButton(
                     onClick = onOpenSettings,
-                    style = OpenCodeIconButtonStyle.Standard,
-                    size = square,
-                    modifier = Modifier.testTag("drawer-settings"),
-                )
-            }
+                    modifier = Modifier.size(square).testTag("drawer-settings"),
+                ) {
+                    OpenCodeIcon(SFSymbol.GearshapeFill, contentDescription = stringResource(CoreR.string.common_settings), size = 22.dp, tint = androidx.compose.material3.LocalContentColor.current)
+                }
         }
     }
 }

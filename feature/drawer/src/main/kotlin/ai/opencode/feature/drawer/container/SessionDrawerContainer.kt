@@ -31,11 +31,16 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.width
@@ -157,6 +162,8 @@ fun SessionDrawerContainer(
     contentSessionID: String? = null,
     isContentPushed: Boolean = false,
     isSheetPresented: Boolean = false,
+    /** A divider drag on the large sidebar, reporting the new width in dp; `null` fixes it. */
+    onSidebarResize: ((Float) -> Unit)? = null,
 ) {
     val motion = controller.motion
     val density = LocalDensity.current
@@ -348,11 +355,16 @@ fun SessionDrawerContainer(
                 Surface(
                     modifier = Modifier.fillMaxSize().padding(FloatingPanelMargin),
                     shape = RoundedCornerShape(FloatingPanelCorner),
-                    color = chromeBackground,
+                    // The board carries the app's own background color; elevation and the
+                    // canvas gap around it set it apart, in both modes.
+                    color = colors.canvas,
                     shadowElevation = FloatingPanelElevation,
                     tonalElevation = 2.dp,
                 ) {
                     CompositionLocalProvider(LocalDrawerHidden provides drawerHidden) { drawer() }
+                }
+                if (sidebarShown != null && onSidebarResize != null && controller.isSidebarVisible) {
+                    SidebarResizeDivider(widthDp = width.value, rtl = rtl, onResize = onSidebarResize)
                 }
             }
         }
@@ -575,6 +587,36 @@ fun rememberSessionDrawerController(initiallyPresented: Boolean = false): Sessio
     val motion = rememberDrawerMotionState(initiallyPresented)
     val stack = rememberCatchUpStackController()
     return remember(scope, motion, stack) { SessionDrawerController(scope, motion, stack) }
+}
+
+/** The grabbable seam between the floating sidebar and the pushed session (large windows). */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun BoxScope.SidebarResizeDivider(widthDp: Float, rtl: Boolean, onResize: (Float) -> Unit) {
+    val density = LocalDensity.current
+    val currentOnResize by rememberUpdatedState(onResize)
+    val currentWidth by rememberUpdatedState(widthDp)
+    val dragState = rememberDraggableState { deltaPx ->
+        val deltaDp = deltaPx / density.density * if (rtl) -1f else 1f
+        currentOnResize(currentWidth + deltaDp)
+    }
+    Box(
+        Modifier
+            .align(Alignment.CenterEnd)
+            .width(28.dp)
+            .fillMaxHeight()
+            .draggable(dragState, Orientation.Horizontal)
+            .semantics { contentDescription = "Resize sidebar" },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier
+                .width(4.dp)
+                .height(56.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(MaterialTheme.colorScheme.outlineVariant),
+        )
+    }
 }
 
 /** The card's leading edge at the sidebar's (read in layout only, so the toggle never recomposes the card). */
