@@ -152,15 +152,15 @@ internal fun SessionComposerEnv.ComposerFabBar() {
             }
             // The composer survives a server switch; the new detail needs its own chip mount to request agents.
             if (agentSelection) key(s.taskIdentity) { AgentButton() }
-            ModelButton(enabled = true)
-            Spacer(Modifier.weight(1f))
-            IconButton(onClick = { host.onOpenSessions?.invoke() }) {
+            ModelButton(enabled = true, modifier = Modifier.weight(1f, fill = false))
+            Spacer(Modifier.weight(0.1f))
+            IconButton(onClick = { host.onOpenSessions?.invoke() }, modifier = Modifier.size(40.dp).openCodeTapTarget()) {
                 OpenCodeIcon(
                     SFSymbol.Line3Horizontal,
                     contentDescription = stringResource(R.string.session_open_sessions_description),
                 )
             }
-            IconButton(onClick = { host.onCatchUpOpen?.invoke() }) {
+            IconButton(onClick = { host.onCatchUpOpen?.invoke() }, modifier = Modifier.size(40.dp).openCodeTapTarget()) {
                 OpenCodeIcon(
                     SFSymbol.ArrowClockwise,
                     contentDescription = stringResource(R.string.session_catch_up_title),
