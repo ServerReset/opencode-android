@@ -47,6 +47,16 @@ data class MotionSpring(val duration: Double, val bounce: Double = 0.0) {
     companion object {
         fun fromResponse(response: Double, dampingFraction: Double): MotionSpring =
             MotionSpring(response, if (dampingFraction <= 1) 1 - dampingFraction else 1 / dampingFraction - 1)
+
+        /** A Compose [SpringSpec] as a [MotionSpring]: `duration = 2π/√stiffness`, `bounce = 1 − dampingRatio`. Non-spring specs read as the reduced fade. */
+        fun fromComposeSpring(spec: FiniteAnimationSpec<*>): MotionSpring {
+            val spring = spec as? SpringSpec<*> ?: return MotionSpring(MotionTunables.reducedDuration.value, 0.0)
+            val omega = kotlin.math.sqrt(spring.stiffness.toDouble())
+            return MotionSpring(
+                duration = 2 * kotlin.math.PI / kotlin.math.max(omega, 0.01),
+                bounce = (1 - spring.dampingRatio.toDouble()).coerceIn(-0.99, 0.99),
+            )
+        }
     }
 }
 

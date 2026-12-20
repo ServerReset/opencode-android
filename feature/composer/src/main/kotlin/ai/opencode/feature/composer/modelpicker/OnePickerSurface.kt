@@ -9,7 +9,6 @@ import ai.opencode.core.ui.OpenCodeSurfaces
 import ai.opencode.core.ui.openCodeHairline
 import ai.opencode.core.haptics.Haptic
 import ai.opencode.core.haptics.HapticEffect
-import ai.opencode.core.motion.Motion
 import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.core.ui.OpenCodeTextStyles
 import ai.opencode.core.ui.OpenCodeTheme
@@ -657,7 +656,7 @@ private fun OnePickerPanelContent(
                     onEvent = onEvent,
                     onHideKeyboard = {
                         focusManager.clearFocus()
-                        controller.dismissDockedKeyboardTracking(Motion.keyboard.curve().duration)
+                        controller.dismissDockedKeyboardTracking()
                         onHideKeyboard()
                     },
                     onSubmit = {
@@ -830,7 +829,7 @@ private fun OnePickerSearchBar(
                 onChange = { translation ->
                     if (focused && translation.y > 24 && !sheetDragging) {
                         focusManager.clearFocus()
-                        controller.dismissDockedKeyboardTracking(Motion.keyboard.curve().duration)
+                        controller.dismissDockedKeyboardTracking()
                     } else if (!focused && !isSheetFallback && translation.y > 4) {
                         if (!sheetDragging) {
                             sheetDragging = true

@@ -1,7 +1,10 @@
 package ai.opencode.feature.composer.modelpicker
 
-import ai.opencode.core.motion.Motion
+import ai.opencode.core.motion.MotionSpring
 import ai.opencode.core.motion.MotionTunables
+import ai.opencode.core.motion.OpenCodeMotionScheme
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -31,9 +34,20 @@ class OnePickerMotion(pose: OnePickerSimulation.FramePose) {
  * [FrameAction.Stop]; the surface reports the IME's target frame through
  * [handleKeyboardFrameChange].
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Stable
-class OnePickerController {
+class OnePickerController(
+    /** The expressive tiers the simulation's springs come from; Reduce Motion rides the simulation's own reduced path. */
+    private val motionScheme: MotionScheme = OpenCodeMotionScheme(),
+) {
     enum class FrameAction { Continue, Stop }
+
+    private val openSpring: MotionSpring = MotionSpring.fromComposeSpring(motionScheme.slowSpatialSpec<Float>())
+    // Default-spatial: the fold lands on the chip rect, and the fast tier's overshoot reads as a jump there.
+    private val closeSpring: MotionSpring = MotionSpring.fromComposeSpring(motionScheme.defaultSpatialSpec<Float>())
+    private val detentSpring: MotionSpring = MotionSpring.fromComposeSpring(motionScheme.defaultSpatialSpec<Float>())
+    // The keyboard ride tracks the IME: default-spatial, not the bouncier fast tier, so a mid-close retarget never jumps a frame.
+    private val keyboardSpring: MotionSpring = MotionSpring.fromComposeSpring(motionScheme.defaultSpatialSpec<Float>())
 
     /** Stepped every frame, so unobserved: views read the coarse mirrors below, set only when they change. */
     val simulation = OnePickerSimulation()
@@ -191,11 +205,11 @@ class OnePickerController {
 
     private fun launchSimulation() {
         simulation.launchOpen(
-            openDuration = Motion.panelOpen.curve().duration,
-            openBounce = Motion.panelOpen.curve().bounce,
+            openDuration = openSpring.duration,
+            openBounce = openSpring.bounce,
             widthDuration = OnePickerTiming.widthDuration,
-            bottomDuration = Motion.keyboard.curve().duration,
-            contentDuration = Motion.panelOpen.curve().duration,
+            bottomDuration = keyboardSpring.duration,
+            contentDuration = openSpring.duration,
             reduceFadeDuration = MotionTunables.reducedDuration.value,
         )
         syncPoseWithoutAnimation()
@@ -216,9 +230,9 @@ class OnePickerController {
         awaitsKeyboardCloseSync = matchingKeyboardSpring
         closeSyncWaitElapsed = 0.0
         val closeDuration = if (matchingKeyboardSpring) {
-            Motion.keyboard.curve().duration
+            keyboardSpring.duration
         } else {
-            Motion.panelClose.curve().duration
+            closeSpring.duration
         }
         val holdBottomForRisingKeys = matchingKeyboardSpring &&
             !keepsKeyboard &&
@@ -229,7 +243,7 @@ class OnePickerController {
             keepsKeyboard = keepsKeyboard,
             holdBottomUntilKeyboardSync = holdBottomForRisingKeys,
             closeDuration = closeDuration,
-            contentOutDuration = Motion.panelClose.curve().duration,
+            contentOutDuration = closeSpring.duration,
             reduceFadeDuration = MotionTunables.reducedDuration.value,
         )
         syncPoseWithoutAnimation()
@@ -248,9 +262,9 @@ class OnePickerController {
         if (simulation.phase != OnePickerSimulation.Phase.Closing) return
         awaitsKeyboardCloseSync = matchingKeyboardSpring
         val closeDuration = if (matchingKeyboardSpring) {
-            Motion.keyboard.curve().duration
+            keyboardSpring.duration
         } else {
-            Motion.panelClose.curve().duration
+            closeSpring.duration
         }
         simulation.retargetClose(destinationRect, keepsKeyboard = keepsKeyboard, closeDuration = closeDuration)
         syncPoseWithoutAnimation()
@@ -277,7 +291,7 @@ class OnePickerController {
 
     fun chooseDetent(next: ModelListDetent) {
         if (!simulation.isOpen || next == simulation.detent) return
-        simulation.setDetent(next, duration = Motion.layout.curve().duration, bounce = Motion.layout.curve().bounce)
+        simulation.setDetent(next, duration = detentSpring.duration, bounce = detentSpring.bounce)
         pose = simulation.drawnFrame()
         wantsFrames = true
     }
@@ -303,8 +317,8 @@ class OnePickerController {
     private fun settleDragAtDetent() {
         simulation.setDetent(
             simulation.detent,
-            duration = Motion.release.curve().duration,
-            bounce = Motion.release.curve().bounce,
+            duration = closeSpring.duration,
+            bounce = closeSpring.bounce,
         )
         pose = simulation.drawnFrame()
         wantsFrames = true
@@ -342,11 +356,11 @@ class OnePickerController {
             vy = velocityY,
             dragCloses = OnePickerTunables.DRAG_CLOSES,
             throwCloses = OnePickerTunables.THROW_CLOSES,
-            // Let go, it settles at a rest on the release spring, carrying the finger's speed.
-            detentDuration = Motion.release.curve().duration,
-            detentBounce = Motion.release.curve().bounce,
-            closeDuration = Motion.panelClose.curve().duration,
-            contentOutDuration = Motion.panelClose.curve().duration,
+            // Let go, it settles at a rest on the expressive default-spatial spring, carrying the finger's speed.
+            detentDuration = closeSpring.duration,
+            detentBounce = closeSpring.bounce,
+            closeDuration = closeSpring.duration,
+            contentOutDuration = closeSpring.duration,
             destinationRect = destinationRect,
             keepsKeyboard = keepsKeyboard,
         )
@@ -373,7 +387,7 @@ class OnePickerController {
         if (updated == simulation.metrics) return
         simulation.metrics = updated
         if (simulation.isOpen && !simulation.isDragging) {
-            simulation.setDetent(simulation.detent, duration = Motion.layout.curve().duration, bounce = Motion.layout.curve().bounce)
+            simulation.setDetent(simulation.detent, duration = detentSpring.duration, bounce = detentSpring.bounce)
             wantsFrames = true
         }
         syncObservedPhase()
@@ -398,7 +412,7 @@ class OnePickerController {
                 simulation.retargetClose(
                     fallbackDest,
                     keepsKeyboard = false,
-                    closeDuration = Motion.keyboard.curve().duration,
+                    closeDuration = keyboardSpring.duration,
                 )
             }
         }
@@ -445,29 +459,29 @@ class OnePickerController {
         onDidSettleClosed?.invoke()
     }
 
-    fun dismissDockedKeyboardTracking(rideDuration: Double = Motion.keyboard.curve().duration) {
+    fun dismissDockedKeyboardTracking(rideDuration: Double? = null) {
         searchFocused = false
         if (!simulation.isOpen) return
-        simulation.updateKeyboardTop(null, rideDuration = rideDuration)
+        simulation.updateKeyboardTop(null, rideDuration = rideDuration ?: keyboardSpring.duration)
         pose = simulation.drawnFrame()
         wantsFrames = true
     }
 
     /**
      * The keyboard is moving to [endScreenFrame] (null or off screen: leaving). Only retargets the
-     * springs; the next frame draws. Rides `Motion.keyboard`'s curve.
+     * springs; the next frame draws. Rides the expressive default-spatial spring.
      */
     fun handleKeyboardFrameChange(endScreenFrame: Rect?) {
-        val ride = Motion.keyboard.curve().springParameters
+        val ride = keyboardSpring
         val omega = ride.omega
-        val zeta = ride.zeta
+        val zeta = ride.dampingRatio.toDouble()
         if (simulation.phase == OnePickerSimulation.Phase.Closing && awaitsKeyboardCloseSync) {
             awaitsKeyboardCloseSync = false
             closeSyncWaitElapsed = 0.0
             simulation.retargetClose(
                 simulation.metrics.sourceRect,
                 keepsKeyboard = simulation.metrics.keyboardTop != null,
-                closeDuration = Motion.keyboard.curve().duration,
+                closeDuration = keyboardSpring.duration,
                 omega = omega,
                 zeta = zeta,
             )
@@ -482,12 +496,12 @@ class OnePickerController {
         if (!simulation.isOpen) return
         val end = endScreenFrame
         if (end == null || end.height <= 80f || end.top >= screenHeight - 60 || !searchFocused) {
-            simulation.updateKeyboardTop(null, Motion.keyboard.curve().duration, omega, zeta)
+            simulation.updateKeyboardTop(null, keyboardSpring.duration, omega, zeta)
             wantsFrames = true
             return
         }
         val topInSpace = (end.top + windowFrameInSpace.top).toDouble()
-        simulation.updateKeyboardTop(topInSpace, Motion.keyboard.curve().duration, omega, zeta)
+        simulation.updateKeyboardTop(topInSpace, keyboardSpring.duration, omega, zeta)
         wantsFrames = true
     }
 
@@ -515,7 +529,7 @@ class OnePickerController {
         simulation.retargetClose(
             destination,
             keepsKeyboard = false,
-            closeDuration = Motion.keyboard.curve().duration,
+            closeDuration = keyboardSpring.duration,
             omega = omega,
             zeta = zeta,
         )
