@@ -210,17 +210,27 @@ fun SessionDrawerContainer(
     }
 
     val cardLayer = rememberGraphicsLayer()
+    // Recording the card for its exit picture only happens outside Catch Up: nested inside
+    // the stack's own recording layer the inner record drops the content (blank cards).
+    val cardRecording = remember { mutableStateOf(true) }
     // One composed session moves between the full-screen card and Catch Up's stack, so entering and
     // leaving Catch Up never rebuilds it.
     val cardContent = remember(cardLayer, keyboardHold, panRegions) {
         movableContentOf {
+            val recordCard = cardRecording.value
             Box(
                 Modifier
                     .fillMaxSize()
-                    .drawWithContent {
-                        cardLayer.record { this@drawWithContent.drawContent() }
-                        drawLayer(cardLayer)
-                    }
+                    .then(
+                        if (recordCard) {
+                            Modifier.drawWithContent {
+                                cardLayer.record { this@drawWithContent.drawContent() }
+                                drawLayer(cardLayer)
+                            }
+                        } else {
+                            Modifier
+                        },
+                    )
                     // A card the keyboard is leaving, or drawer search owning it, lays out as if
                     // there were no keyboard (the session's `imePadding` sees it consumed).
                     .then(if (keyboardHold.excludesKeyboard) Modifier.consumeWindowInsets(WindowInsets.ime) else Modifier),
@@ -242,6 +252,7 @@ fun SessionDrawerContainer(
     val exiting = catchUp == null && controller.catchUp != null
     val stackStage = catchUp ?: if (exiting || exitMorph) controller.lastStage else null
     val cardInStack = catchUp != null
+    cardRecording.value = !cardInStack
     val chromeMounted = catchUp != null || exiting || exitMorph
     // Catch Up began this pass; its fade starts in this pass's effects.
     val entering = catchUp != null && controller.catchUp == null

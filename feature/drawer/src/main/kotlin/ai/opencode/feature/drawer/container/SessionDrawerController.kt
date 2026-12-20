@@ -164,8 +164,11 @@ class SessionDrawerController internal constructor(
         catchUpStack.settle()
         // Finishing Catch Up: the last card has already flown away (`liveAlpha == 0`).
         val liveHidden = catchUp != null && catchUpStack.liveAlpha <= 0.01f
+        // Inside the stack the card layer is not recording (nested records drop content),
+        // so any bitmap there is the pre-Catch-Up session's picture, never this card's.
+        val inStack = catchUpStack.currentStage != null
         val layer = cardLayer
-        if (layer == null || liveHidden || layer.size.width <= 0 || layer.size.height <= 0) {
+        if (layer == null || liveHidden || inStack || layer.size.width <= 0 || layer.size.height <= 0) {
             pendingCardSnapshot = null
             then()
             return
