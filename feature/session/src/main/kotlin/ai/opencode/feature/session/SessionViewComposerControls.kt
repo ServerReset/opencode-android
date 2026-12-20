@@ -128,7 +128,7 @@ internal fun SessionComposerEnv.ComposerLeadingControls(expanded: Boolean, recor
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 // The composer survives a server switch; the new detail needs its own chip mount to request agents.
-                if (agentSelection) key(s.taskIdentity) { AgentButton(Modifier.weight(1f, fill = false)) }
+                if (agentSelection) key(s.taskIdentity) { AgentButton() }
                 ModelButton(enabled = expanded && !recording, modifier = Modifier.weight(1f, fill = false))
             }
         }
