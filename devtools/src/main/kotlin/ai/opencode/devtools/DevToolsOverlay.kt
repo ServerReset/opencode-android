@@ -76,8 +76,8 @@ fun DevToolsOverlay(modifier: Modifier = Modifier, content: @Composable () -> Un
             AnimatedVisibility(
                 visible = tuning.slowMotion.isSlowed,
                 modifier = Modifier.align(Alignment.TopCenter),
-                enter = fadeIn(tween(150)),
-                exit = fadeOut(tween(150)),
+                enter = fadeIn(ai.opencode.core.motion.MotionRole.Swap.animation()),
+                exit = fadeOut(ai.opencode.core.motion.MotionRole.Swap.animation(ai.opencode.core.motion.MotionPhase.Exit)),
             ) { SlowMotionBadge(tuning.slowMotion.scale) }
             if (tuning.showsDeveloperTools) {
                 val close = { DevTools.tuningStore.send(TuningFeature.Action.DeveloperToolsClosed) }
