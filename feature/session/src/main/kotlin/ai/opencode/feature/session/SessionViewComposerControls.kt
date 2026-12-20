@@ -151,9 +151,10 @@ internal fun SessionComposerEnv.ComposerFabBar() {
                 }
             }
             // The composer survives a server switch; the new detail needs its own chip mount to request agents.
-            if (agentSelection) key(s.taskIdentity) { AgentButton() }
-            ModelButton(enabled = true, modifier = Modifier.weight(1f, fill = false))
-            Spacer(Modifier.weight(0.1f))
+            // The agent chip yields width first (its names run short); the model chip keeps up to 120dp.
+            if (agentSelection) key(s.taskIdentity) { AgentButton(Modifier.weight(1f, fill = false).widthIn(min = 56.dp)) }
+            ModelButton(enabled = true, modifier = Modifier.widthIn(max = 120.dp))
+            Spacer(Modifier.weight(1f))
             IconButton(onClick = { host.onOpenSessions?.invoke() }, modifier = Modifier.size(40.dp).openCodeTapTarget()) {
                 OpenCodeIcon(
                     SFSymbol.Line3Horizontal,
