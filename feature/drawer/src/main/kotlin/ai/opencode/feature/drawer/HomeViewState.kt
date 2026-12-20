@@ -112,8 +112,7 @@ class HomeViewState internal constructor(
     }
 
     /**
-     * The drawer animates search itself (`DrawerSearchPill`). Cancel and Escape clear the search
-     * and bring the title back.
+     * Search lives in the header bar. Cancel and Escape clear the search and bring the title back.
      */
     fun endSearch() {
         keyboardHold?.setDrawerSearching(false)

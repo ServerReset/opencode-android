@@ -57,8 +57,6 @@ import ai.opencode.feature.drawer.list.InboxSidebarList
 import ai.opencode.feature.drawer.list.SelectionHeaderSwap
 import ai.opencode.feature.drawer.list.rememberInboxSidebarOn
 import ai.opencode.feature.drawer.list.selectionActions
-import ai.opencode.feature.drawer.motion.DrawerSearchPill
-import ai.opencode.feature.drawer.motion.DrawerSearchPillDefaults
 import ai.opencode.feature.drawer.motion.drawerPanList
 import ai.opencode.feature.drawer.motion.drawerSearchFocusFade
 import ai.opencode.feature.drawer.motion.drawerSearchTitleFade
