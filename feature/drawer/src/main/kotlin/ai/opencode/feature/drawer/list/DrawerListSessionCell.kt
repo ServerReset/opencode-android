@@ -14,7 +14,6 @@ import ai.opencode.core.ui.SFSymbol
 import ai.opencode.core.ui.accessibilityFocusRequest
 import ai.opencode.feature.drawer.HomeFeature.State.Indicator
 import ai.opencode.feature.drawer.R
-import ai.opencode.feature.drawer.motion.DrawerTimeReveal
 import ai.opencode.feature.drawer.style.DrawerMetrics
 import ai.opencode.feature.drawer.style.DrawerRowEmphasis
 import ai.opencode.feature.drawer.style.DrawerSelectionStyle
@@ -485,7 +484,7 @@ private fun SelectionMark(selection: DrawerSelectionStyle?, cornerRadius: Dp) {
 
 /**
  * The time the reveal uncovers: right-aligned in the gutter the slide opens,
- * [DrawerTimeReveal.SPACING] before the row (mirrored in RTL). Under reduce motion the title
+ * 8 dp before the row (mirrored in RTL). Under reduce motion the title
  * cross-fades into it instead ([DrawerListTitleView]), so this stays hidden.
  */
 @Composable
@@ -502,7 +501,7 @@ private fun RevealedTime(time: String, reducedMotion: Boolean, progress: () -> F
                 val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = androidx.compose.ui.unit.Constraints.Infinity, minHeight = 0))
                 val height = if (constraints.hasBoundedHeight) constraints.maxHeight else placeable.height
                 layout(constraints.minWidth, height) {
-                    val spacing = DrawerTimeReveal.SPACING.dp.roundToPx()
+                    val spacing = 8.dp.roundToPx()
                     // `placeRelative` mirrors in RTL: the gutter is on the leading side either way.
                     placeable.placeRelative(-spacing - placeable.width, (height - placeable.height) / 2)
                 }

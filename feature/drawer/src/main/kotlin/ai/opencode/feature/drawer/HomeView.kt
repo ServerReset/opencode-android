@@ -271,9 +271,6 @@ private fun HomeLayout(
         },
         onCommitted = { haptics.play(Haptic.snap) },
         onTouchDown = { haptics.prepare(Haptic.snap) },
-        onReveal = { phase ->
-            view.timeReveal.update(phase, reach = TIME_REVEAL_REACH * density.fontScale, reducedMotion = currentReducedMotion)
-        },
         contentSessionID = DrawerKeyboard.closingSession(chosen = view.chosenSessionID, shown = selectedSessionID),
         isContentPushed = pushed,
         isSheetPresented = settingsShown || sheetPresented,
@@ -850,7 +847,6 @@ private fun HomeSettingsBack(store: StoreOf<HomeFeature.State, HomeFeature.Actio
     }
 }
 
-private const val TIME_REVEAL_REACH = 76f
 
 /**
  * Voice set up for [server], recomputed whenever a setting it reads changes (Settings changes them

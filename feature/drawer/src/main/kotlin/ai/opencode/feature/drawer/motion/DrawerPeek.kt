@@ -78,65 +78,6 @@ object DrawerTimestamp {
     }
 }
 
-/** A drag on the open drawer that slides the rows to show their times. */
-sealed interface DrawerRevealPhase {
-    data object Began : DrawerRevealPhase
-    /** Translation in dp since the pan was recognized. */
-    data class Changed(val translation: Float) : DrawerRevealPhase
-    data object Ended : DrawerRevealPhase
-}
-
-/**
- * How far a sideways drag on the open drawer has slid the session rows, uncovering their times.
- * Only the rows read it, in their layer blocks, so a drag never recomposes the drawer around them.
- * The rows spring back from where they are on [DrawerRevealPhase.Ended] (the list owns that
- * spring).
- */
-@Stable
-class DrawerTimeReveal {
-    /** The rows' slide in dp; zero under Reduce Motion, where the times fade in place. */
-    var offset: Float by mutableFloatStateOf(0f)
-        private set
-    /** The times' opacity. */
-    var progress: Float by mutableFloatStateOf(0f)
-        private set
-
-    fun update(phase: DrawerRevealPhase, reach: Float, reducedMotion: Boolean) {
-        when (phase) {
-            is DrawerRevealPhase.Changed -> {
-                val translation = phase.translation
-                if (translation <= 0 && offset == 0f && progress == 0f) return
-                if (reducedMotion) {
-                    offset = 0f
-                    progress = (translation / reach).coerceIn(0f, 1f)
-                } else {
-                    offset = offset(translation, reach)
-                    progress = min(offset / (reach * 0.8f), 1f)
-                }
-            }
-            DrawerRevealPhase.Began -> {}
-            DrawerRevealPhase.Ended -> {
-                offset = 0f
-                progress = 0f
-            }
-        }
-    }
-
-    companion object {
-        /** Between a time and the row it belongs to (dp). */
-        const val SPACING = 8f
-
-        /** The rows follow the finger until the times are uncovered ([reach]), then rubber-band toward a little further. */
-        fun offset(translation: Float, reach: Float): Float {
-            if (translation <= 0 || reach <= 0) return 0f
-            val followed = translation * 0.85f
-            if (followed <= reach) return followed
-            val limit = reach * 0.35f
-            val excess = followed - reach
-            return reach + limit * (1 - 1 / (excess * 0.55f / limit + 1))
-        }
-    }
-}
 
 /**
  * Whether a keyboard overlaps the screen, so the drawer can put its footer backdrop at its bottom

@@ -11,7 +11,6 @@ import ai.opencode.feature.drawer.catchup.CatchUpStage
 import ai.opencode.feature.drawer.catchup.KeepsMotionDuration
 import ai.opencode.feature.drawer.motion.DrawerKeyboardHold
 import ai.opencode.feature.drawer.motion.DrawerMotionState
-import ai.opencode.feature.drawer.motion.DrawerPanEvent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
 import androidx.compose.runtime.Stable
@@ -278,37 +277,6 @@ class SessionDrawerController internal constructor(
     /** A drag began on the card: a morph still landing lands now. */
     internal fun panBegan() = finishModeTransition()
 
-    /**
-     * A drag that began before Catch Up opened or closed: its remaining events belong to neither
-     * the stack nor the drawer.
-     */
-    private var isPanInFlight = false
-    private var ignoresPanUntilItEnds = false
-
-    /** Whether the drawer takes this pan event. */
-    internal fun acceptsPan(event: DrawerPanEvent): Boolean {
-        when (event) {
-            is DrawerPanEvent.Began -> {
-                ignoresPanUntilItEnds = false
-                isPanInFlight = true
-            }
-            is DrawerPanEvent.Ended, is DrawerPanEvent.Cancelled -> {
-                isPanInFlight = false
-                if (ignoresPanUntilItEnds) {
-                    ignoresPanUntilItEnds = false
-                    return false
-                }
-            }
-            is DrawerPanEvent.Changed -> Unit
-        }
-        return !ignoresPanUntilItEnds
-    }
-
-    private fun cancelPanInFlight() {
-        if (!isPanInFlight) return
-        isPanInFlight = false
-        ignoresPanUntilItEnds = true
-    }
 
     /** Closing by hand: a tap on the card, back, TalkBack's escape. */
     fun closeDrawer(): Boolean {
@@ -432,7 +400,6 @@ class SessionDrawerController internal constructor(
         val togglesMode = (stage != null) != (previous != null)
         if (togglesMode) {
             // A drag under way belonged to the other mode: neither the stack nor the drawer takes the rest of it.
-            cancelPanInFlight()
             // Set first, so a return to the drawer cut short by Catch Up opening again knows it never arrived.
             catchUp = stage
             // The fade running lands, but the stage keeps its opacity: the new fade starts from there.

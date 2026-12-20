@@ -6,6 +6,7 @@ import ai.opencode.core.motion.rememberFrameDurationSeconds
 import ai.opencode.core.ui.LocalDrawerKeyboardSignals
 import ai.opencode.core.ui.LocalDrawerPanExclusion
 import ai.opencode.core.ui.OpenCodeTheme
+import ai.opencode.core.ui.SystemBarScrims
 import ai.opencode.feature.drawer.R
 import ai.opencode.feature.drawer.catchup.CatchUpMetrics
 import ai.opencode.feature.drawer.catchup.CatchUpStack
@@ -17,12 +18,7 @@ import ai.opencode.feature.drawer.motion.DrawerCorner
 import ai.opencode.feature.drawer.motion.DrawerDepth
 import ai.opencode.feature.drawer.motion.DrawerKeyboardHold
 import ai.opencode.feature.drawer.motion.DrawerMotionTunables
-import ai.opencode.feature.drawer.motion.DrawerPanEvent
 import ai.opencode.feature.drawer.motion.DrawerPanRegions
-import ai.opencode.feature.drawer.motion.DrawerRevealPhase
-import ai.opencode.feature.drawer.motion.drawerDirectionalPan
-import ai.opencode.feature.drawer.motion.drawerPanCard
-import ai.opencode.feature.drawer.motion.drawerPanDrawer
 import ai.opencode.feature.drawer.motion.rememberDisplayCornerRadius
 import ai.opencode.feature.drawer.motion.rememberDrawerMotionState
 import androidx.activity.compose.BackHandler
@@ -41,6 +37,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.anchoredDraggable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.gestures.AnchoredDraggableDefaults
+
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.width
@@ -111,7 +112,8 @@ import kotlinx.coroutines.delay
 
 /**
  * The frame-locked drawer and Catch Up container. The session card recedes over the drawer under
- * the finger and rides `DrawerSpring` when released ([SessionDrawerController.motion]); every
+ * the finger and settles on the anchored drag's expressive spring when released
+ * ([SessionDrawerController.motion]); every
  * per-frame value is snapshot state read in layout/draw blocks, so dragging never recomposes
  * [content] (the session and its pushed subagents) or [drawer]. Home hears only [onArrived] and the
  * commit haptic.
@@ -129,7 +131,6 @@ import kotlinx.coroutines.delay
  * @param onArrived the drawer visually arrived open (`true`) or shut, away from where it last rested.
  * @param onCommitted a release or tap commits to the other side: play `Haptic.snap` now.
  * @param onTouchDown a touch that may move the drawer began: prepare its haptic.
- * @param onReveal a drag on the open drawer toward the card, which reveals the rows' times.
  * @param contentSessionID the session the card shows or is about to show (`null` for a draft): a
  *   drawer that closes on another session than it opened on leaves the keyboard down.
  * @param isContentPushed a subagent or a web page is pushed over the session (its back gesture has the drag).
@@ -137,6 +138,7 @@ import kotlinx.coroutines.delay
  *   focus, and Back is left to it (the drawer's and Catch Up's back handlers stand down).
  * @param preview the inert card behind the open one in Catch Up.
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun SessionDrawerContainer(
     controller: SessionDrawerController,
@@ -158,7 +160,6 @@ fun SessionDrawerContainer(
     onArrived: (Boolean) -> Unit = {},
     onCommitted: () -> Unit = {},
     onTouchDown: () -> Unit = {},
-    onReveal: (DrawerRevealPhase) -> Unit = {},
     contentSessionID: String? = null,
     isContentPushed: Boolean = false,
     isSheetPresented: Boolean = false,
@@ -175,7 +176,6 @@ fun SessionDrawerContainer(
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
     val currentContent by rememberUpdatedState(content)
-    val currentOnReveal by rememberUpdatedState(onReveal)
     val pushed by rememberUpdatedState(isContentPushed)
     val sheet by rememberUpdatedState(isSheetPresented)
     val currentCatchUp by rememberUpdatedState(catchUp)
@@ -278,6 +278,19 @@ fun SessionDrawerContainer(
     // event to the screen's first element (Catch Up's "N Left", the drawer's scrim) after its own
     // focus had landed. Moving the focus to this target instead leaves the view's focus alone.
     val focusSink = remember { FocusRequester() }
+    val dragInteractions = remember { MutableInteractionSource() }
+    LaunchedEffect(dragInteractions) {
+        dragInteractions.interactions.collect { interaction ->
+            when (interaction) {
+                is DragInteraction.Start -> {
+                    controller.panBegan()
+                    motion.touchDown()
+                    motion.beginDrag()
+                }
+                is DragInteraction.Stop, is DragInteraction.Cancel -> motion.onModifierDragStopped()
+            }
+        }
+    }
     var holdsFocus by remember { mutableStateOf(false) }
 
     Box(
@@ -285,35 +298,20 @@ fun SessionDrawerContainer(
             .fillMaxSize()
             .background(colors.canvas)
             .onFocusChanged { holdsFocus = it.hasFocus }
-            .drawerDirectionalPan(
-                regions = panRegions,
-                isDrawerPresented = { motion.isPresented },
-                isContentPushed = { pushed },
-                // Beside a sidebar the drawer doesn't move; Catch Up's stack runs its own swipe.
-                enabled = { controller.sidebarShown == null && controller.catchUp == null },
-                onTouchDown = motion::touchDown,
-            ) { event ->
-                if (!controller.acceptsPan(event)) return@drawerDirectionalPan
-                when (event) {
-                    is DrawerPanEvent.Began -> if (event.isRevealingTimes) {
-                        currentOnReveal(DrawerRevealPhase.Began)
-                        currentOnReveal(DrawerRevealPhase.Changed(event.translation))
-                    } else {
-                        controller.panBegan()
-                        motion.beginDrag()
-                        motion.drag(event.fingerTranslation)
-                    }
-                    is DrawerPanEvent.Changed -> if (event.isRevealingTimes) {
-                        currentOnReveal(DrawerRevealPhase.Changed(event.translation))
-                    } else {
-                        motion.drag(event.fingerTranslation)
-                    }
-                    is DrawerPanEvent.Ended ->
-                        if (event.isRevealingTimes) currentOnReveal(DrawerRevealPhase.Ended) else motion.endDrag(event.velocity)
-                    is DrawerPanEvent.Cancelled ->
-                        if (event.isRevealingTimes) currentOnReveal(DrawerRevealPhase.Ended) else motion.cancelDrag()
-                }
-            },
+            // The standard anchored drag: horizontal drags anywhere on the shut/open card (or
+            // the exposed sliver beside the open board) move the anchored state; it settles on
+            // the expressive spring. Beside a sidebar, or in Catch Up, it stands down.
+            .anchoredDraggable(
+                state = motion.draggableState,
+                enabled = sidebarShown == null && catchUp == null && !pushed,
+                orientation = Orientation.Horizontal,
+                interactionSource = dragInteractions,
+                flingBehavior = AnchoredDraggableDefaults.flingBehavior(
+                    motion.draggableState,
+                    positionalThreshold = { it * 0.5f },
+                    animationSpec = motion.settleAnimationSpec,
+                ),
+            ),
     ) {
         Box(Modifier.focusRequester(focusSink).focusTarget())
         // The modal drawer, over the card; or the sidebar, beside it.
@@ -326,7 +324,6 @@ fun SessionDrawerContainer(
                     .fillMaxHeight()
                     .align(Alignment.CenterStart)
                     .zIndex(if (modal && drawerShows && (entering || drawerHeldOpen || motion.isPresented || motion.isCardMoving)) 1f else 0f)
-                    .drawerPanDrawer(panRegions)
                     .layout { measurable, constraints ->
                         val placeable = measurable.measure(constraints)
                         val placed = drawerShows && (!modal || entering || drawerHeldOpen || motion.isPresented || motion.isCardMoving)
@@ -457,23 +454,18 @@ fun SessionDrawerContainer(
                     .fillMaxSize()
                     .sidebarLeading(controller)
                     .containerPoseLayer { size, densityPx ->
-                        // The content is pushed by the floating panel in both modes: beside a
-                        // sidebar it resizes (sidebarLeading layout), over the modal drawer it
-                        // slides aside by the shown amount.
-                        val offset = if (modal) {
-                            val shown = if (drawerHeldOpen) width.value else min(motion.offset, width.value)
-                            shown.coerceIn(0f, width.value)
-                        } else {
-                            motion.offset
-                        }
-                        if (offset != 0f) translationX = offset * densityPx * if (rtl) -1 else 1
-                        val radius = DrawerCorner.radius(motion.isCardMoving, offset, displayRadius.value)
-                        if (radius > 0f) {
-                            setRoundRectOutline(Offset.Zero, size, radius * densityPx)
-                            clip = true
+                        // Beside a sidebar the card is pushed (sidebarLeading layout resizes it);
+                        // on a phone the board pops up above a stationary card under its scrim.
+                        if (!modal) {
+                            val offset = motion.offset
+                            translationX = offset * densityPx * if (rtl) -1 else 1
+                            val radius = DrawerCorner.radius(motion.isCardMoving, offset, displayRadius.value)
+                            if (radius > 0f) {
+                                setRoundRectOutline(Offset.Zero, size, radius * densityPx)
+                                clip = true
+                            }
                         }
                     }
-                    .drawerPanCard(panRegions)
                     .background(colors.canvas),
             ) {
                 Box(
@@ -519,6 +511,10 @@ fun SessionDrawerContainer(
                 )
             }
         }
+
+        // Progressive scrims over the status and gesture bars: strongest at the edges,
+        // content scrolls behind them (below Catch Up's stage, above drawer and card).
+        SystemBarScrims(Modifier.fillMaxSize().zIndex(1.5f))
 
         // Back: Catch Up exits; an open drawer closes (a pushed subagent's own back sits beneath),
         // unless Back opened it (above): then Back leaves the app.

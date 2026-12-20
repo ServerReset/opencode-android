@@ -50,4 +50,9 @@ class DrawerTouchStateTests {
         assertTrue(motion.isPresented)
         assertEquals(320f, motion.offset)
     }
+
+
+
+
+
 }

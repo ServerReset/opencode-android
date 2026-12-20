@@ -15,9 +15,7 @@ import ai.opencode.feature.drawer.isPinned
 import ai.opencode.feature.drawer.motion.DrawerPanRegions
 import ai.opencode.feature.drawer.motion.DrawerMotionTunables
 import ai.opencode.feature.drawer.motion.DrawerShortcutMotion
-import ai.opencode.feature.drawer.motion.DrawerTimeReveal
 import ai.opencode.feature.drawer.motion.DrawerTimestamp
-import ai.opencode.feature.drawer.motion.drawerPanList
 import ai.opencode.feature.drawer.drawerSessions
 import ai.opencode.feature.drawer.style.DrawerEmptyPinDropZone
 import ai.opencode.feature.drawer.style.DrawerHeaderScrollState
@@ -97,15 +95,6 @@ class DrawerListActions(
 )
 
 @Stable
-internal class DrawerListReveal(private val timeReveal: DrawerTimeReveal) : DrawerListRevealValues {
-    /** Where the rows rest while no drag moves them: the last drag's place, springing back to zero. */
-    var heldOffset: Float by mutableFloatStateOf(0f)
-    var heldProgress: Float by mutableFloatStateOf(0f)
-
-    private val isLive: Boolean get() = timeReveal.offset != 0f || timeReveal.progress != 0f
-    override val offset: Float get() = if (isLive) timeReveal.offset else heldOffset
-    override val progress: Float get() = if (isLive) timeReveal.progress else heldProgress
-}
 
 /**
  * The last model built, so unchanged rows keep their instances; and the gate that keeps a hidden
@@ -146,6 +135,12 @@ internal class DrawerListModelHolder {
     }
 }
 
+/** Rows at rest: no time reveal (the drag that uncovered times is gone). */
+private object RestReveal : DrawerListRevealValues {
+    override val offset: Float = 0f
+    override val progress: Float = 0f
+}
+
 /**
  * The drawer's session list.
  *
@@ -153,13 +148,11 @@ internal class DrawerListModelHolder {
  * @param isDrawerVisible The drawer shows: the shortcut rows animate only then.
  * @param catchUpFocusRequests bumped when leaving Catch Up hands TalkBack back to its row.
  * @param contentPadding room under the title and above New Session and Settings.
- * @param panRegions the drawer pan's regions: a rightward drag on the list reveals the rows' times.
  */
 @Composable
 fun DrawerListView(
     store: StoreOf<HomeFeature.State, HomeFeature.Action>,
     pinDrag: DrawerPinDrag,
-    timeReveal: DrawerTimeReveal,
     headerScroll: DrawerHeaderScrollState,
     shortcutMotion: DrawerShortcutMotion,
     inputs: DrawerListInputs,
@@ -229,23 +222,8 @@ fun DrawerListView(
         holder.isRevealing = false
     }
 
-    // The time reveal, sprung back from where the rows were.
-    val reveal = remember(timeReveal) { DrawerListReveal(timeReveal) }
-    LaunchedEffect(reveal, inputs.reducedMotion, frameDuration) {
-        snapshotFlow { timeReveal.offset to timeReveal.progress }.collectLatest { (offset, progress) ->
-            if (offset != 0f || progress != 0f) {
-                reveal.heldOffset = offset
-                reveal.heldProgress = progress
-                return@collectLatest
-            }
-            if (reveal.heldOffset <= 0.5f && reveal.heldProgress <= 0.01f) {
-                reveal.heldOffset = 0f
-                reveal.heldProgress = 0f
-                return@collectLatest
-            }
-            springBack(reveal, inputs.reducedMotion, frameDuration)
-        }
-    }
+    val reveal = remember { RestReveal }
+
 
     // The header's edge follows how far rows have scrolled beneath the title.
     LaunchedEffect(listState, headerScroll) {
@@ -435,7 +413,6 @@ fun DrawerListView(
                     }
                 }
                 .onGloballyPositioned { listCoordinates[0] = it }
-                .then(if (panRegions != null) Modifier.drawerPanList(panRegions) else Modifier)
                 .testTag("drawer-list"),
         ) {
             val current = model
@@ -562,37 +539,6 @@ private fun rowActions(
     )
 }
 
-/**
- * Back on `MotionRole.Release`, critically damped from where the rows are, no bounce on the way
- * home. Under Reduce Motion the time fades out (`Reduced`).
- */
-private suspend fun springBack(reveal: DrawerListReveal, reducedMotion: Boolean, frameDuration: Double) {
-    val startOffset = reveal.heldOffset
-    val startProgress = reveal.heldProgress
-    val spring = if (reducedMotion) {
-        SpringSolver(MotionRole.Reduced, value = 1.0, target = 0.0, positionEpsilon = 0.002, velocityEpsilon = 0.02)
-    } else {
-        SpringSolver(MotionRole.Release, value = startOffset.toDouble(), target = 0.0, positionEpsilon = 0.1, velocityEpsilon = 1.0)
-    }
-    motionFrameLoop(frameDurationSeconds = frameDuration) { tick ->
-        val step = spring.step(tick.dt)
-        if (step.isSettled) {
-            reveal.heldOffset = 0f
-            reveal.heldProgress = 0f
-            return@motionFrameLoop MotionFrameAction.Stop
-        }
-        val value = max(step.value, 0.0).toFloat()
-        if (reducedMotion) {
-            reveal.heldOffset = 0f
-            reveal.heldProgress = startProgress * value
-        } else {
-            val fraction = if (startOffset > 0) min(value / startOffset, 1f) else 0f
-            reveal.heldOffset = step.value.toFloat()
-            reveal.heldProgress = startProgress * fraction
-        }
-        MotionFrameAction.Continue
-    }
-}
 
 /** Keeps unchanged rows' instances, so their cells skip recomposition. */
 private fun stabilized(previous: DrawerListModel, next: DrawerListModel): DrawerListModel {

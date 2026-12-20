@@ -8,7 +8,6 @@ import ai.opencode.feature.drawer.motion.DrawerKeyboardMonitor
 import ai.opencode.feature.drawer.motion.DrawerPanRegions
 import ai.opencode.feature.drawer.motion.DrawerSearchState
 import ai.opencode.feature.drawer.motion.DrawerShortcutMotion
-import ai.opencode.feature.drawer.motion.DrawerTimeReveal
 import ai.opencode.feature.drawer.style.DrawerHeaderScrollState
 import ai.opencode.server.OpenCodeServer
 import androidx.compose.runtime.Composable
@@ -61,9 +60,6 @@ class HomeViewState internal constructor(
 
     /** How far the drawer's list has scrolled beneath its title. */
     val headerScroll = DrawerHeaderScrollState()
-
-    /** The rows' slide uncovering their times. */
-    val timeReveal = DrawerTimeReveal()
 
     /** Whether a keyboard is on screen or held. */
     val keyboardMonitor = DrawerKeyboardMonitor()

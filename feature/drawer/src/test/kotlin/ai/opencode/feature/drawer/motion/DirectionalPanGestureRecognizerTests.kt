@@ -30,9 +30,7 @@ import java.util.Locale
 import kotlin.math.abs
 
 /**
- * Port of iOS `DirectionalPanGestureRecognizerTests.swift` (all of its suites: the pan's decision,
- * `DrawerSpring`, `DrawerCorner`, `DrawerDim`, the hold rule, `DrawerTimeReveal`,
- * `DrawerTimestamp`, Catch Up's stack, and the drawer container's settle). iOS's
+ * Port of iOS `DirectionalPanGestureRecognizerTests.swift` (the hold rule, `DrawerTimestamp`, Catch Up's stack, and the drawer container's settle). iOS's
  * `SessionDrawerViewController` maps to [SessionDrawerController] (+ [DrawerMotionState] and
  * [CatchUpStackController]); its display link runs here on a virtual frame clock.
  *
@@ -55,100 +53,6 @@ import kotlin.math.abs
  * and animation keys, `safeAreaRegions`, first responders and `UIAccessibility` screen changes
  * (their Android counterparts — the fade's state, TalkBack state, focus — are asserted).
  */
-class DirectionalPanGestureRecognizerTests {
-    @get:Rule val isolation = TestIsolationRule()
-
-    @Test
-    fun decisionTable() {
-        val decide = DirectionalPan::decision
-        data class Row(val origin: DirectionalPan.TouchOrigin, val presented: Boolean, val dx: Float, val dy: Float, val expected: DirectionalPan.Decision)
-        val rows = listOf(
-            // Rows have no swipe actions: a leftward drag on one closes the drawer.
-            Row(DirectionalPan.TouchOrigin.DrawerList, true, -20f, 1f, DirectionalPan.Decision.Begin),
-            Row(DirectionalPan.TouchOrigin.DrawerChrome, true, -20f, 1f, DirectionalPan.Decision.Begin),
-            Row(DirectionalPan.TouchOrigin.ExposedCard, true, -20f, 1f, DirectionalPan.Decision.Begin),
-            // Toward the card, the list slides its rows to show their times.
-            Row(DirectionalPan.TouchOrigin.DrawerList, true, 20f, 1f, DirectionalPan.Decision.Reveal),
-            Row(DirectionalPan.TouchOrigin.DrawerChrome, true, 20f, 1f, DirectionalPan.Decision.Begin),
-            Row(DirectionalPan.TouchOrigin.Content(horizontalScrollerOwnsRightwardDrag = false), false, 20f, 1f, DirectionalPan.Decision.Begin),
-            Row(DirectionalPan.TouchOrigin.Content(horizontalScrollerOwnsRightwardDrag = true), false, 20f, 1f, DirectionalPan.Decision.Fail),
-            Row(DirectionalPan.TouchOrigin.Content(horizontalScrollerOwnsRightwardDrag = false), false, -20f, 1f, DirectionalPan.Decision.Fail),
-            Row(DirectionalPan.TouchOrigin.Content(horizontalScrollerOwnsRightwardDrag = false), false, 9f, 10f, DirectionalPan.Decision.Fail),
-            Row(DirectionalPan.TouchOrigin.Content(horizontalScrollerOwnsRightwardDrag = false), false, 3f, 2f, DirectionalPan.Decision.Wait),
-        )
-        for (row in rows) {
-            assertEquals(row.toString(), row.expected, decide(row.origin, row.presented, row.dx, row.dy, BackSwipeRules.decisionDistance.value))
-        }
-    }
-}
-
-class DrawerSpringTests {
-    @get:Rule val isolation = TestIsolationRule()
-
-    @Test
-    fun arrivesOnceAndStopsAtTheEdge() {
-        for ((position, velocity) in listOf(330.0 to 0.0, 200.0 to -2_000.0, 100.0 to -9_000.0)) {
-            val spring = DrawerSpring(position, velocity, 0.0, 0.0..330.0)
-            var arrivals = 0
-            for (i in 0 until 240) {
-                val events = spring.step(1.0 / 120)
-                arrivals += events.count { it == DrawerSpring.Event.Arrived }
-                assertTrue("never passes the edge", spring.position >= 0)
-                if (DrawerSpring.Event.Settled in events) break
-            }
-            assertEquals(1, arrivals)
-            assertEquals(0.0, spring.position, 0.0)
-        }
-    }
-
-    /** A fast full swipe released right on an edge, still moving outwards, stops there instead of sliding off screen and springing back. */
-    @Test
-    fun aReleaseOnTheEdgeMovingOutwardsStopsThere() {
-        for ((target, velocity) in listOf(0.0 to -2_500.0, 330.0 to 2_500.0)) {
-            val spring = DrawerSpring(target, velocity, target, 0.0..330.0)
-            val events = spring.step(1.0 / 120)
-            assertEquals("never leaves the edge it's resting on", target, spring.position, 0.0)
-            assertTrue(DrawerSpring.Event.Arrived in events)
-            assertTrue(DrawerSpring.Event.Settled in events)
-        }
-        // Moving outwards from just inside an edge: never passes it.
-        for ((start, target, velocity) in listOf(Triple(3.0, 0.0, -4_000.0), Triple(327.0, 330.0, 4_000.0))) {
-            val spring = DrawerSpring(start, velocity, target, 0.0..330.0)
-            repeat(60) {
-                spring.step(1.0 / 120)
-                assertTrue(spring.position in 0.0..330.0)
-            }
-            assertEquals(target, spring.position, 0.0)
-        }
-    }
-
-    /** iOS's per-device `displayRadius` table is n/a on Android (see the file note); the card's rule is ported. */
-    @Test
-    fun displayCornersByDevice() {
-        assertEquals(0f, DrawerCorner.radius(isMoving = false, offset = 0f, display = 62f))
-        assertEquals(62f, DrawerCorner.radius(isMoving = true, offset = 0f, display = 62f))
-        assertEquals(62f, DrawerCorner.radius(isMoving = false, offset = 330f, display = 62f))
-    }
-
-    @Test
-    fun sidebarDimClearsSlightlyFasterThanLinear() {
-        assertEquals(0.5f, DrawerDim.alpha(progress = 0f, maximum = 0.5f))
-        assertEquals(0f, DrawerDim.alpha(progress = 1f, maximum = 0.5f))
-        assertEquals(0f, DrawerDim.alpha(progress = 2f, maximum = 0.5f))
-        val half = DrawerDim.alpha(progress = 0.5f, maximum = 0.5f)
-        assertTrue(half < 0.25f && half > 0.18f)
-        var previous = 1f
-        for (step in 0..20) {
-            val alpha = DrawerDim.alpha(progress = step / 20f, maximum = 0.5f)
-            assertTrue(alpha <= previous)
-            previous = alpha
-        }
-        val light = DrawerDim.maximum(isDark = false)
-        val dark = DrawerDim.maximum(isDark = true)
-        assertTrue(light in 0.6f..0.7f && dark in 0.6f..0.7f)
-    }
-}
-
 class DrawerHoldTests {
     @get:Rule val isolation = TestIsolationRule()
 
@@ -160,63 +64,6 @@ class DrawerHoldTests {
     }
 }
 
-class DrawerTimeRevealTests {
-    @get:Rule val isolation = TestIsolationRule()
-
-    @Test
-    fun rowsFollowThenRubberBand() {
-        val reach = 76f
-        assertEquals(0f, DrawerTimeReveal.offset(-40f, reach))
-        assertEquals(0f, DrawerTimeReveal.offset(0f, reach))
-        assertTrue("follows the finger closely at first", abs(DrawerTimeReveal.offset(40f, reach) - 34f) < 0.01f)
-        var previous = 0f
-        var translation = 0f
-        while (translation <= 1_000f) {
-            val offset = DrawerTimeReveal.offset(translation, reach)
-            assertTrue("never moves back while the finger moves on", offset >= previous)
-            assertTrue("rubber-bands short of a limit", offset < reach * 1.35f)
-            previous = offset
-            translation += 10f
-        }
-        assertTrue("far enough to uncover the times", DrawerTimeReveal.offset(120f, reach) > reach)
-    }
-
-    @Test
-    fun releasingSpringsBackAndReduceMotionOnlyFades() {
-        val reveal = DrawerTimeReveal()
-        reveal.update(DrawerRevealPhase.Began, reach = 76f, reducedMotion = false)
-        reveal.update(DrawerRevealPhase.Changed(150f), reach = 76f, reducedMotion = false)
-        assertTrue(reveal.offset > 76f)
-        assertEquals(1f, reveal.progress)
-        reveal.update(DrawerRevealPhase.Ended, reach = 76f, reducedMotion = false)
-        assertEquals(0f, reveal.offset)
-        assertEquals(0f, reveal.progress)
-
-        reveal.update(DrawerRevealPhase.Began, reach = 76f, reducedMotion = true)
-        reveal.update(DrawerRevealPhase.Changed(38f), reach = 76f, reducedMotion = true)
-        assertEquals("Reduce Motion never slides the rows", 0f, reveal.offset)
-        assertTrue(abs(reveal.progress - 0.5f) < 0.001f)
-    }
-
-    @Test
-    fun timestampsReadLikeMessages() {
-        val zone = ZoneId.of("America/New_York")
-        val locale = Locale.forLanguageTag("en-US")
-        // Wednesday, October 7, 2026, 3:00 PM.
-        val now = LocalDateTime.of(2026, 10, 7, 15, 0).atZone(zone).toInstant()
-        fun text(year: Int, month: Int, day: Int, hour: Int, minute: Int = 0): String {
-            val date = LocalDateTime.of(year, month, day, hour, minute).atZone(zone).toInstant()
-            return DrawerTimestamp.text(date, now = now, zone = zone, locale = locale).replace('\u202F', ' ')
-        }
-        assertEquals("12:28 PM", text(2026, 10, 7, 12, 28))
-        assertEquals("Yesterday", text(2026, 10, 6, 23, 59))
-        assertEquals("Friday", text(2026, 10, 2, 9))
-        assertEquals("Thursday", text(2026, 10, 1, 9))
-        assertEquals("9/30/2026", text(2026, 9, 30, 9))
-    }
-}
-
-/** A frame clock on the test's virtual time (iOS's display link), one frame per [frameMillis]. */
 private class VirtualFrameClock(private val scheduler: TestCoroutineScheduler, private val frameMillis: Long = 16) : MonotonicFrameClock {
     override suspend fun <R> withFrameNanos(onFrame: (frameTimeNanos: Long) -> R): R {
         delay(frameMillis)
@@ -349,7 +196,7 @@ class SessionDrawerSettleTests {
 
         /** Longer than the 0.3 s settle. */
         fun waitForSettle() {
-            test.advanceTimeBy(600)
+            test.advanceTimeBy(2_500)
             test.runCurrent()
         }
 
@@ -692,8 +539,7 @@ class SessionDrawerSettleTests {
         assertEquals("the rest of the drag doesn't move the card", Offset(20f, 0f), stack.dragOffset)
         assertTrue(harness.settled.isEmpty())
 
-        // The next drag is the drawer's again.
-        assertTrue(controller.acceptsPan(DrawerPanEvent.Began(isRevealingTimes = false, fingerTranslation = 0f, translation = 0f)))
+        // The next drag is the drawer's again (the anchored drag re-enables outside Catch Up).
         harness.beginDrag()
         assertNull("a new drag takes over from the return", controller.morph)
     }

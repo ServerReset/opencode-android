@@ -57,7 +57,6 @@ import ai.opencode.feature.drawer.list.InboxSidebarList
 import ai.opencode.feature.drawer.list.SelectionHeaderSwap
 import ai.opencode.feature.drawer.list.rememberInboxSidebarOn
 import ai.opencode.feature.drawer.list.selectionActions
-import ai.opencode.feature.drawer.motion.drawerPanList
 import ai.opencode.feature.drawer.motion.drawerSearchFocusFade
 import ai.opencode.feature.drawer.motion.drawerSearchTitleFade
 import ai.opencode.feature.drawer.motion.rememberDrawerShortcutMotion
@@ -347,7 +346,6 @@ fun HomeDrawer(
         ) else DrawerListView(
             store = store,
             pinDrag = pinDrag,
-            timeReveal = viewState.timeReveal,
             headerScroll = viewState.headerScroll,
             shortcutMotion = shortcutMotion,
             inputs = inputs,
@@ -363,7 +361,6 @@ fun HomeDrawer(
             Modifier
                 .fillMaxSize()
                 .padding(top = headerHeight.dp, bottom = controlsHeight.dp + insetBottom + footerBottom)
-                .drawerPanList(viewState.panRegions),
         )
 
         // The title band: the server's name (the switcher) and search, over the list.
