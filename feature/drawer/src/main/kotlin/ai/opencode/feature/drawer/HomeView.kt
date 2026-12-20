@@ -38,7 +38,6 @@ import ai.opencode.feature.drawer.style.DrawerMetrics
 import ai.opencode.feature.voice.FloatingCallWindow
 import ai.opencode.feature.voice.VoiceRoutePreferences
 import ai.opencode.feature.voice.VoiceStoreOf
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.displayCutout
@@ -291,7 +290,6 @@ private fun HomeLayout(
                             floatingActionButton = {
                                 FloatingActionButton(
                                     onClick = { store.send(HomeFeature.Action.NewSessionTapped) },
-                                    modifier = Modifier.offset(y = (-18).dp),
                                     shape = MaterialShapes.Cookie9Sided.toShape(),
                                     containerColor = MaterialTheme.colorScheme.primary,
                                     contentColor = MaterialTheme.colorScheme.onPrimary,

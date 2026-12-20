@@ -89,7 +89,7 @@ fun OnePickerChip(
 
     val chipContent: @Composable RowScope.() -> Unit = {
         // The name takes its intrinsic width up to its share of the chips row, then ellipsizes.
-        OnePickerChipRoll(key, animates, reduceMotion, label = "onePickerName") { rolled ->
+        OnePickerChipRoll(key, animates, reduceMotion, label = "onePickerName", modifier = Modifier.weight(1f, fill = false)) { rolled ->
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (OnePickerTunables.CHIP_SHOWS_LOGO && (state.currentModel != null || model != null)) {
                     OnePickerProviderMark(

@@ -75,7 +75,7 @@ class DrawerSpacingTests {
         for ((key, tunable, value) in shipped) assertEquals(key, value.dp, tunable)
         assertEquals(0.84f, DrawerTunables.washStop)
         assertEquals(0.5f, DrawerTunables.controlsReach)
-        assertEquals(0.65f, DrawerTunables.bottomWashStop)
+        assertEquals(1f, DrawerTunables.bottomWashStop)
         assertEquals(0.7f, DrawerTunables.washOpacity)
         assertEquals(0.75f, DrawerTunables.bottomWashOpacity)
         assertEquals(DrawerEdgeCurve.Smoothstep, DrawerTunables.blurCurve)

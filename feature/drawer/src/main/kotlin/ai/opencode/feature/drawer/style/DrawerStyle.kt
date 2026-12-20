@@ -364,7 +364,7 @@ object DrawerTunables {
     /** Wash at the buttons. */
     const val bottomWashOpacity: Float = 0.75f
     /** Bottom wash stop (× bar). */
-    const val bottomWashStop: Float = 0.65f
+    const val bottomWashStop: Float = 1f
 }
 
 /**
