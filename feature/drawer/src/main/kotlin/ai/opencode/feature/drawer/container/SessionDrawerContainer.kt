@@ -36,10 +36,12 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -339,19 +341,18 @@ fun SessionDrawerContainer(
                         }
                         alpha = if (drawerShows) 1f else 0f
                     }
-                    .then(if (modal) Modifier.clip(ModalDrawerShape) else Modifier)
                     .then(if (hiddenFromAccessibility) Modifier.clearAndMergeSemantics() else Modifier),
             ) {
-                CompositionLocalProvider(LocalDrawerHidden provides drawerHidden) { drawer() }
-                if (sidebarShown != null) {
-                    // The sidebar's edge against the session.
-                    Box(
-                        Modifier
-                            .align(Alignment.CenterEnd)
-                            .fillMaxHeight()
-                            .width(with(density) { 1f.toDp() })
-                            .background(colors.border),
-                    )
+                // The floating panel: inset on every side, fully rounded, elevated — distinct
+                // from the pushed content by the canvas gap around it, in both modes.
+                Surface(
+                    modifier = Modifier.fillMaxSize().padding(FloatingPanelMargin),
+                    shape = RoundedCornerShape(FloatingPanelCorner),
+                    color = chromeBackground,
+                    shadowElevation = FloatingPanelElevation,
+                    tonalElevation = 2.dp,
+                ) {
+                    CompositionLocalProvider(LocalDrawerHidden provides drawerHidden) { drawer() }
                 }
             }
         }
@@ -444,14 +445,20 @@ fun SessionDrawerContainer(
                     .fillMaxSize()
                     .sidebarLeading(controller)
                     .containerPoseLayer { size, densityPx ->
-                        if (!modal) {
-                            val offset = motion.offset
-                            translationX = offset * densityPx * if (rtl) -1 else 1
-                            val radius = DrawerCorner.radius(motion.isCardMoving, offset, displayRadius.value)
-                            if (radius > 0f) {
-                                setRoundRectOutline(Offset.Zero, size, radius * densityPx)
-                                clip = true
-                            }
+                        // The content is pushed by the floating panel in both modes: beside a
+                        // sidebar it resizes (sidebarLeading layout), over the modal drawer it
+                        // slides aside by the shown amount.
+                        val offset = if (modal) {
+                            val shown = if (drawerHeldOpen) width.value else min(motion.offset, width.value)
+                            shown.coerceIn(0f, width.value)
+                        } else {
+                            motion.offset
+                        }
+                        if (offset != 0f) translationX = offset * densityPx * if (rtl) -1 else 1
+                        val radius = DrawerCorner.radius(motion.isCardMoving, offset, displayRadius.value)
+                        if (radius > 0f) {
+                            setRoundRectOutline(Offset.Zero, size, radius * densityPx)
+                            clip = true
                         }
                     }
                     .drawerPanCard(panRegions)
@@ -680,5 +687,9 @@ private const val MODAL_SCRIM_ALPHA = 0.32f
 /** How long after the container first composes the hidden drawer is built (ms). */
 private const val DRAWER_PREWARM_DELAY_MS = 1500L
 
-/** Material's modal drawer: its trailing corners round (the large shape, 16 dp). */
-private val ModalDrawerShape = RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp)
+/** The floating drawer's inset from the screen edges and its pushed neighbor. */
+private val FloatingPanelMargin = 12.dp
+
+/** The floating drawer's corner (the expressive extra-large shape) and elevation. */
+private val FloatingPanelCorner = 28.dp
+private val FloatingPanelElevation = 8.dp

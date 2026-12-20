@@ -2,6 +2,9 @@ package ai.opencode.feature.drawer.container
 
 import ai.opencode.core.motion.MotionPhase
 import ai.opencode.core.motion.MotionRole
+import ai.opencode.core.motion.MotionSpring
+import ai.opencode.core.motion.OpenCodeMotionScheme
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import ai.opencode.feature.drawer.catchup.CatchUpDisposition
 import ai.opencode.feature.drawer.catchup.CatchUpStackController
 import ai.opencode.feature.drawer.catchup.CatchUpStage
@@ -347,10 +350,12 @@ class SessionDrawerController internal constructor(
     }
 
     /**
-     * Moves the card's leading edge to the sidebar's (or the screen's), on `MotionRole.Layout` for
-     * the sidebar's toggle (opening; closing on its exit, `Collapse`). The card's own frame changes,
-     * so the session narrows and widens with the sidebar instead of sliding.
+     * Moves the card's leading edge to the sidebar's (or the screen's) on the expressive tiers
+     * (default-spatial opening, fast-spatial closing), bounce zeroed: the edge must land, not
+     * overshoot. The card's own frame changes, so the session narrows and widens with the
+     * sidebar instead of sliding.
      */
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     internal fun layoutSidebar(animated: Boolean) {
         if (sidebarShown == null || catchUp != null) return
         val visible = isSidebarVisible
@@ -358,7 +363,13 @@ class SessionDrawerController internal constructor(
         val target = if (visible) drawerWidth else 0f
         sidebarJob?.cancel()
         sidebarJob = scope.launch {
-            if (animated) sidebarLeading.animateTo(target, MotionRole.Layout.animation(if (visible) MotionPhase.Enter else MotionPhase.Exit)) else sidebarLeading.snapTo(target)
+            if (animated) {
+                val scheme = OpenCodeMotionScheme()
+                val tier = if (visible) scheme.defaultSpatialSpec<Float>() else scheme.fastSpatialSpec<Float>()
+                sidebarLeading.animateTo(target, MotionSpring.fromComposeSpring(tier).copy(bounce = 0.0).spec())
+            } else {
+                sidebarLeading.snapTo(target)
+            }
             if (!isSidebarVisible) isSidebarComposed = false
         }
     }

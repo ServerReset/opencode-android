@@ -4,8 +4,10 @@ import ai.opencode.core.diagnostics.PerfTimeline
 import ai.opencode.core.log.AppLog
 import ai.opencode.core.motion.MotionFrameAction
 import ai.opencode.core.motion.MotionRelease
-import ai.opencode.core.motion.MotionRole
+import ai.opencode.core.motion.MotionSpring
+import ai.opencode.core.motion.OpenCodeMotionScheme
 import ai.opencode.core.motion.SpringSolver
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import ai.opencode.core.motion.motionFrameLoop
 import ai.opencode.core.motion.rememberFrameDurationSeconds
 import ai.opencode.feature.drawer.list.DrawerListShortcuts
@@ -161,8 +163,9 @@ class DrawerSpring(position: Double, var velocity: Double, target: Double, val b
     }
 
     companion object {
-        /** `MotionRole.Release`'s natural frequency (`releaseOmega`): from rest, 330 dp arrives in about 0.28 s. */
-        val OMEGA: Double get() = MotionRole.Release.curve().springParameters.omega
+        /** The expressive fast-spatial natural frequency (ω 28.3, ≈ the old release ω): from rest, 330 dp arrives in about 0.28 s. */
+        @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+        val OMEGA: Double get() = MotionSpring.fromComposeSpring(OpenCodeMotionScheme().fastSpatialSpec<Float>()).omega
         const val ARRIVAL_TOLERANCE = 1.0
     }
 }
