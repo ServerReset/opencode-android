@@ -167,6 +167,8 @@ fun SessionView(
     onConnectionAction: (ServerConnectionNotice.Action) -> Unit = {},
     onBack: (() -> Unit)? = null,
     onCatchUpOpen: (() -> Unit)? = null,
+    onNewSession: (() -> Unit)? = null,
+    onOpenSessions: (() -> Unit)? = null,
     hostedCall: VoiceStoreOf? = null,
     /** Inert Catch Up preview behind the active card: renders visible chrome/transcript only, without sheet/picker prewarms. */
     isInertPreview: Boolean = false,
@@ -279,6 +281,10 @@ fun SessionView(
         composerHost.isCatchUpCard = onCatchUpOpen != null
         composerHost.connection = listContext.connection
         composerHost.onConnectionAction = onConnectionAction
+        composerHost.onNewSessionTapped = onNewSession
+        composerHost.onOpenSessions = onOpenSessions
+        composerHost.onCatchUpOpen = onCatchUpOpen
+        composerHost.onPushedBack = onBack
         composerHost.onJumpToLatest = { scrollEdgeBridge.jumpRequest += 1 }
         composerHost.borrowedDrag = scrollEdgeBridge.borrowedDrag
         composerHost.isImportingAttachments = isImportingAttachments
@@ -454,7 +460,7 @@ fun SessionView(
                         .then(if (!isCovered) Modifier.floatingCallComposerColumn() else Modifier),
                 ) {
                     SessionCallCards(callStore)
-                    SessionComposer(store, Modifier.modelPanelsComposer(composerHost), callStore = callStore)
+                    SessionComposer(store, Modifier.modelPanelsComposer(composerHost), callStore = callStore, listContext = listContext)
                 }
                 if (!isInertPreview) {
                     RequestPanelRoomProbe(composerHost, Modifier.matchParentSize())

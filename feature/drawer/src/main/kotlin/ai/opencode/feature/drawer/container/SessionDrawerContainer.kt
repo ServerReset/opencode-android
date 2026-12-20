@@ -6,7 +6,6 @@ import ai.opencode.core.motion.rememberFrameDurationSeconds
 import ai.opencode.core.ui.LocalDrawerKeyboardSignals
 import ai.opencode.core.ui.LocalDrawerPanExclusion
 import ai.opencode.core.ui.OpenCodeTheme
-import ai.opencode.core.ui.SystemBarScrims
 import ai.opencode.feature.drawer.R
 import ai.opencode.feature.drawer.catchup.CatchUpMetrics
 import ai.opencode.feature.drawer.catchup.CatchUpStack
@@ -314,7 +313,10 @@ fun SessionDrawerContainer(
             // the expressive spring. Beside a sidebar, or in Catch Up, it stands down.
             .anchoredDraggable(
                 state = motion.draggableState,
-                enabled = sidebarShown == null && catchUp == null && !pushed,
+                // A programmatic close in flight lands uninterrupted: touches during it
+                // belong to the card coming back, not to a fresh drawer drag.
+                enabled = sidebarShown == null && catchUp == null && !pushed &&
+                    !(motion.isProgrammaticSettling && !motion.isPresented),
                 orientation = Orientation.Horizontal,
                 interactionSource = dragInteractions,
                 flingBehavior = AnchoredDraggableDefaults.flingBehavior(
@@ -522,10 +524,6 @@ fun SessionDrawerContainer(
                 )
             }
         }
-
-        // Progressive scrims over the status and gesture bars: strongest at the edges,
-        // content scrolls behind them (below Catch Up's stage, above drawer and card).
-        SystemBarScrims(Modifier.fillMaxSize().zIndex(1.5f))
 
         // Back: Catch Up exits; an open drawer closes (a pushed subagent's own back sits beneath),
         // unless Back opened it (above): then Back leaves the app.

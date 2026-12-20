@@ -34,8 +34,13 @@ import ai.opencode.feature.composer.SelectionMarkWidth
 import ai.opencode.feature.composer.micPressGesture
 import ai.opencode.feature.composer.modelpicker.OnePickerChip
 import ai.opencode.feature.composer.modelpicker.OnePickerController
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -50,8 +55,11 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.toShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
@@ -100,44 +108,77 @@ import kotlinx.coroutines.delay
 private const val SLOT = 48f
 
 /**
- * iOS `composerLeadingControls(expanded:recording:fading:)`: + (the recording's × while
- * dictating), then the expanded row's agent and model chips, revealed with the keyboard morph's
- * expansion ([ComposerKeyboardReveal]). The secondary mic stays beside Send in either pose.
+ * The chat box's leading slot: only the + (the recording's × while dictating). Everything
+ * else lives in the FAB bar below the box ([ComposerFabBar]).
  */
 @Composable
 internal fun SessionComposerEnv.ComposerLeadingControls(expanded: Boolean, recording: Boolean) {
-    val morph = LocalComposerKeyboardMorph.current
-    // The row's own fade into and out of the dictation bar: quick out, in after the bar has cleared.
-    val fade = if (recording) {
-        Motion.easeOut<Float>(Motion.fadeFast, reduceMotion = reducedMotion)
-    } else {
-        Motion.easeOut<Float>(Motion.fadeStandard, if (reducedMotion) 0.0 else Motion.contentDelay, reducedMotion)
-    }
-    // 9 dp from the + leaves as much air after its ink as the mic leaves before the trailing circle.
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(ComposerTunables.leadingSpacing.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    AttachmentButton()
+}
+
+/**
+ * The always-expanded bar under the chat box: the new-session FAB, the agent and model
+ * chips, and the screen's navigation (sessions, Catch Up, the session menu). It folds
+ * away while dictating, answering, or as a Catch Up card.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun SessionComposerEnv.ComposerFabBar() {
+    val recording = s.dictationHold != null || s.isDictating || s.isFinishingDictation || s.isPreparingDictation
+    val shown = !host.isCatchUpCard && !recording && !s.isAnsweringRequest
+    AnimatedVisibility(
+        visible = shown,
+        enter = expandVertically(
+            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.IntSize>(),
+            expandFrom = Alignment.Top,
+        ) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec<Float>()),
+        exit = shrinkVertically(
+            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntSize>(),
+            shrinkTowards = Alignment.Top,
+        ) + fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec<Float>()),
     ) {
-        // While dictating, the same + turns into the recording's ×.
-        AttachmentButton()
-        val chips = @Composable {
-            val chipSpacing = ComposerTunables.leadingSpacing.dp + if (agentSelection) 8.dp else 0.dp
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(chipSpacing),
-                verticalAlignment = Alignment.CenterVertically,
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            host.onPushedBack?.let { back ->
+                IconButton(onClick = back) {
+                    OpenCodeIcon(
+                        SFSymbol.ChevronBackward,
+                        contentDescription = stringResource(CoreR.string.common_back),
+                    )
+                }
+            }
+            // The composer survives a server switch; the new detail needs its own chip mount to request agents.
+            if (agentSelection) key(s.taskIdentity) { AgentButton() }
+            ModelButton(enabled = true)
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = { host.onOpenSessions?.invoke() }) {
+                OpenCodeIcon(
+                    SFSymbol.Line3Horizontal,
+                    contentDescription = stringResource(R.string.session_open_sessions_description),
+                )
+            }
+            IconButton(onClick = { host.onCatchUpOpen?.invoke() }) {
+                OpenCodeIcon(
+                    SFSymbol.ArrowClockwise,
+                    contentDescription = stringResource(R.string.session_catch_up_title),
+                )
+            }
+            SessionToolbarActions(store, listContext)
+            FloatingActionButton(
+                onClick = { host.onNewSessionTapped?.invoke() },
+                shape = MaterialShapes.Cookie9Sided.toShape(),
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
             ) {
-                // The composer survives a server switch; the new detail needs its own chip mount to request agents.
-                if (agentSelection) key(s.taskIdentity) { AgentButton() }
-                ModelButton(enabled = expanded && !recording, modifier = Modifier.weight(1f, fill = false))
+                OpenCodeIcon(
+                    SFSymbol.Plus,
+                    contentDescription = stringResource(R.string.session_new_session_title),
+                )
             }
         }
-        if (morph != null) {
-            ComposerKeyboardReveal(morph, recording = recording, fade = fade) { chips() }
-        } else if (expanded) {
-            chips()
-        }
-        Spacer(Modifier.weight(1f))
     }
 }
 

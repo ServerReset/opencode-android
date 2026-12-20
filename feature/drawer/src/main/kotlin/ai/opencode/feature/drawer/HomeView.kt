@@ -133,8 +133,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 
-private val HOME_FAB_RESERVE = 96.dp
-
 /**
  * One server's Home. A window at least [SidebarMetrics.minimumWindowWidth] wide and
  * [SidebarMetrics.minimumWindowHeight] tall lists the sessions in a sidebar beside the session;
@@ -286,118 +284,24 @@ private fun HomeLayout(
         content = {
             ai.opencode.feature.composer.OpenCodeSheetPane(ComposerTunables.horizontalMargin.dp, Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxSize()) {
-                    // The FAB reserve shrinks as the IME rises: the composer rides the
-                    // keys with only its keyboard gap above them, no dead FAB space.
-                    val imeBottom = with(density) { WindowInsets.ime.getBottom(density).toDp() }
-                    val fabReserve = if (catchUp == null) (HOME_FAB_RESERVE - imeBottom).coerceAtLeast(0.dp) else 0.dp
-                    Box(Modifier.fillMaxSize().padding(bottom = fabReserve)) {
-                        HomeSessionStack(store, view, usesSidebar, onCatchUpOpen = {
+                    HomeSessionStack(
+                        store,
+                        view,
+                        usesSidebar,
+                        onCatchUpOpen = {
                             controller.captureCardThen {
                                 if (store.state.catchUp != null) store.send(HomeFeature.Action.catchUpOpenTapped)
                             }
-                        })
-                    }
-                    if (catchUp == null) {
-                        // The text box floats on its own; everything else lives in the FAB.
-                        // Collapsed it is the Cookie alone; tapped, the actions pill grows
-                        // out of it to the left and the Cookie creates the session.
-                        var fabActionsExpanded by rememberSaveable { mutableStateOf(false) }
-                        Row(
-                            Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(end = ComposerTunables.horizontalMargin.dp, bottom = 16.dp)
-                                .navigationBarsPadding(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            AnimatedVisibility(
-                                visible = fabActionsExpanded,
-                                enter = expandHorizontally(
-                                    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec<IntSize>(),
-                                    expandFrom = Alignment.End,
-                                ) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec<Float>()),
-                                exit = shrinkHorizontally(
-                                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>(),
-                                    shrinkTowards = Alignment.End,
-                                ) + fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec<Float>()),
-                            ) {
-                                Surface(
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.secondaryContainer,
-                                    shadowElevation = 6.dp,
-                                ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        if (pushed) {
-                                            IconButton(onClick = {
-                                                when (val entry = stackEntries(store.state).lastOrNull()) {
-                                                    is StackEntry.Web -> {
-                                                        val close = SessionFeature.Action.Browser(BrowserFeature.Action.CloseTapped)
-                                                        store.send(if (entry.owner == null) HomeFeature.Action.detail(close) else HomeFeature.Action.SubagentStack(entry.owner, close))
-                                                    }
-                                                    is StackEntry.Subagent -> store.send(HomeFeature.Action.SubagentsPopped(entry.index))
-                                                    null -> Unit
-                                                }
-                                            }) {
-                                                OpenCodeIcon(
-                                                    SFSymbol.ChevronBackward,
-                                                    contentDescription = stringResource(CoreR.string.common_back),
-                                                )
-                                            }
-                                        }
-                                        SessionToolbarActions(rootStore, listContext)
-                                        IconButton(onClick = {
-                                            fabActionsExpanded = false
-                                            if (usesSidebar) {
-                                                store.send(HomeFeature.Action.Settings(HomeSettingsFeature.Action.SidebarToggled))
-                                            } else {
-                                                view.isSessionDrawerPresented = true
-                                            }
-                                        }) {
-                                            OpenCodeIcon(
-                                                SFSymbol.Line3Horizontal,
-                                                contentDescription = stringResource(R.string.drawer_button_open_sessions_description),
-                                            )
-                                        }
-                                        IconButton(onClick = {
-                                            fabActionsExpanded = false
-                                            store.send(HomeFeature.Action.catchUpTapped)
-                                        }) {
-                                            OpenCodeIcon(
-                                                SFSymbol.ArrowClockwise,
-                                                contentDescription = stringResource(R.string.drawer_catch_up_title),
-                                            )
-                                        }
-                                        IconButton(onClick = { fabActionsExpanded = false }) {
-                                            OpenCodeIcon(
-                                                SFSymbol.ChevronDown,
-                                                contentDescription = stringResource(CoreR.string.common_close),
-                                            )
-                                        }
-                                    }
-                                }
+                        },
+                        onNewSession = { store.send(HomeFeature.Action.NewSessionTapped) },
+                        onOpenSessions = {
+                            if (usesSidebar) {
+                                store.send(HomeFeature.Action.Settings(HomeSettingsFeature.Action.SidebarToggled))
+                            } else {
+                                view.isSessionDrawerPresented = true
                             }
-                            FloatingActionButton(
-                                onClick = {
-                                    if (fabActionsExpanded) {
-                                        store.send(HomeFeature.Action.NewSessionTapped)
-                                        fabActionsExpanded = false
-                                    } else {
-                                        fabActionsExpanded = true
-                                    }
-                                },
-                                shape = MaterialShapes.Cookie9Sided.toShape(),
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary,
-                            ) {
-                                OpenCodeIcon(
-                                    SFSymbol.Plus,
-                                    contentDescription = stringResource(
-                                        if (fabActionsExpanded) R.string.drawer_new_session else R.string.drawer_button_open_sessions_description,
-                                    ),
-                                )
-                            }
-                        }
-                    }
+                        },
+                    )
                 }
             }
         },
@@ -523,6 +427,8 @@ private fun HomeSessionStack(
     view: HomeViewState,
     usesSidebar: Boolean,
     onCatchUpOpen: () -> Unit,
+    onNewSession: () -> Unit,
+    onOpenSessions: () -> Unit,
 ) {
     val root = rememberRootStore(store)
     val call = rememberHomeCall(store)
@@ -563,6 +469,8 @@ private fun HomeSessionStack(
                 navigationIcon = if (usesSidebar) ({ HomeDrawerButton(store, view, usesSidebar) }) else ({}),
                 listContext = listContext,
                 onCatchUpOpen = if (catchingUp) onCatchUpOpen else null,
+                onNewSession = onNewSession,
+                onOpenSessions = onOpenSessions,
                 onConnectionAction = { action -> store.send(serverConnectionAction(action, store.state.server)) },
             )
         },
@@ -574,6 +482,8 @@ private fun HomeSessionStack(
                 SessionView(
                     child,
                     listContext = SessionListContext(project = project),
+                    onNewSession = onNewSession,
+                    onOpenSessions = onOpenSessions,
                     onBack = {
                         val index = store.state.subagentStack.indexOfFirst { it.navigationID == entry.navigationID }
                         if (index >= 0) store.send(HomeFeature.Action.SubagentsPopped(index))

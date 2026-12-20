@@ -244,6 +244,14 @@ class SessionComposerHost {
     var commentingQuoteID by mutableStateOf<String?>(null)
     /** iOS `toggleAttachmentMenu` (VIEW-PICKERS); null opens nothing. */
     var onPlusTapped: (() -> Unit)? by mutableStateOf(null)
+    /** The FAB bar's Cookie: a new session (owned by the host screen). */
+    var onNewSessionTapped: (() -> Unit)? by mutableStateOf(null)
+    /** The FAB bar's sessions button (owned by the host screen). */
+    var onOpenSessions: (() -> Unit)? by mutableStateOf(null)
+    /** The FAB bar's Catch Up button (owned by the host screen). */
+    var onCatchUpOpen: (() -> Unit)? by mutableStateOf(null)
+    /** A pushed page's back (a subagent's pop), shown in the FAB bar. */
+    var onPushedBack: (() -> Unit)? by mutableStateOf(null)
     /** The attachment menu is open (iOS `attachmentMenu != .closed`): + shows open, the composer stays expanded. */
     var isAttachmentMenuOpen by mutableStateOf(false)
     /** iOS `imageImporter.isLoading || fileImporter.isLoading`. */
@@ -552,6 +560,7 @@ fun SessionComposer(
     store: StoreOf<SessionFeature.State, SessionFeature.Action>,
     modifier: Modifier = Modifier,
     callStore: VoiceStoreOf? = null,
+    listContext: SessionListContext = SessionListContext(),
 ) {
     val host = LocalSessionComposerHost.current ?: remember { SessionComposerHost() }
     val view = remember { SessionComposerViewState() }
@@ -571,6 +580,7 @@ fun SessionComposer(
 
     val env = SessionComposerEnv(
         store = store,
+        listContext = listContext,
         host = host,
         view = view,
         s = snapshot,
@@ -741,6 +751,7 @@ internal fun SessionComposerViewState.setSettledRecording(value: Boolean?, s: Co
 /** Everything the composer's parts read, gathered once per composition (iOS `SessionView`'s members). */
 internal class SessionComposerEnv(
     val store: StoreOf<SessionFeature.State, SessionFeature.Action>,
+    val listContext: SessionListContext,
     val host: SessionComposerHost,
     val view: SessionComposerViewState,
     val s: ComposerSnapshot,
@@ -1110,6 +1121,7 @@ private fun SessionComposerEnv.ComposerAreaContent(modifier: Modifier) {
                 Box {
                     ComposerCapsule()
                 }
+                ComposerFabBar()
             }
         }
     }
