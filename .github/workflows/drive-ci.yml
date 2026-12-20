@@ -37,8 +37,10 @@ jobs:
           # the max existing tag in the current minor line (releases AND
           # git tags, so a deleted release or a failed publish can never
           # reissue an old version), and at 9 it rolls over to the next
-          # minor line (testing resets to 0). LINE_MINOR is only the
-          # starting line; rollover past 9 is automatic.
+          # minor line (testing resets to 0), looping until the line's
+          # patch is back under 9. Version code descends from the name
+          # (300 + minor*10 + patch) so it stays monotonic across
+          # rollovers and manual publishes alike.
           line_max_patch() {
             minor=$1
             rel=$(gh release list --limit 200 | grep -oE "drive-v0\.${minor}\.[0-9]+" | sort -t. -k3 -n | tail -1)
@@ -47,15 +49,16 @@ jobs:
             if [ -z "$latest" ]; then echo -1; else echo "${latest##*.}"; fi
           }
           LINE_MINOR=0
-          PATCH=$(line_max_patch $LINE_MINOR)
-          if [ "$PATCH" -ge 9 ]; then
-            LINE_MINOR=$((LINE_MINOR + 1))
+          while :; do
             PATCH=$(line_max_patch $LINE_MINOR)
-          fi
+            if [ "$PATCH" -lt 9 ]; then break; fi
+            LINE_MINOR=$((LINE_MINOR + 1))
+          done
           if [ "$LINE_MINOR" = "0" ] && [ "$PATCH" -lt 0 ]; then PATCH=0; fi
-          echo "OC_VERSION_NAME=0.${LINE_MINOR}.$((PATCH + 1))" >> "$GITHUB_ENV"
-          echo "OC_VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
-          echo "RELEASE_TAG=drive-v0.${LINE_MINOR}.$((PATCH + 1))" >> "$GITHUB_ENV"
+          NEXT_PATCH=$((PATCH + 1))
+          echo "OC_VERSION_NAME=0.${LINE_MINOR}.${NEXT_PATCH}" >> "$GITHUB_ENV"
+          echo "OC_VERSION_CODE=$((300 + LINE_MINOR * 10 + NEXT_PATCH))" >> "$GITHUB_ENV"
+          echo "RELEASE_TAG=drive-v0.${LINE_MINOR}.${NEXT_PATCH}" >> "$GITHUB_ENV"
       - name: Prepare the signing key
         env:
           KEY: ${{ secrets.DRIVE_UPLOAD_STORE_BASE64 }}
