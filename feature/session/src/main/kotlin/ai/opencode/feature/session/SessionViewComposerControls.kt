@@ -131,7 +131,7 @@ internal fun TonalFab(
         shape = RoundedCornerShape(12.dp),
         containerColor = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        modifier = modifier,
+        modifier = modifier.size(36.dp),
     ) { content() }
 }
 
@@ -163,10 +163,11 @@ internal fun SessionComposerEnv.ComposerFabBar() {
             shadowElevation = 6.dp,
             modifier = Modifier.fillMaxWidth(),
         ) {
+            Box(Modifier.fillMaxWidth()) {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                    .padding(start = 8.dp, top = 6.dp, end = 48.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
@@ -199,19 +200,24 @@ internal fun SessionComposerEnv.ComposerFabBar() {
                     )
                 }
                 SessionToolbarActions(store, listContext)
-                FloatingActionButton(
-                    onClick = { host.onNewSessionTapped?.invoke() },
-                    shape = androidx.compose.foundation.shape.CircleShape,
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(40.dp),
-                ) {
-                    OpenCodeIcon(
-                        SFSymbol.Plus,
-                        contentDescription = stringResource(R.string.session_new_session_title),
-                        size = 22.dp,
-                    )
-                }
+            }
+            // Docked over the segment's end: the model chip keeps the row's width.
+            FloatingActionButton(
+                onClick = { host.onNewSessionTapped?.invoke() },
+                shape = androidx.compose.foundation.shape.CircleShape,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .offset(x = 4.dp)
+                    .size(40.dp),
+            ) {
+                OpenCodeIcon(
+                    SFSymbol.Plus,
+                    contentDescription = stringResource(R.string.session_new_session_title),
+                    size = 22.dp,
+                )
+            }
             }
         }
     }

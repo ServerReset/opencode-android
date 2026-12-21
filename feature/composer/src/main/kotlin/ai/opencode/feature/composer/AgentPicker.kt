@@ -138,7 +138,7 @@ fun AgentChip(
         val style = OpenCodeTextStyles.subheadline.copy(fontWeight = FontWeight.Medium)
         val chipLabel: @Composable () -> Unit = {
             if (iconOnly) {
-                OpenCodeIcon(SFSymbol.PersonFill, contentDescription = null, size = 20.dp, tint = OpenCodeTheme.colors.text)
+                OpenCodeIcon(SFSymbol.HammerFill, contentDescription = null, size = 22.dp, tint = OpenCodeTheme.colors.text)
             } else {
                 OnePickerChipRoll(name, animates = true, reduceMotion, label = "agentName") { rolled ->
                     Text(rolled, style = style, color = OpenCodeTheme.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 96.dp))
@@ -164,7 +164,7 @@ fun AgentChip(
                     role = Role.DropdownList
                 }
                 .testTag("composer-agent")
-                .then(if (iconOnly) Modifier.size(40.dp) else Modifier)
+                .then(if (iconOnly) Modifier.size(36.dp) else Modifier)
                 .offset(y = -targetDrop),
         )
         Box(Modifier.matchParentSize().offset(y = -targetDrop)) {
