@@ -193,7 +193,9 @@ data class ComposerLayoutInline(val hasLeading: Boolean, val lineHeight: Float)
 object ComposerLayoutMetrics {
     /** Expanded, the text starts where the +'s ink does. */
     val expandedTextInset: Float get() = ComposerTunables.expandedTextLeading
-    val collapsedTextInset: Float get() = ComposerTunables.textLeading
+    // The leading slot is empty (attach lives in the bottom segment), so the collapsed
+    // text starts at the expanded inset instead of reserving the departed button's slot.
+    val collapsedTextInset: Float get() = ComposerTunables.expandedTextLeading
     val expandedRowGap: Float get() = ComposerTunables.expandedRowGap
     val configuredRowHeight: Float get() = max(32f, ComposerTunables.barHeight - 2 * ComposerTunables.innerVertical)
 
@@ -276,7 +278,7 @@ fun ComposerLayout(
         val inputMax = if (!constraints.hasBoundedHeight) {
             Constraints.Infinity
         } else {
-            val reserve = if (inline != null) 2 * inlinePad else (px(ComposerLayoutMetrics.expandedRowGap) + controls) * p
+            val reserve = if (inline != null) 2 * inlinePad else 0f
             val floor = ceil(px(inputLineHeight) + if (inline != null) 0f else topInset * p)
             max(floor, constraints.maxHeight - reserve).roundToInt()
         }
@@ -286,13 +288,12 @@ fun ComposerLayout(
         val targetHeight = max(48.dp.roundToPx(), controls.roundToInt())
         val leadingWidth = if (inline == null) max(px(44f), width - trailingWidth - px(4f)).roundToInt() else 48.dp.roundToPx()
         val leadingPlaceable = leadings.map { it.measure(Constraints(maxWidth = leadingWidth, maxHeight = targetHeight)) }
-        val lines = if (inline != null) inputHeight.toFloat() else inputHeight - topInset * p
         val height = if (inline != null) {
             max(controls, inputHeight + 2 * inlinePad)
         } else {
-            val collapsed = max(lines, controls)
-            val open = lines + topInset + px(ComposerLayoutMetrics.expandedRowGap) + controls
-            collapsed + (open - collapsed) * p
+            // One row: the bar is as tall as its tallest line (or the controls), growing
+            // only as the field wraps to more lines.
+            max(inputHeight.toFloat(), controls)
         }.roundToInt()
         // Folded for dictation, the composer keeps only the control row.
         // Past the field's floor the overflow goes above the top, keeping the row in place.
@@ -308,7 +309,7 @@ fun ComposerLayout(
             val inputY = if (inline != null) {
                 laidOut - inlinePad - inputHeight
             } else {
-                (controls - lines) / 2 * (1 - p) - overflow
+                max(0f, (laidOut - inputHeight) / 2f) - overflow
             }
             inputPlaceable.forEach { it.place(inputX.roundToInt(), inputY.roundToInt()) }
             // The leading row ends 4 dp short of the trailing control: a mic at either end sits in
