@@ -128,6 +128,19 @@ fun AppearanceSettingsView(store: SettingsStore) {
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
             )
         }
+        settingsSection(key = "materialYou") {
+            // Material You derives every color from the wallpaper (AppTheme.System);
+            // off returns to the OpenCode brand palette.
+            SettingsToggleRow(
+                title = stringResource(R.string.settings_appearance_material_you),
+                checked = appTheme == AppTheme.System,
+                onCheckedChange = { on ->
+                    send(HomeSettingsFeature.Action.AppThemeChanged(if (on) AppTheme.System else AppTheme.OpenCode))
+                },
+                symbol = "paintpalette.fill",
+                tint = SettingsTint.Purple,
+            )
+        }
         settingsSection(key = "theme") {
             // The clickable row merges its texts: "Theme", then the theme.
             SettingsRowFrame(

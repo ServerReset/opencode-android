@@ -4,6 +4,7 @@
     <string name="settings_appearance_title">Appearance</string>
     <string name="settings_car_mode_title">Car mode</string>
     <string name="settings_appearance_mode_header">Mode</string>
+    <string name="settings_appearance_material_you">Material You</string>
     <string name="settings_appearance_theme">Theme</string>
 
     <!-- Appearance › Themes -->
