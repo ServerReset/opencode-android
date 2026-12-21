@@ -225,10 +225,10 @@ fun SettingsSection(
         if (description != null) {
             SettingsFooterText(description, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
         }
-        // The desktop's card: flat fill inside a hairline border, small radius.
+        // The expressive card: flat fill inside a hairline border, large radius.
         Surface(
             color = OpenCodeTheme.colors.groupedCard,
-            shape = RoundedCornerShape(OpenCodeRadius.card),
+            shape = RoundedCornerShape(24.dp),
             border = BorderStroke(1.dp, OpenCodeTheme.colors.border),
             modifier = Modifier.fillMaxWidth(),
         ) {

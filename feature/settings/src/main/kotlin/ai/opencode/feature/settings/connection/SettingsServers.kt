@@ -19,6 +19,7 @@ import ai.opencode.server.OpenCodeServer
 import ai.opencode.server.ServerSharedKeys
 import ai.opencode.server.friendlyName
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +33,7 @@ import ai.opencode.core.ui.OpenCodeAlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -182,7 +184,14 @@ private fun SettingsServerRow(
     val currentServerState = stringResource(R.string.settings_servers_current_server_state, server.host)
     val switchLabel = stringResource(R.string.settings_servers_switch_label)
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 52.dp),
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp)
+            .background(
+                if (isCurrent) MaterialTheme.colorScheme.secondaryContainer else androidx.compose.ui.graphics.Color.Transparent,
+                androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+            )
+            .heightIn(min = 52.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
@@ -199,7 +208,7 @@ private fun SettingsServerRow(
                     if (!isCurrent) onClick(label = switchLabel) { onSwitch(server); true }
                 }
                 .heightIn(min = 52.dp)
-                .padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
+                .padding(start = if (isCurrent) 8.dp else 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
@@ -219,20 +228,40 @@ private fun SettingsServerRow(
                 )
             }
             if (isCurrent) {
-                OpenCodeIcon(
-                    SFSymbol.Checkmark,
-                    contentDescription = null,
-                    size = 20.dp,
-                    tint = OpenCodeTheme.colors.selection,
-                    modifier = Modifier.padding(start = 12.dp),
-                )
+                Box(
+                    Modifier
+                        .padding(start = 12.dp, end = 4.dp)
+                        .size(28.dp)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh, androidx.compose.foundation.shape.CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    OpenCodeIcon(
+                        SFSymbol.Checkmark,
+                        contentDescription = null,
+                        size = 16.dp,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+                }
             }
         }
         Box(Modifier.padding(end = 4.dp)) {
-            IconButton(onClick = { menuShown = true }, modifier = Modifier.size(48.dp)) {
-                OpenCodeIcon(SFSymbol.EllipsisCircle, contentDescription = stringResource(R.string.settings_servers_options_description, name))
+            SmallFloatingActionButton(
+                onClick = { menuShown = true },
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.size(36.dp),
+            ) {
+                OpenCodeIcon(SFSymbol.Ellipsis, contentDescription = stringResource(R.string.settings_servers_options_description, name), size = 22.dp, tint = androidx.compose.material3.LocalContentColor.current)
             }
-            DropdownMenu(expanded = menuShown, onDismissRequest = { menuShown = false }) {
+            DropdownMenu(
+                expanded = menuShown,
+                onDismissRequest = { menuShown = false },
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                tonalElevation = 3.dp,
+                shadowElevation = 8.dp,
+            ) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.settings_servers_rename_menu)) },
                     leadingIcon = { OpenCodeIcon(SFSymbol.Pencil, contentDescription = null) },
@@ -271,7 +300,14 @@ private fun AddServerRow(send: (SettingsDelegate) -> Unit) {
         SettingsRowFrame(onClick = { menuShown = true }) {
             Text(stringResource(R.string.settings_servers_add_server), style = SettingsText.title, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
         }
-        DropdownMenu(expanded = menuShown, onDismissRequest = { menuShown = false }) {
+        DropdownMenu(
+            expanded = menuShown,
+            onDismissRequest = { menuShown = false },
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            tonalElevation = 3.dp,
+            shadowElevation = 8.dp,
+        ) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.settings_servers_scan_pairing_code)) },
                 leadingIcon = { OpenCodeIcon(SFSymbol.QrcodeViewfinder, contentDescription = null) },
