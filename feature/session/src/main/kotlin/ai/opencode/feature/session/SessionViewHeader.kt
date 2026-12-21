@@ -447,9 +447,10 @@ private fun SessionMenuButton(store: StoreOf<State, Action>, model: SessionHeade
                 tint = LocalContentColor.current,
             )
         }
-        SessionMenu(
-            expanded = expanded,
-            onDismiss = { expanded = false },
+        Box(Modifier.matchParentSize()) {
+            SessionMenu(
+                expanded = expanded,
+                onDismiss = { expanded = false },
             title = model.sessionTitle ?: stringResource(R.string.session_untitled_title),
             renameTitle = model.renameTitle,
             listContext = listContext,
@@ -463,7 +464,8 @@ private fun SessionMenuButton(store: StoreOf<State, Action>, model: SessionHeade
                 }
                 store.send(it)
             },
-        )
+            )
+        }
     }
 }
 
