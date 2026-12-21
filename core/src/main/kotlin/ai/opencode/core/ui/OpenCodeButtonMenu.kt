@@ -15,8 +15,8 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.DropdownMenuPopupPositionProvider
+import androidx.compose.ui.window.Popup
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -61,18 +61,15 @@ fun OpenCodeButtonMenu(
     val gap = with(density) { OpenCodeSpacing.s6.roundToPx() }
     val position = remember(gap, top, anchor) { ButtonMenuPosition(anchor.roundToIntRect(), gap, top) }
     Box(Modifier.fillMaxSize().onGloballyPositioned { anchor = it.boundsInWindow() }) {
-        DropdownMenuPopup(
-            expanded = expanded,
+        if (expanded) Popup(
             onDismissRequest = onDismissRequest,
             popupPositionProvider = position,
             properties = PopupProperties(focusable = false),
         ) {
             // The menu pops out of its button's corner on the expressive spring.
-            var shown by remember { mutableStateOf(false) }
-            LaunchedEffect(Unit) { shown = true }
             val reduceMotion = ai.opencode.core.motion.rememberReduceMotion()
             AnimatedVisibility(
-                visible = shown,
+                visible = true,
                 enter = fadeIn(androidx.compose.material3.MaterialTheme.motionScheme.defaultEffectsSpec<Float>()) +
                     scaleIn(
                         animationSpec = androidx.compose.material3.MaterialTheme.motionScheme.fastSpatialSpec<Float>(),

@@ -264,7 +264,7 @@ fun ComposerLayout(
         val inputX = px(ComposerLayoutMetrics.inputX(p, inline))
         val collapsedRightPad = px(ComposerLayoutMetrics.collapsedTextInset) + px(4f)
         val collapsedWidth = width - collapsedRightPad - trailingWidth
-        val expandedWidth = width - inputX - px(ComposerLayoutMetrics.expandedTextInset)
+        val expandedWidth = width - inputX - px(ComposerLayoutMetrics.expandedTextInset) - trailingWidth
         val inputWidth = if (inline != null) {
             width - inputX - px(4f) - trailingWidth
         } else {
