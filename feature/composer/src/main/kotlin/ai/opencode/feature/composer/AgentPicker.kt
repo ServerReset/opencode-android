@@ -19,6 +19,7 @@ import android.os.SystemClock
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -142,7 +143,7 @@ fun AgentChip(
         val style = OpenCodeTextStyles.subheadline.copy(fontWeight = FontWeight.Medium)
         val chipLabel: @Composable () -> Unit = {
             if (iconOnly) {
-                OpenCodeIcon(SFSymbol.BoltFill, contentDescription = null, size = 34.dp, tint = OpenCodeTheme.colors.text)
+                OpenCodeIcon(SFSymbol.BoltFill, contentDescription = null, size = 22.dp, tint = MaterialTheme.colorScheme.onSecondaryContainer)
             } else {
                 OnePickerChipRoll(name, animates = true, reduceMotion, label = "agentName") { rolled ->
                     Text(rolled, style = style, color = OpenCodeTheme.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 96.dp))
@@ -157,6 +158,7 @@ fun AgentChip(
             selected = open,
             onClick = toggle,
             enabled = enabled,
+            shape = if (iconOnly) RoundedCornerShape(16.dp) else FilterChipDefaults.shape,
             colors = FilterChipDefaults.filterChipColors(
                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
                 labelColor = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -186,7 +188,7 @@ fun AgentChip(
                     role = Role.DropdownList
                 }
                 .testTag("composer-agent")
-                .then(if (iconOnly) Modifier.shadow(4.dp, androidx.compose.foundation.shape.RoundedCornerShape(12.dp), clip = false) else Modifier)
+                .then(if (iconOnly) Modifier.shadow(4.dp, RoundedCornerShape(16.dp), clip = false) else Modifier)
                 .then(if (iconOnly) Modifier.size(40.dp) else Modifier)
                 .offset(y = -targetDrop),
         )
