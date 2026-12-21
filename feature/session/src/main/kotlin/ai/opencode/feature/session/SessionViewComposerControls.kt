@@ -136,16 +136,17 @@ internal fun TonalFab(
 }
 
 /**
- * The always-expanded FAB bar under the floating chat box: every button is a FAB (small
- * tonal FABs for navigation, the Cookie FAB for a new session), beside the agent and
- * model chips. It folds away while dictating, answering, or as a Catch Up card.
+ * The bottom segment under the floating chat box: a controls row (attach, mic, the
+ * agent icon, Catch Up, the session menu, the new-session FAB) over a second line
+ * with the thread's short name and the model chip. It folds away as a Catch Up card
+ * or while answering a request; dictation holds the mic here, so it stays mounted
+ * while a hold is down.
  */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SessionComposerEnv.ComposerFabBar() {
-    // Dictation holds the mic here, so the segment stays mounted while a hold is down;
-    // it folds only for a Catch Up card or while answering a request.
     val shown = !host.isCatchUpCard && !s.isAnsweringRequest
+    val headerModel by store.observe(SessionHeaderModel::from)
     AnimatedVisibility(
         visible = shown,
         enter = expandVertically(
@@ -163,61 +164,80 @@ internal fun SessionComposerEnv.ComposerFabBar() {
             shadowElevation = 6.dp,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Box(Modifier.fillMaxWidth()) {
-            Row(
+            Column(
                 Modifier
                     .fillMaxWidth()
-                    .padding(start = 8.dp, top = 6.dp, end = 48.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                host.onPushedBack?.let { back ->
-                    TonalFab(onClick = back) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    host.onPushedBack?.let { back ->
+                        TonalFab(onClick = back) {
+                            OpenCodeIcon(
+                                SFSymbol.ChevronBackward,
+                                contentDescription = stringResource(CoreR.string.common_back),
+                                size = 22.dp,
+                                tint = LocalContentColor.current,
+                            )
+                        }
+                    }
+                    AttachmentButton()
+                    val controls = composerPresentation.controls
+                    if (controls.trailing == ComposerTrailingControl.Mic) {
+                        TrailingButton(controls.trailing)
+                    } else if (controls.secondaryMic != ComposerControls.MicPlacement.none) {
+                        SecondaryMicButton()
+                    }
+                    // The composer survives a server switch; the new detail needs its own chip mount to request agents.
+                    if (agentSelection) key(s.taskIdentity) { AgentButton() }
+                    TonalFab(onClick = { host.onCatchUpOpen?.invoke() }) {
                         OpenCodeIcon(
-                            SFSymbol.ChevronBackward,
-                            contentDescription = stringResource(CoreR.string.common_back),
+                            SFSymbol.ArrowClockwise,
+                            contentDescription = stringResource(R.string.session_catch_up_title),
                             size = 22.dp,
                             tint = LocalContentColor.current,
                         )
                     }
+                    SessionToolbarActions(store, listContext)
+                    Spacer(Modifier.weight(1f))
+                    FloatingActionButton(
+                        onClick = { host.onNewSessionTapped?.invoke() },
+                        shape = androidx.compose.foundation.shape.CircleShape,
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(40.dp),
+                    ) {
+                        OpenCodeIcon(
+                            SFSymbol.Plus,
+                            contentDescription = stringResource(R.string.session_new_session_title),
+                            size = 22.dp,
+                        )
+                    }
                 }
-                AttachmentButton()
-                val controls = composerPresentation.controls
-                if (controls.trailing == ComposerTrailingControl.Mic) {
-                    TrailingButton(controls.trailing)
-                } else if (controls.secondaryMic != ComposerControls.MicPlacement.none) {
-                    SecondaryMicButton()
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    val title = headerModel.titleText
+                    if (!title.isNullOrBlank()) {
+                        Text(
+                            title,
+                            style = OpenCodeTextStyles.subheadline.copy(fontWeight = FontWeight.SemiBold),
+                            color = OpenCodeTheme.colors.text,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f).padding(start = 4.dp),
+                        )
+                    } else {
+                        Spacer(Modifier.weight(1f))
+                    }
+                    ModelButton(enabled = true, modifier = Modifier.widthIn(min = 72.dp, max = 220.dp))
                 }
-                // The composer survives a server switch; the new detail needs its own chip mount to request agents.
-                if (agentSelection) key(s.taskIdentity) { AgentButton() }
-                ModelButton(enabled = true, modifier = Modifier.weight(1f, fill = false).widthIn(min = 64.dp, max = 190.dp))
-                TonalFab(onClick = { host.onCatchUpOpen?.invoke() }) {
-                    OpenCodeIcon(
-                        SFSymbol.ArrowClockwise,
-                        contentDescription = stringResource(R.string.session_catch_up_title),
-                        size = 22.dp,
-                        tint = LocalContentColor.current,
-                    )
-                }
-                SessionToolbarActions(store, listContext)
-            }
-            // Docked over the segment's end: the model chip keeps the row's width.
-            FloatingActionButton(
-                onClick = { host.onNewSessionTapped?.invoke() },
-                shape = androidx.compose.foundation.shape.CircleShape,
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .offset(x = 4.dp)
-                    .size(40.dp),
-            ) {
-                OpenCodeIcon(
-                    SFSymbol.Plus,
-                    contentDescription = stringResource(R.string.session_new_session_title),
-                    size = 22.dp,
-                )
-            }
             }
         }
     }
