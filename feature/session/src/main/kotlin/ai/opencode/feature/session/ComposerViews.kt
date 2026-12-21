@@ -42,7 +42,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.indication
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.toShape
 import androidx.compose.material3.ripple
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -76,6 +78,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -601,6 +604,7 @@ fun ComposerControlLabel(
     glyphSize: Dp = 18.dp,
     visualOffsetX: Float = 0f,
     glyphRise: Float = 0f,
+    shape: Shape = RoundedCornerShape(12.dp),
 ) {
     val fontScale = LocalDensity.current.fontScale
     val diameter = min(fontScale * ComposerTunables.faceDiameter, 46f)
@@ -609,7 +613,7 @@ fun ComposerControlLabel(
     val swapSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     Surface(
         modifier = modifier.offset(x = visualOffsetX.dp).size(diameter.dp),
-        shape = RoundedCornerShape(12.dp),
+        shape = shape,
         color = background,
     ) {
         Box(contentAlignment = Alignment.Center) {
@@ -676,6 +680,8 @@ fun ComposerTrailingLabel(
         visualOffsetX = visualOffsetX,
         // The mic's stand and base weigh its mass low: lifted, its optical centre sits on the end-cap's centre.
         glyphRise = if (isMic) ComposerTunables.micInkRise else 0f,
+        // Send is the squiggly Cookie; Stop, Call and Mic keep the rounded square.
+        shape = if (control is ComposerTrailingControl.Send) MaterialShapes.Cookie9Sided.toShape() else RoundedCornerShape(12.dp),
     )
 }
 

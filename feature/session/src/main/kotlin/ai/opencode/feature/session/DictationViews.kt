@@ -512,7 +512,14 @@ fun DeliveryMenu(
                     }
                 },
         )
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            tonalElevation = 3.dp,
+            shadowElevation = 8.dp,
+        ) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.session_delivery_steer)) },
                 leadingIcon = { OpenCodeIcon(SFSymbol.ArrowTurnUpRight, contentDescription = null, size = 20.dp) },

@@ -290,7 +290,14 @@ fun DefaultAgentSection(
                 Text(current, style = OpenCodeTextStyles.body, color = OpenCodeTheme.colors.secondaryText)
                 OpenCodeIcon(SFSymbol.ChevronUpChevronDown, null, size = 14.dp, tint = OpenCodeTheme.colors.secondaryText, modifier = Modifier.padding(start = 4.dp))
             }
-            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenu(
+                expanded = open,
+                onDismissRequest = { open = false },
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+                containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh,
+                tonalElevation = 3.dp,
+                shadowElevation = 8.dp,
+            ) {
                 for (option in options) {
                     val isOn = option.id == selection
                     DropdownMenuItem(

@@ -513,6 +513,10 @@ private fun SessionMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
         modifier = if (room != Dp.Unspecified) Modifier.heightIn(max = room.coerceAtLeast(headerButtonSize)) else Modifier,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        tonalElevation = 3.dp,
+        shadowElevation = 8.dp,
         properties = PopupProperties(focusable = false),
     ) {
         MenuTakesTalkBackFocus(hostView, expanded, firstRow)

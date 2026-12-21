@@ -60,10 +60,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallFloatingActionButton
-import androidx.compose.material3.toShape
+import androidx.compose.material3.Surface
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
@@ -112,12 +111,11 @@ import kotlinx.coroutines.delay
 private const val SLOT = 48f
 
 /**
- * The chat box's leading slot: only the + (the recording's × while dictating). Everything
- * else lives in the FAB bar below the box ([ComposerFabBar]).
+ * The chat box's leading slot: empty. The chat box is only the text entry and Send;
+ * attach and dictation live in the bottom segment ([ComposerFabBar]).
  */
 @Composable
 internal fun SessionComposerEnv.ComposerLeadingControls(expanded: Boolean, recording: Boolean) {
-    AttachmentButton()
 }
 
 /** A small tonal FAB: the FAB bar's secondary buttons, and the session menu's face. */
@@ -145,8 +143,9 @@ internal fun TonalFab(
 @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SessionComposerEnv.ComposerFabBar() {
-    val recording = s.dictationHold != null || s.isDictating || s.isFinishingDictation || s.isPreparingDictation
-    val shown = !host.isCatchUpCard && !recording && !s.isAnsweringRequest
+    // Dictation holds the mic here, so the segment stays mounted while a hold is down;
+    // it folds only for a Catch Up card or while answering a request.
+    val shown = !host.isCatchUpCard && !s.isAnsweringRequest
     AnimatedVisibility(
         visible = shown,
         enter = expandVertically(
@@ -158,10 +157,18 @@ internal fun SessionComposerEnv.ComposerFabBar() {
             shrinkTowards = Alignment.Top,
         ) + fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec<Float>()),
     ) {
-        Column(
-            Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            shadowElevation = 6.dp,
+            modifier = Modifier.fillMaxWidth(),
         ) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 // The chips get their own row: a phone row cannot hold two full names
                 // beside four FABs, and stub-ellipsis chips read as broken.
                 Row(
@@ -173,43 +180,10 @@ internal fun SessionComposerEnv.ComposerFabBar() {
                     // The agent chip yields width first (its names run short); the model chip keeps 72dp+.
                     if (agentSelection) key(s.taskIdentity) { AgentButton(Modifier.weight(1f, fill = false).widthIn(min = 72.dp, max = 170.dp)) }
                     ModelButton(enabled = true, modifier = Modifier.widthIn(min = 72.dp, max = 190.dp))
-                }
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    host.onPushedBack?.let { back ->
-                        TonalFab(onClick = back) {
-                            OpenCodeIcon(
-                                SFSymbol.ChevronBackward,
-                                contentDescription = stringResource(CoreR.string.common_back),
-                                size = 22.dp,
-                                tint = LocalContentColor.current,
-                            )
-                        }
-                    }
-                    TonalFab(onClick = { host.onOpenSessions?.invoke() }) {
-                        OpenCodeIcon(
-                            SFSymbol.Line3Horizontal,
-                            contentDescription = stringResource(R.string.session_open_sessions_description),
-                            size = 22.dp,
-                            tint = LocalContentColor.current,
-                        )
-                    }
-                    TonalFab(onClick = { host.onCatchUpOpen?.invoke() }) {
-                        OpenCodeIcon(
-                            SFSymbol.ArrowClockwise,
-                            contentDescription = stringResource(R.string.session_catch_up_title),
-                            size = 22.dp,
-                            tint = LocalContentColor.current,
-                        )
-                    }
-                    SessionToolbarActions(store, listContext)
                     Spacer(Modifier.weight(1f))
                     FloatingActionButton(
                         onClick = { host.onNewSessionTapped?.invoke() },
-                        shape = MaterialShapes.Cookie9Sided.toShape(),
+                        shape = androidx.compose.foundation.shape.CircleShape,
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(48.dp),
@@ -221,6 +195,39 @@ internal fun SessionComposerEnv.ComposerFabBar() {
                         )
                     }
                 }
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    host.onPushedBack?.let { back ->
+                        TonalFab(onClick = back) {
+                            OpenCodeIcon(
+                                SFSymbol.ChevronBackward,
+                                contentDescription = stringResource(CoreR.string.common_back),
+                                size = 22.dp,
+                                tint = LocalContentColor.current,
+                            )
+                        }
+                    }
+                    AttachmentButton()
+                    val controls = composerPresentation.controls
+                    if (controls.trailing == ComposerTrailingControl.Mic) {
+                        TrailingButton(controls.trailing)
+                    } else if (controls.secondaryMic != ComposerControls.MicPlacement.none) {
+                        SecondaryMicButton()
+                    }
+                    TonalFab(onClick = { host.onCatchUpOpen?.invoke() }) {
+                        OpenCodeIcon(
+                            SFSymbol.ArrowClockwise,
+                            contentDescription = stringResource(R.string.session_catch_up_title),
+                            size = 22.dp,
+                            tint = LocalContentColor.current,
+                        )
+                    }
+                    SessionToolbarActions(store, listContext)
+                }
+            }
         }
     }
 }
@@ -545,13 +552,15 @@ private fun SessionComposerEnv.HoldToDictate(label: String, content: @Composable
  */
 @Composable
 internal fun SessionComposerEnv.TrailingButton(control: ComposerTrailingControl) {
-    val steers = s.isRunning && control == ComposerTrailingControl.Send(enabled = true)
+    // Every enabled Send long-presses into the Steer/Queue choice (DeliveryMenu):
+    // a tap sends now, a hold queues behind the current run.
+    val steers = control == ComposerTrailingControl.Send(enabled = true)
     val visualOffset = (ComposerTunables.innerHorizontal + (44 - ComposerTunables.buttonDiameter) / 2) - ComposerTunables.trailingGap
     val disabled = (host.isImportingImages && control == ComposerTrailingControl.Send(enabled = true)) ||
         (control is ComposerTrailingControl.Send && !control.enabled)
     val accessibilityLabel = when {
         s.isWaitingForUploads -> stringResource(R.string.session_send_waiting_for_uploads_description)
-        steers -> stringResource(R.string.session_steer_message_description)
+        steers && s.isRunning -> stringResource(R.string.session_steer_message_description)
         else -> control.accessibilityLabel
     }
     // VoiceOver stays in the trailing slot when the Send just pressed turns into Stop, or

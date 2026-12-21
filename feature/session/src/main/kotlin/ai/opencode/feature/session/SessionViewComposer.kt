@@ -1120,30 +1120,12 @@ private fun SessionComposerEnv.ComposerAreaContent(modifier: Modifier) {
                     hidden = docksRequest,
                     reduceMotion = reducedMotion,
                 )
-                // One floating card: the chat box row and the FAB bar share a single
-                // surface (the capsule's glass is flat), never stacked surfaces.
-                if (host.isCatchUpCard) {
-                    Box {
-                        ComposerCapsule()
-                    }
-                } else {
-                    androidx.compose.material3.Surface(
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
-                        color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainer,
-                        shadowElevation = 6.dp,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(
-                            Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Box {
-                                ComposerCapsule()
-                            }
-                            ComposerFabBar()
-                        }
-                    }
+                // Two floating layers: the chat box alone, then the bottom segment with
+                // every other control. Each is its own surface.
+                Box {
+                    ComposerCapsule()
                 }
+                ComposerFabBar()
             }
         }
     }
@@ -1721,8 +1703,6 @@ private fun SessionComposerEnv.ComposerSurface(
             panelShown = panelShown,
             controlsTakeTouches = composerPresentation.expanded,
             panelHidden = host.floatingCallCovers,
-            // The composer's one floating card (ComposerAreaContent) is the only surface.
-            flatGlass = true,
         ) {
             Box(Modifier.fillMaxWidth()) { Composer() }
         }
@@ -2112,14 +2092,14 @@ private fun SessionComposerEnv.Composer() {
                             when {
                                 dictation != null -> DictationTrailingControls(dictation)
                                 bar != null -> AnswerTrailingControls(bar)
+                                // The chat box keeps only Send/Stop/Call; the mic lives in the bottom segment.
                                 else -> Row(
                                     horizontalArrangement = Arrangement.spacedBy(ComposerTunables.trailingSpacing.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    // Collapsed mid-run: the trailing control is Stop, so dictation keeps a home
-                                    // beside it; expanded it stays there too, so it never jumps between groups.
-                                    if (composerControls.secondaryMic != ComposerControls.MicPlacement.none) SecondaryMicButton()
-                                    TrailingButton(composerControls.trailing)
+                                    if (composerControls.trailing != ComposerTrailingControl.Mic) {
+                                        TrailingButton(composerControls.trailing)
+                                    }
                                 }
                             }
                         }
