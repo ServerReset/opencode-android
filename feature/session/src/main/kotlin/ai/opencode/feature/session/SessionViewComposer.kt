@@ -291,6 +291,8 @@ class SessionComposerHost {
     val fieldLink = ai.opencode.feature.composer.ComposerFieldLink()
     /** The composer's frame (root px). */
     val attachmentAnchors = AttachmentMenuAnchors()
+    /** The model chip's frame in root px: One Picker grows out of the chip, not the chat box. */
+    var modelChipInRoot by mutableStateOf<Rect?>(null)
     /** The + menu, drawn hanging from the + button; set by the screen's attachment menu. */
     var attachmentDropdown: @Composable () -> Unit by mutableStateOf({})
     /** iOS `closeAttachmentMenu`: a request docking closes the menu. */

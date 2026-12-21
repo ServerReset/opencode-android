@@ -115,6 +115,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
@@ -420,6 +421,20 @@ fun SessionView(
                     SessionOnePickerBackdrop(composerHost, Modifier.matchParentSize())
                 }
                 val statusBar = WindowInsets.statusBarsIgnoringVisibility.inContainer()
+                // The bottom edge fills behind the gesture bar: rows fade into the canvas
+                // under the composer cluster instead of ending at a hard strip.
+                val navBottom = WindowInsets.navigationBars.inContainer().asPaddingValues().calculateBottomPadding()
+                Box(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(navBottom + 48.dp)
+                        .background(
+                            brush = Brush.verticalGradient(
+                                listOf(Color.Transparent, colors.canvas),
+                            ),
+                        ),
+                )
                 Column(
                     Modifier
                         .align(Alignment.BottomCenter)

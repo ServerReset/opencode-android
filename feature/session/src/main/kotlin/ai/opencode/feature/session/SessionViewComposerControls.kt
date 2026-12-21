@@ -55,10 +55,14 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.toShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
@@ -116,10 +120,27 @@ internal fun SessionComposerEnv.ComposerLeadingControls(expanded: Boolean, recor
     AttachmentButton()
 }
 
+/** A small tonal FAB: the FAB bar's secondary buttons, and the session menu's face. */
+@Composable
+internal fun TonalFab(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    contentDescription: String? = null,
+    content: @Composable () -> Unit,
+) {
+    SmallFloatingActionButton(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = modifier,
+    ) { content() }
+}
+
 /**
- * The always-expanded bar under the chat box: the new-session FAB, the agent and model
- * chips, and the screen's navigation (sessions, Catch Up, the session menu). It folds
- * away while dictating, answering, or as a Catch Up card.
+ * The always-expanded FAB bar under the floating chat box: every button is a FAB (small
+ * tonal FABs for navigation, the Cookie FAB for a new session), beside the agent and
+ * model chips. It folds away while dictating, answering, or as a Catch Up card.
  */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -137,47 +158,63 @@ internal fun SessionComposerEnv.ComposerFabBar() {
             shrinkTowards = Alignment.Top,
         ) + fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec<Float>()),
     ) {
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            shadowElevation = 6.dp,
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            host.onPushedBack?.let { back ->
-                IconButton(onClick = back) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                host.onPushedBack?.let { back ->
+                    TonalFab(onClick = back) {
+                        OpenCodeIcon(
+                            SFSymbol.ChevronBackward,
+                            contentDescription = stringResource(CoreR.string.common_back),
+                            size = 22.dp,
+                            tint = LocalContentColor.current,
+                        )
+                    }
+                }
+                // The composer survives a server switch; the new detail needs its own chip mount to request agents.
+                // The agent chip yields width first (its names run short); the model chip keeps 76dp+.
+                if (agentSelection) key(s.taskIdentity) { AgentButton(Modifier.weight(1f, fill = false).widthIn(min = 36.dp, max = 96.dp)) }
+                ModelButton(enabled = true, modifier = Modifier.widthIn(min = 76.dp, max = 104.dp))
+                Spacer(Modifier.weight(0.15f))
+                TonalFab(onClick = { host.onOpenSessions?.invoke() }) {
                     OpenCodeIcon(
-                        SFSymbol.ChevronBackward,
-                        contentDescription = stringResource(CoreR.string.common_back),
+                        SFSymbol.Line3Horizontal,
+                        contentDescription = stringResource(R.string.session_open_sessions_description),
+                        size = 22.dp,
+                        tint = LocalContentColor.current,
                     )
                 }
-            }
-            // The composer survives a server switch; the new detail needs its own chip mount to request agents.
-            // The agent chip yields width first (its names run short); the model chip keeps 88dp+.
-            if (agentSelection) key(s.taskIdentity) { AgentButton(Modifier.weight(1f, fill = false).widthIn(min = 44.dp)) }
-            ModelButton(enabled = true, modifier = Modifier.widthIn(min = 88.dp, max = 124.dp))
-            Spacer(Modifier.weight(1f))
-            IconButton(onClick = { host.onOpenSessions?.invoke() }, modifier = Modifier.size(36.dp).openCodeTapTarget()) {
-                OpenCodeIcon(
-                    SFSymbol.Line3Horizontal,
-                    contentDescription = stringResource(R.string.session_open_sessions_description),
-                )
-            }
-            IconButton(onClick = { host.onCatchUpOpen?.invoke() }, modifier = Modifier.size(36.dp).openCodeTapTarget()) {
-                OpenCodeIcon(
-                    SFSymbol.ArrowClockwise,
-                    contentDescription = stringResource(R.string.session_catch_up_title),
-                )
-            }
-            SessionToolbarActions(store, listContext)
-            FloatingActionButton(
-                onClick = { host.onNewSessionTapped?.invoke() },
-                shape = MaterialShapes.Cookie9Sided.toShape(),
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-            ) {
-                OpenCodeIcon(
-                    SFSymbol.Plus,
-                    contentDescription = stringResource(R.string.session_new_session_title),
-                )
+                TonalFab(onClick = { host.onCatchUpOpen?.invoke() }) {
+                    OpenCodeIcon(
+                        SFSymbol.ArrowClockwise,
+                        contentDescription = stringResource(R.string.session_catch_up_title),
+                        size = 22.dp,
+                        tint = LocalContentColor.current,
+                    )
+                }
+                SessionToolbarActions(store, listContext)
+                FloatingActionButton(
+                    onClick = { host.onNewSessionTapped?.invoke() },
+                    shape = MaterialShapes.Cookie9Sided.toShape(),
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                ) {
+                    OpenCodeIcon(
+                        SFSymbol.Plus,
+                        contentDescription = stringResource(R.string.session_new_session_title),
+                        size = 24.dp,
+                    )
+                }
             }
         }
     }
@@ -214,7 +251,10 @@ private fun SessionComposerEnv.AgentButton(modifier: Modifier = Modifier) {
 @Composable
 private fun SessionComposerEnv.ModelButton(enabled: Boolean, modifier: Modifier = Modifier) {
     val picker = rememberModelPickerState(store)
-    ComposerHidden(foldsComposerControls, modifier = modifier) {
+    ComposerHidden(
+        foldsComposerControls,
+        modifier = modifier.onGloballyPositioned { host.modelChipInRoot = it.boundsInRoot() },
+    ) {
         val panels = host.modelPanels
         val unmounted = remember { OnePickerController() }
         OnePickerChip(

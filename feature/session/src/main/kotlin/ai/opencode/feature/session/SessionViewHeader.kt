@@ -58,6 +58,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -260,14 +261,16 @@ private fun BackControl(onBack: () -> Unit) {
 
 @Composable
 internal fun FloatingControl(symbol: SFSymbol, label: String, onClick: () -> Unit) {
-    OpenCodeIconButton(symbol = symbol, contentDescription = label, onClick = onClick, size = headerButtonSize, style = OpenCodeIconButtonStyle.Standard)
+    TonalFab(onClick = onClick) {
+        OpenCodeIcon(symbol, contentDescription = label, size = 22.dp, tint = LocalContentColor.current)
+    }
 }
 
 /** The session's toolbar actions (back to the family root, the session menu), for the bottom floating toolbar. */
 @Composable
 fun SessionToolbarActions(store: StoreOf<State, Action>, listContext: SessionListContext, modifier: Modifier = Modifier) {
     val model by store.observe(SessionHeaderModel::from)
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(0.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         model.backToRootID?.let { rootID ->
             FloatingControl(SFSymbol.ArrowUturnBackward, stringResource(R.string.session_back_to_main_description)) { store.send(Action.FamilyPicked(rootID)) }
         }
@@ -431,17 +434,20 @@ private fun SessionMenuButton(store: StoreOf<State, Action>, model: SessionHeade
         view.focusMenuButtonForAccessibility(more)
     }
     Box(Modifier.onGloballyPositioned { anchorBottom = it.boundsInWindow().bottom.toInt() }) {
-        OpenCodeIconButton(
-            symbol = SFSymbol.Ellipsis,
-            contentDescription = stringResource(R.string.session_menu_more_description),
+        TonalFab(
             onClick = { expanded = true },
-            size = headerButtonSize,
-            style = OpenCodeIconButtonStyle.Standard,
             modifier = Modifier
                 .testTag("session-menu")
                 .accessibilityFocusTarget(more)
                 .semantics { if (value.isNotEmpty()) stateDescription = value },
-        )
+        ) {
+            OpenCodeIcon(
+                SFSymbol.Ellipsis,
+                contentDescription = stringResource(R.string.session_menu_more_description),
+                size = 22.dp,
+                tint = LocalContentColor.current,
+            )
+        }
         val fraction = model.contextFraction
         AnimatedVisibility(visible = fraction != null, modifier = Modifier.matchParentSize(), enter = fadeIn(), exit = fadeOut()) {
             SessionContextGauge(

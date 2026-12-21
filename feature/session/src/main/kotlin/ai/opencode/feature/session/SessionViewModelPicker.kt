@@ -221,13 +221,13 @@ internal class SessionModelPanels(
         return true
     }
 
-    /** The composer's frame in One Picker's space (dp); zero while it isn't on screen. */
+    /** The model chip's frame in One Picker's space (dp); zero while it isn't on screen. */
     fun composerInSpace(): Rect {
-        val composer = host.attachmentAnchors.composer
-        if (composer.width <= 0f) return Rect.Zero
+        val source = host.modelChipInRoot ?: host.attachmentAnchors.composer
+        if (source.width <= 0f) return Rect.Zero
         return Rect(
-            (composer.left - spaceOrigin.x) / density, (composer.top - spaceOrigin.y) / density,
-            (composer.right - spaceOrigin.x) / density, (composer.bottom - spaceOrigin.y) / density,
+            (source.left - spaceOrigin.x) / density, (source.top - spaceOrigin.y) / density,
+            (source.right - spaceOrigin.x) / density, (source.bottom - spaceOrigin.y) / density,
         )
     }
 
