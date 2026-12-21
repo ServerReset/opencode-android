@@ -24,17 +24,28 @@ import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.abs
 
 /**
- * Swipe decisions the card stack still makes by hand (Catch Up's card drag): whether a
- * horizontal travel begins a swipe or stays with a scroller under the finger, and whether a
- * rested touch keeps the hold it began. The drawer's own drag is Foundation's
- * `anchoredDraggable` now.
+ * The session drawer's pan. It watches every touch in the `Initial` pass, waits for 8 dp of travel
+ * ([BackSwipeRules.decisionDistance]), then picks once: vertical or leftward on a shut drawer stays
+ * with the content; rightward on the open drawer's list reveals the rows' times; rightward on a
+ * scroller that can still scroll back stays with it except from the leading 28 dp edge; a finger that rested 0.45 s keeps its hold. Once chosen it
+ * consumes the pointer. Touches are tested against the layout nodes registered in
+ * [DrawerPanRegions].
  */
 object DirectionalPan {
     enum class Decision {
         Begin,
+        /** Slide the open drawer's rows to show their times. */
         Reveal,
         Fail,
         Wait,
+    }
+
+    /** Where a touch began. */
+    sealed interface TouchOrigin {
+        data object DrawerList : TouchOrigin
+        data object DrawerChrome : TouchOrigin
+        data object ExposedCard : TouchOrigin
+        data class Content(val horizontalScrollerOwnsRightwardDrag: Boolean) : TouchOrigin
     }
 
     data class CardSwipeOrigin(
@@ -51,6 +62,15 @@ object DirectionalPan {
         return if (scrollerOwnsDrag) Decision.Fail else Decision.Begin
     }
 
+    /** [dx] is toward the trailing side (mirror it in RTL); distances in one unit with [decisionDistance]. */
+    fun decision(origin: TouchOrigin, presented: Boolean, dx: Float, dy: Float, decisionDistance: Float): Decision {
+        if (dx * dx + dy * dy < decisionDistance * decisionDistance) return Decision.Wait
+        if (abs(dx) <= abs(dy)) return Decision.Fail
+        if (dx <= 0) return if (presented) Decision.Begin else Decision.Fail
+        if (presented && origin == TouchOrigin.DrawerList) return Decision.Reveal
+        if (!presented && origin == TouchOrigin.Content(horizontalScrollerOwnsRightwardDrag = true)) return Decision.Fail
+        return Decision.Begin
+    }
 
     /**
      * A touch that rested before moving (a text selection, a pin's lift, a context menu) keeps
@@ -60,10 +80,25 @@ object DirectionalPan {
         BackSwipeRules.yieldsToHold(heldForSeconds, holdBegan)
 }
 
+/** One phase of the drawer pan. Distances in dp, toward the trailing side positive (mirrored in RTL). */
+sealed interface DrawerPanEvent {
+    /**
+     * The pan chose this touch. [isRevealingTimes]: it slides the drawer rows' times rather
+     * than the card. [fingerTranslation] is the travel since touch-down (the card keeps the
+     * distance the decision would swallow); [translation] since the pan was chosen.
+     */
+    data class Began(val isRevealingTimes: Boolean, val fingerTranslation: Float, val translation: Float) : DrawerPanEvent
+    data class Changed(val isRevealingTimes: Boolean, val fingerTranslation: Float, val translation: Float) : DrawerPanEvent
+    /** Lifted at [velocity] dp/s. */
+    data class Ended(val isRevealingTimes: Boolean, val velocity: Float) : DrawerPanEvent
+    data class Cancelled(val isRevealingTimes: Boolean) : DrawerPanEvent
+}
 
 /**
- * Horizontal scrollers (and, for the core exclusion registry, controls and selection handles)
- * registered by layout position, so a card drag can ask what sits under the finger.
+ * The layout nodes the drawer pan tests touches against. Register them with [drawerPanDrawer],
+ * [drawerPanList] and [drawerPanCard];
+ * provide it as `LocalDrawerPanExclusion` so the card's controls can use
+ * `Modifier.excludedFromDrawerPan()`.
  */
 @Stable
 class DrawerPanRegions : DrawerPanExclusion {

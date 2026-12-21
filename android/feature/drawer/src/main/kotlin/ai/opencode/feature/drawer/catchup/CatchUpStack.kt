@@ -7,8 +7,6 @@ import ai.opencode.feature.drawer.container.clearAndMergeSemantics
 import ai.opencode.feature.drawer.motion.DirectionalPan
 import ai.opencode.feature.drawer.motion.DrawerPanRegions
 import androidx.compose.foundation.background
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -132,8 +130,8 @@ fun CatchUpStack(
     }
     val cornerRadius = CatchUpMetrics.cornerRadius
     val borderWidth: Dp = if (isDark) 1.dp else with(density) { 1f.toDp() }
-    val baseBorder = MaterialTheme.colorScheme.outlineVariant
-    val canvas = MaterialTheme.colorScheme.surface
+    val baseBorder = CatchUpMetrics.borderColor(isDark, colors.border)
+    val canvas = colors.canvas
 
     SideEffect {
         controller.reducedMotion = reducedMotion
@@ -237,9 +235,11 @@ fun CatchUpStack(
                         skipWhenHidden = { isExiting },
                     ),
             ) {
-                ElevatedCard(
-                    modifier = Modifier.matchParentSize().consumeWindowInsets(cardInsets),
-                    shape = MaterialTheme.shapes.large,
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .background(canvas)
+                        .consumeWindowInsets(cardInsets),
                 ) {
                     CompositionLocalProvider(LocalContainerInsets provides cardInsets) { card(stage.cardID) }
                 }

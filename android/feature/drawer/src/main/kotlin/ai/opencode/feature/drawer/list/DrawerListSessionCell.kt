@@ -201,13 +201,12 @@ private fun MaterialDrawerListSessionCell(
     val pinLabel = if (row.isPinnedSection) stringResource(R.string.drawer_unpin) else stringResource(R.string.drawer_pin)
     val readLabel = if (row.unread) stringResource(R.string.drawer_mark_as_read) else stringResource(R.string.drawer_mark_as_unread)
     val muteLabel = if (row.muted) stringResource(R.string.drawer_unmute) else stringResource(R.string.drawer_mute)
-    val unhideLabel = stringResource(R.string.drawer_unhide)
+    val hideLabel = if (row.hidden) stringResource(R.string.drawer_unhide) else stringResource(R.string.drawer_hide)
     val deleteLabel = stringResource(CoreR.string.common_delete)
     val moveUpLabel = stringResource(R.string.drawer_move_up)
     val moveDownLabel = stringResource(R.string.drawer_move_down)
     val closeLabel = stringResource(CoreR.string.common_close)
     val closes = row.closable && row.checked == null
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val dragKey = remember(row.session.id) { DrawerPinDrag.ItemKey.Row(row.session.id) }
     // The same condition the custom cell drags under (DrawerRowInteraction.reorderable).
     val reorderable = row.unsent == null && row.draggable
@@ -313,7 +312,7 @@ private fun MaterialDrawerListSessionCell(
                     // The drawer's pan slides the row to uncover the time, as the custom cell does;
                     // the touch surface keeps its place.
                     .graphicsLayer {
-                        translationX = if (row.reducedMotion) 0f else (if (rtl) -1f else 1f) * reveal.offset * density.density
+                        translationX = if (row.reducedMotion) 0f else reveal.offset * density.density
                     }
                     // The pin drag moves this row (and makes the rows around it room) in the list's
                     // own coordinates, read in the layer only like the custom cell.
