@@ -167,9 +167,9 @@ internal fun SessionComposerEnv.ComposerFabBar() {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
             ) {
                 host.onPushedBack?.let { back ->
                     TonalFab(onClick = back) {
@@ -182,10 +182,10 @@ internal fun SessionComposerEnv.ComposerFabBar() {
                     }
                 }
                 // The composer survives a server switch; the new detail needs its own chip mount to request agents.
-                // The agent chip yields width first (its names run short); the model chip keeps 76dp+.
+                // The agent chip yields width first (its names run short); the model chip keeps 72dp+.
                 if (agentSelection) key(s.taskIdentity) { AgentButton(Modifier.weight(1f, fill = false).widthIn(min = 36.dp, max = 96.dp)) }
-                ModelButton(enabled = true, modifier = Modifier.widthIn(min = 76.dp, max = 104.dp))
-                Spacer(Modifier.weight(0.15f))
+                ModelButton(enabled = true, modifier = Modifier.widthIn(min = 72.dp, max = 88.dp))
+                Spacer(Modifier.weight(0.05f))
                 TonalFab(onClick = { host.onOpenSessions?.invoke() }) {
                     OpenCodeIcon(
                         SFSymbol.Line3Horizontal,
@@ -208,6 +208,7 @@ internal fun SessionComposerEnv.ComposerFabBar() {
                     shape = MaterialShapes.Cookie9Sided.toShape(),
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(48.dp),
                 ) {
                     OpenCodeIcon(
                         SFSymbol.Plus,
