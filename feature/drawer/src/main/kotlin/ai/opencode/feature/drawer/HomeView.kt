@@ -162,7 +162,8 @@ fun HomeView(
         val drawerWidth = if (usesSidebar) {
             SidebarMetrics.clampWidth(view.sidebarWidthOverride ?: SidebarMetrics.widthFor(maxWidth).value, maxWidth)
         } else {
-            maxWidth - 24.dp
+            // The floating panel's own 12 dp inset is the whole margin.
+            maxWidth
         }
         SettingsPresentation(
             isShown = settingsShown,

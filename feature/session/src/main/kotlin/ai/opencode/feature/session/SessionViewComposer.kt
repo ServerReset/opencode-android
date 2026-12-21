@@ -1120,10 +1120,30 @@ private fun SessionComposerEnv.ComposerAreaContent(modifier: Modifier) {
                     hidden = docksRequest,
                     reduceMotion = reducedMotion,
                 )
-                Box {
-                    ComposerCapsule()
+                // One floating card: the chat box row and the FAB bar share a single
+                // surface (the capsule's glass is flat), never stacked surfaces.
+                if (host.isCatchUpCard) {
+                    Box {
+                        ComposerCapsule()
+                    }
+                } else {
+                    androidx.compose.material3.Surface(
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainer,
+                        shadowElevation = 6.dp,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Box {
+                                ComposerCapsule()
+                            }
+                            ComposerFabBar()
+                        }
+                    }
                 }
-                ComposerFabBar()
             }
         }
     }
@@ -1701,6 +1721,8 @@ private fun SessionComposerEnv.ComposerSurface(
             panelShown = panelShown,
             controlsTakeTouches = composerPresentation.expanded,
             panelHidden = host.floatingCallCovers,
+            // The composer's one floating card (ComposerAreaContent) is the only surface.
+            flatGlass = true,
         ) {
             Box(Modifier.fillMaxWidth()) { Composer() }
         }

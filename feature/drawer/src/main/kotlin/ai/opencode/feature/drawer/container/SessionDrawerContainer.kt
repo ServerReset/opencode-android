@@ -79,6 +79,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
@@ -329,7 +330,11 @@ fun SessionDrawerContainer(
         Box(Modifier.focusRequester(focusSink).focusTarget())
         // The modal drawer, over the card; or the sidebar, beside it.
         if (drawerComposed) {
-            val hiddenFromAccessibility = !drawerShows || catchUp != null ||
+            // A programmatic close in flight: the board is still sliding away at its
+            // layout position, so its rows must not take the next touch (which belongs
+            // to the card coming back) or TalkBack's attention.
+            val drawerClosing = modal && !motion.isPresented && motion.isProgrammaticSettling
+            val hiddenFromAccessibility = !drawerShows || drawerClosing || catchUp != null ||
                 if (sidebarShown != null) !controller.isSidebarVisible else motion.isDrawerHiddenFromAccessibility.value
             Box(
                 Modifier
@@ -358,6 +363,7 @@ fun SessionDrawerContainer(
                         }
                         alpha = if (drawerShows) 1f else 0f
                     }
+                    .then(if (drawerClosing) Modifier.swallowTouches() else Modifier)
                     .then(if (hiddenFromAccessibility) Modifier.clearAndMergeSemantics() else Modifier),
             ) {
                 // The floating panel: inset on every side, fully rounded, elevated — distinct
@@ -740,3 +746,10 @@ private val FloatingPanelMargin = 12.dp
 /** The floating drawer's corner (the expressive extra-large shape) and elevation. */
 private val FloatingPanelCorner = 28.dp
 private val FloatingPanelElevation = 8.dp
+
+/** Swallows every touch aimed at this element. */
+private fun Modifier.swallowTouches(): Modifier = pointerInput(Unit) {
+    awaitPointerEventScope {
+        while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+    }
+}

@@ -195,6 +195,10 @@ object VoiceCallSurfaceDefaults {
 fun Modifier.callSurface(shape: Shape, color: Color, border: Color = Color.Unspecified): Modifier =
     callSurface({ shape }, color, border)
 
+/** [callSurface] unless [flat]: a flat glass draws nothing, shadow included. */
+private fun Modifier.glassCallSurface(flat: Boolean, shape: () -> Shape, color: Color, border: Color): Modifier =
+    if (flat) this else callSurface(shape, color, border)
+
 /** Animated geometry is observed by the layer/draw scopes, never by composition. */
 private fun Modifier.callSurface(shape: () -> Shape, color: Color, border: Color = Color.Unspecified): Modifier = graphicsLayer {
     this.shape = shape()
@@ -360,6 +364,8 @@ fun ComposerSurface(
     expansion: ComposerExpansion? = null,
     @Suppress("UNUSED_PARAMETER") controlsTakeTouches: Boolean = false,
     panelHidden: Boolean = false,
+    /** The glass draws nothing: an outer surface is the bar's only face. */
+    flatGlass: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val activeExpansion = expansion
@@ -437,8 +443,8 @@ fun ComposerSurface(
         Motion.dim.animation(reduceMotion = reduceMotion),
         label = "expansionDim",
     )
-    val surfaceColor = VoiceCallSurfaceDefaults.color
-    val surfaceBorder = VoiceCallSurfaceDefaults.border
+    val surfaceColor = if (flatGlass) Color.Transparent else VoiceCallSurfaceDefaults.color
+    val surfaceBorder = if (flatGlass) Color.Unspecified else VoiceCallSurfaceDefaults.border
     val cornerRadius = ComposerMetrics.cornerRadius
     val showsExpansion = activeExpansion?.isShown == true || (activeExpansion != null && expansionReach > 0)
     val glassFullAlpha by animateFloatAsState(if (surfaceExpanded) 1f else 0f, Motion.reducedFadeSpec(), label = "surfaceFull")
@@ -467,11 +473,11 @@ fun ComposerSurface(
                         Modifier
                             .fillMaxSize()
                             .graphicsLayer { alpha = 1f - glassFullAlpha }
-                            .callSurface({ TopInsetRect(extent(), cornerRadius) }, surfaceColor, surfaceBorder),
+                            .glassCallSurface(flatGlass, { TopInsetRect(extent(), cornerRadius) }, surfaceColor, surfaceBorder),
                     )
-                    Box(Modifier.fillMaxSize().graphicsLayer { alpha = glassFullAlpha }.callSurface(RoundedCornerShape(cornerRadius.dp), surfaceColor, surfaceBorder))
+                    Box(Modifier.fillMaxSize().graphicsLayer { alpha = glassFullAlpha }.glassCallSurface(flatGlass, { RoundedCornerShape(cornerRadius.dp) }, surfaceColor, surfaceBorder))
                 } else {
-                    Box(Modifier.fillMaxSize().callSurface({ TopInsetRect(unrevealed(), cornerRadius) }, surfaceColor, surfaceBorder))
+                    Box(Modifier.fillMaxSize().glassCallSurface(flatGlass, { TopInsetRect(unrevealed(), cornerRadius) }, surfaceColor, surfaceBorder))
                 }
             }
             Box(

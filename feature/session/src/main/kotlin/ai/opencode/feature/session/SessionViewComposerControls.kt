@@ -63,7 +63,6 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallFloatingActionButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.toShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
@@ -159,18 +158,10 @@ internal fun SessionComposerEnv.ComposerFabBar() {
             shrinkTowards = Alignment.Top,
         ) + fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec<Float>()),
     ) {
-        Surface(
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            shadowElevation = 6.dp,
-            modifier = Modifier.fillMaxWidth(),
+        Column(
+            Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
                 // The chips get their own row: a phone row cannot hold two full names
                 // beside four FABs, and stub-ellipsis chips read as broken.
                 Row(
@@ -230,7 +221,6 @@ internal fun SessionComposerEnv.ComposerFabBar() {
                         )
                     }
                 }
-            }
         }
     }
 }
