@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.draw.shadow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -114,11 +115,11 @@ fun AttachmentPickerButton(
     val circleScale by animateFloatAsState(if (cancelArmed) 1.1f else 1f, armedSpec, label = "dictation-circle-scale")
     val circleAlpha = 1f
     val circleColor by animateColorAsState(
-        if (cancelArmed) SystemRed else MaterialTheme.colorScheme.surfaceContainerHighest,
+        if (cancelArmed) SystemRed else MaterialTheme.colorScheme.secondaryContainer,
         Motion.microIn.animation(armedPhase, reduceMotion),
         label = "dictation-circle-color",
     )
-    val glyphColor = if (cancelArmed) Color.White else OpenCodeTheme.colors.text
+    val glyphColor = if (cancelArmed) Color.White else MaterialTheme.colorScheme.onSecondaryContainer
     val label = when {
         isDictating -> stringResource(R.string.composer_plus_cancel_dictation_description)
         isLoading -> stringResource(R.string.composer_plus_adding_attachment_description)
@@ -174,6 +175,7 @@ fun AttachmentPickerButton(
                         scaleY = circleScale
                         alpha = circleAlpha
                     }
+                    .shadow(4.dp, RoundedCornerShape(12.dp), clip = false)
                     .background(circleColor, RoundedCornerShape(12.dp)),
             )
             Box(contentAlignment = Alignment.Center) {

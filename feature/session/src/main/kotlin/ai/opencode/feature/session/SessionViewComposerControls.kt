@@ -60,6 +60,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.toShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
@@ -393,6 +395,7 @@ internal fun SessionComposerEnv.AnswerLeadingControls(bar: RequestBar, recording
  * iOS `answerTrailingControls(_:)`: answering a request, the composer's mic, then Send (quiet until
  * the page has an answer), Next on an earlier page, or Deny/Dismiss.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SessionComposerEnv.AnswerTrailingControls(bar: RequestBar) {
     val responding = s.dockResponding
@@ -428,16 +431,16 @@ internal fun SessionComposerEnv.AnswerTrailingControls(bar: RequestBar) {
                         Modifier
                             .motionPress(interactions)
                             .widthIn(min = 64.dp)
-                            .heightIn(min = 34.dp)
-                            .background(OpenCodeTheme.colors.variant.surfaceStrong.color, OpenCodeShape.control)
-                            .padding(horizontal = 14.dp),
+                            .heightIn(min = 40.dp)
+                            .background(MaterialTheme.colorScheme.secondaryContainer, androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
+                            .padding(horizontal = 16.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         MotionSwap(responding) { shown ->
                             if (shown) {
                                 CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                             } else {
-                                Text(bar.verb.title, style = OpenCodeTextStyles.subheadline.copy(fontWeight = FontWeight.SemiBold), color = OpenCodeTheme.colors.text)
+                                Text(bar.verb.title, style = OpenCodeTextStyles.subheadline.copy(fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.onSecondaryContainer)
                             }
                         }
                     }
@@ -488,6 +491,7 @@ internal fun SessionComposerEnv.AnswerTrailingControls(bar: RequestBar) {
                             background = background,
                             glyphSize = 20.dp,
                             modifier = Modifier.motionPress(interactions),
+                            shape = MaterialShapes.Cookie9Sided.toShape(),
                         )
                     }
                 }
@@ -504,10 +508,11 @@ internal fun SessionComposerEnv.SecondaryMicButton() {
             ComposerControlLabel(
                 systemImage = ComposerTunables.micSymbol,
                 showsProgress = false,
-                foreground = MaterialTheme.colorScheme.onSurfaceVariant,
-                background = MaterialTheme.colorScheme.surfaceContainerHighest,
+                foreground = MaterialTheme.colorScheme.onSecondaryContainer,
+                background = MaterialTheme.colorScheme.secondaryContainer,
                 glyphSize = 22.dp,
                 glyphRise = ComposerTunables.micInkRise,
+                shadowElevation = 4.dp,
             )
         }
     }

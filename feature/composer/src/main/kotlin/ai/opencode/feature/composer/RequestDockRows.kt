@@ -1,8 +1,11 @@
 package ai.opencode.feature.composer
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.MaterialTheme
 import ai.opencode.core.motion.Motion
 import ai.opencode.core.motion.rememberReduceMotion
 import ai.opencode.core.strings.localized
@@ -64,7 +67,11 @@ fun RequestOptionRow(
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .selectable(selected = selected, enabled = enabled, role = if (multiple) Role.Checkbox else Role.RadioButton, onClick = onClick)
-            .padding(vertical = 11.dp),
+            .background(
+                if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+                RoundedCornerShape(20.dp),
+            )
+            .padding(horizontal = 12.dp, vertical = 11.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.Top,
     ) {

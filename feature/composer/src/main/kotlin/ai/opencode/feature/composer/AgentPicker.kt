@@ -33,8 +33,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -153,6 +156,24 @@ fun AgentChip(
             selected = open,
             onClick = toggle,
             enabled = enabled,
+            colors = FilterChipDefaults.filterChipColors(
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                labelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                iconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                selectedLeadingIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                selectedTrailingIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            ),
+            border = FilterChipDefaults.filterChipBorder(
+                enabled = enabled,
+                selected = open,
+                borderWidth = 0.dp,
+                borderColor = Color.Transparent,
+                disabledBorderColor = Color.Transparent,
+                selectedBorderColor = Color.Transparent,
+                disabledSelectedBorderColor = Color.Transparent,
+            ),
             label = chipLabel,
             trailingIcon = if (iconOnly) null else {
                 { OpenCodeIcon(SFSymbol.ChevronDown, null, size = 11.dp, tint = secondary) }

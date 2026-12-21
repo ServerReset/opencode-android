@@ -471,7 +471,7 @@ sealed interface ComposerTrailingControl {
     fun foreground(): Color {
         val scheme = MaterialTheme.colorScheme
         return when (this) {
-            Mic -> scheme.onSurfaceVariant
+            Mic -> scheme.onSecondaryContainer
             is Send -> if (enabled) scheme.onPrimary else scheme.onSurfaceVariant
             Stop -> scheme.onSecondaryContainer
             Call -> scheme.onSecondaryContainer
@@ -485,7 +485,7 @@ sealed interface ComposerTrailingControl {
             is Send -> if (enabled) scheme.primary else Color.Transparent
             Stop -> scheme.secondaryContainer
             Call -> scheme.secondaryContainer
-            Mic -> scheme.surfaceContainerHighest
+            Mic -> scheme.secondaryContainer
         }
     }
 }
@@ -605,6 +605,7 @@ fun ComposerControlLabel(
     visualOffsetX: Float = 0f,
     glyphRise: Float = 0f,
     shape: Shape = RoundedCornerShape(12.dp),
+    shadowElevation: Dp = 0.dp,
 ) {
     val fontScale = LocalDensity.current.fontScale
     val diameter = min(fontScale * ComposerTunables.faceDiameter, 46f)
@@ -615,6 +616,7 @@ fun ComposerControlLabel(
         modifier = modifier.offset(x = visualOffsetX.dp).size(diameter.dp),
         shape = shape,
         color = background,
+        shadowElevation = shadowElevation,
     ) {
         Box(contentAlignment = Alignment.Center) {
             AnimatedContent(
@@ -682,6 +684,8 @@ fun ComposerTrailingLabel(
         glyphRise = if (isMic) ComposerTunables.micInkRise else 0f,
         // Send is the squiggly Cookie; Stop, Call and Mic keep the rounded square.
         shape = if (control is ComposerTrailingControl.Send) MaterialShapes.Cookie9Sided.toShape() else RoundedCornerShape(12.dp),
+        // The mic sits in the FAB segment: it takes the FABs' elevation.
+        shadowElevation = if (isMic) 4.dp else 0.dp,
     )
 }
 
