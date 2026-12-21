@@ -19,7 +19,7 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -174,7 +174,7 @@ fun AttachmentPickerButton(
                         scaleY = circleScale
                         alpha = circleAlpha
                     }
-                    .background(circleColor, CircleShape),
+                    .background(circleColor, RoundedCornerShape(12.dp)),
             )
             Box(contentAlignment = Alignment.Center) {
                 val glyphSize = (PlusButtonComposerTunables.PLUS_SCALE * 1.3f * fontScale).dp

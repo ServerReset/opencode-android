@@ -131,7 +131,7 @@ internal fun TonalFab(
         shape = RoundedCornerShape(12.dp),
         containerColor = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        modifier = modifier.size(36.dp),
+        modifier = modifier.size(40.dp),
     ) { content() }
 }
 
