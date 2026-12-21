@@ -12,6 +12,7 @@ import ai.opencode.core.sharing.shared
 import ai.opencode.core.store.StoreOf
 import ai.opencode.core.store.observe
 import ai.opencode.core.ui.AccessibilityFocusTarget
+import ai.opencode.core.ui.OpenCodeButtonMenu
 import ai.opencode.core.ui.OpenCodeColors
 import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.core.ui.OpenCodeIconButton
@@ -411,7 +412,6 @@ private fun HeaderTitle(
 private fun SessionMenuButton(store: StoreOf<State, Action>, model: SessionHeaderModel, listContext: SessionListContext) {
     var expanded by remember { mutableStateOf(false) }
     val value = model.contextTokens?.let { SessionContextText.accessibilityValue(it, model.contextLimit) } ?: ""
-    var anchorBottom by remember { mutableIntStateOf(0) }
     val view = LocalView.current
     // TalkBack goes back to More once Session Info, opened from the menu, closes (as VoiceOver
     // returns to the menu's button); otherwise the sheet leaving dropped it into the transcript.
@@ -432,7 +432,7 @@ private fun SessionMenuButton(store: StoreOf<State, Action>, model: SessionHeade
         returnsFocusAfterInfo = false
         view.focusMenuButtonForAccessibility(more)
     }
-    Box(Modifier.onGloballyPositioned { anchorBottom = it.boundsInWindow().bottom.toInt() }) {
+    Box {
         TonalFab(
             onClick = { expanded = true },
             modifier = Modifier
@@ -449,7 +449,6 @@ private fun SessionMenuButton(store: StoreOf<State, Action>, model: SessionHeade
         }
         SessionMenu(
             expanded = expanded,
-            anchorBottom = { anchorBottom },
             onDismiss = { expanded = false },
             title = model.sessionTitle ?: stringResource(R.string.session_untitled_title),
             renameTitle = model.renameTitle,
@@ -472,7 +471,6 @@ private fun SessionMenuButton(store: StoreOf<State, Action>, model: SessionHeade
 @Composable
 private fun SessionMenu(
     expanded: Boolean,
-    anchorBottom: () -> Int,
     onDismiss: () -> Unit,
     title: String,
     renameTitle: String,
@@ -495,30 +493,9 @@ private fun SessionMenu(
     val hostView = LocalView.current
     val firstRow = remember { AccessibilityFocusTarget() }
     MenuReturnsTalkBackFocus(expanded, more)
-    val density = LocalDensity.current
-    val windowHeight = LocalWindowInfo.current.containerSize.height
-    // Insets are read only while open, so the keyboard's animation doesn't recompose the header.
-    val room = if (expanded) {
-        val keyboard = WindowInsets.ime.getBottom(density)
-        if (keyboard > WindowInsets.navigationBars.getBottom(density)) {
-            val bottom = windowHeight - keyboard - WindowInsets.statusBars.getTop(density)
-            with(density) { (bottom - anchorBottom()).toDp() } - menuWindowMargin
-        } else {
-            Dp.Unspecified
-        }
-    } else {
-        Dp.Unspecified
-    }
-    DropdownMenu(
-        expanded = expanded,
-        onDismissRequest = onDismiss,
-        modifier = if (room != Dp.Unspecified) Modifier.heightIn(max = room.coerceAtLeast(headerButtonSize)) else Modifier,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 3.dp,
-        shadowElevation = 8.dp,
-        properties = PopupProperties(focusable = false),
-    ) {
+    // The shared button menu opens just above the ⋮ FAB (which now sits at the bottom),
+    // capped to the room above it and unscrolled by the keyboard's animation.
+    OpenCodeButtonMenu(expanded = expanded, onDismissRequest = onDismiss) {
         MenuTakesTalkBackFocus(hostView, expanded, firstRow)
         listContext.isPinned?.let { isPinned ->
             MenuItem(

@@ -93,6 +93,7 @@ fun ComposerAgentChip(
     modifier: Modifier = Modifier,
     isFolded: Boolean = false,
     targetDrop: Dp = 0.dp,
+    iconOnly: Boolean = false,
 ) {
     if (!isEnabled) return
     AgentChip(
@@ -104,6 +105,7 @@ fun ComposerAgentChip(
         modifier = if (isFolded) modifier.alpha(0f).clearAndSetSemantics {} else modifier,
         enabled = !isFolded,
         targetDrop = targetDrop,
+        iconOnly = iconOnly,
     )
 }
 
@@ -121,6 +123,7 @@ fun AgentChip(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     targetDrop: Dp = 0.dp,
+    iconOnly: Boolean = false,
 ) {
     var open by remember { mutableStateOf(false) }
     var closedAt by remember { mutableLongStateOf(0L) }
@@ -134,8 +137,12 @@ fun AgentChip(
     Box(modifier.offset(y = targetDrop)) {
         val style = OpenCodeTextStyles.subheadline.copy(fontWeight = FontWeight.Medium)
         val chipLabel: @Composable () -> Unit = {
-            OnePickerChipRoll(name, animates = true, reduceMotion, label = "agentName") { rolled ->
-                Text(rolled, style = style, color = OpenCodeTheme.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 96.dp))
+            if (iconOnly) {
+                OpenCodeIcon(SFSymbol.PersonFill, contentDescription = null, size = 20.dp, tint = OpenCodeTheme.colors.text)
+            } else {
+                OnePickerChipRoll(name, animates = true, reduceMotion, label = "agentName") { rolled ->
+                    Text(rolled, style = style, color = OpenCodeTheme.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 96.dp))
+                }
             }
         }
         val toggle = {
@@ -147,7 +154,9 @@ fun AgentChip(
             onClick = toggle,
             enabled = enabled,
             label = chipLabel,
-            trailingIcon = { OpenCodeIcon(SFSymbol.ChevronDown, null, size = 11.dp, tint = secondary) },
+            trailingIcon = if (iconOnly) null else {
+                { OpenCodeIcon(SFSymbol.ChevronDown, null, size = 11.dp, tint = secondary) }
+            },
             modifier = Modifier
                 .clearAndSetSemantics {
                     contentDescription = chooseAgentDescription
@@ -155,6 +164,7 @@ fun AgentChip(
                     role = Role.DropdownList
                 }
                 .testTag("composer-agent")
+                .then(if (iconOnly) Modifier.size(40.dp) else Modifier)
                 .offset(y = -targetDrop),
         )
         Box(Modifier.matchParentSize().offset(y = -targetDrop)) {
