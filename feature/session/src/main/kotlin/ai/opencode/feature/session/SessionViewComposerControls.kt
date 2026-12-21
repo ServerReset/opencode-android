@@ -47,6 +47,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -164,57 +165,70 @@ internal fun SessionComposerEnv.ComposerFabBar() {
             shadowElevation = 6.dp,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Row(
+            Column(
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                host.onPushedBack?.let { back ->
-                    TonalFab(onClick = back) {
+                // The chips get their own row: a phone row cannot hold two full names
+                // beside four FABs, and stub-ellipsis chips read as broken.
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    // The composer survives a server switch; the new detail needs its own chip mount to request agents.
+                    // The agent chip yields width first (its names run short); the model chip keeps 72dp+.
+                    if (agentSelection) key(s.taskIdentity) { AgentButton(Modifier.weight(1f, fill = false).widthIn(min = 72.dp, max = 170.dp)) }
+                    ModelButton(enabled = true, modifier = Modifier.widthIn(min = 72.dp, max = 190.dp))
+                }
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    host.onPushedBack?.let { back ->
+                        TonalFab(onClick = back) {
+                            OpenCodeIcon(
+                                SFSymbol.ChevronBackward,
+                                contentDescription = stringResource(CoreR.string.common_back),
+                                size = 22.dp,
+                                tint = LocalContentColor.current,
+                            )
+                        }
+                    }
+                    TonalFab(onClick = { host.onOpenSessions?.invoke() }) {
                         OpenCodeIcon(
-                            SFSymbol.ChevronBackward,
-                            contentDescription = stringResource(CoreR.string.common_back),
+                            SFSymbol.Line3Horizontal,
+                            contentDescription = stringResource(R.string.session_open_sessions_description),
                             size = 22.dp,
                             tint = LocalContentColor.current,
                         )
                     }
-                }
-                // The composer survives a server switch; the new detail needs its own chip mount to request agents.
-                // The agent chip yields width first (its names run short); the model chip keeps 72dp+.
-                if (agentSelection) key(s.taskIdentity) { AgentButton(Modifier.weight(1f, fill = false).widthIn(min = 36.dp, max = 96.dp)) }
-                ModelButton(enabled = true, modifier = Modifier.widthIn(min = 72.dp, max = 88.dp))
-                Spacer(Modifier.weight(0.05f))
-                TonalFab(onClick = { host.onOpenSessions?.invoke() }) {
-                    OpenCodeIcon(
-                        SFSymbol.Line3Horizontal,
-                        contentDescription = stringResource(R.string.session_open_sessions_description),
-                        size = 22.dp,
-                        tint = LocalContentColor.current,
-                    )
-                }
-                TonalFab(onClick = { host.onCatchUpOpen?.invoke() }) {
-                    OpenCodeIcon(
-                        SFSymbol.ArrowClockwise,
-                        contentDescription = stringResource(R.string.session_catch_up_title),
-                        size = 22.dp,
-                        tint = LocalContentColor.current,
-                    )
-                }
-                SessionToolbarActions(store, listContext)
-                FloatingActionButton(
-                    onClick = { host.onNewSessionTapped?.invoke() },
-                    shape = MaterialShapes.Cookie9Sided.toShape(),
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(48.dp),
-                ) {
-                    OpenCodeIcon(
-                        SFSymbol.Plus,
-                        contentDescription = stringResource(R.string.session_new_session_title),
-                        size = 24.dp,
-                    )
+                    TonalFab(onClick = { host.onCatchUpOpen?.invoke() }) {
+                        OpenCodeIcon(
+                            SFSymbol.ArrowClockwise,
+                            contentDescription = stringResource(R.string.session_catch_up_title),
+                            size = 22.dp,
+                            tint = LocalContentColor.current,
+                        )
+                    }
+                    SessionToolbarActions(store, listContext)
+                    Spacer(Modifier.weight(1f))
+                    FloatingActionButton(
+                        onClick = { host.onNewSessionTapped?.invoke() },
+                        shape = MaterialShapes.Cookie9Sided.toShape(),
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(48.dp),
+                    ) {
+                        OpenCodeIcon(
+                            SFSymbol.Plus,
+                            contentDescription = stringResource(R.string.session_new_session_title),
+                            size = 24.dp,
+                        )
+                    }
                 }
             }
         }
