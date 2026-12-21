@@ -57,7 +57,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
@@ -130,7 +129,7 @@ internal fun TonalFab(
 ) {
     SmallFloatingActionButton(
         onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
         containerColor = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         modifier = modifier.size(40.dp),
@@ -175,7 +174,7 @@ internal fun SessionComposerEnv.ComposerFabBar() {
                 Row(
                     Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     host.onPushedBack?.let { back ->
                         TonalFab(onClick = back) {
@@ -205,13 +204,11 @@ internal fun SessionComposerEnv.ComposerFabBar() {
                         )
                     }
                     SessionToolbarActions(store, listContext)
-                    Spacer(Modifier.weight(1f))
-                    FloatingActionButton(
+                    SmallFloatingActionButton(
                         onClick = { host.onNewSessionTapped?.invoke() },
                         shape = androidx.compose.foundation.shape.CircleShape,
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(40.dp),
                     ) {
                         OpenCodeIcon(
                             SFSymbol.Plus,
@@ -492,6 +489,7 @@ internal fun SessionComposerEnv.AnswerTrailingControls(bar: RequestBar) {
                             glyphSize = 20.dp,
                             modifier = Modifier.motionPress(interactions),
                             shape = MaterialShapes.Cookie9Sided.toShape(),
+                            diameterDp = 44.dp,
                         )
                     }
                 }

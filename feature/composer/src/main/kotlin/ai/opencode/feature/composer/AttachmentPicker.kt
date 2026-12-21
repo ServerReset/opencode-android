@@ -175,8 +175,8 @@ fun AttachmentPickerButton(
                         scaleY = circleScale
                         alpha = circleAlpha
                     }
-                    .shadow(4.dp, RoundedCornerShape(12.dp), clip = false)
-                    .background(circleColor, RoundedCornerShape(12.dp)),
+                    .shadow(4.dp, RoundedCornerShape(16.dp), clip = false)
+                    .background(circleColor, RoundedCornerShape(16.dp)),
             )
             Box(contentAlignment = Alignment.Center) {
                 val glyphSize = (PlusButtonComposerTunables.PLUS_SCALE * 1.3f * fontScale).dp

@@ -485,7 +485,7 @@ fun HomeDrawer(
                                 viewState.search.isSearching = true
                                 viewState.search.isFocused = true
                             },
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(16.dp),
                             containerColor = MaterialTheme.colorScheme.secondaryContainer,
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                         ) {
@@ -703,7 +703,7 @@ private fun DrawerFooterTrailing(
                             center.breakoutFrom = center.drawerCallButton
                             store.send(HomeFeature.Action.DrawerCallTapped)
                         },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(16.dp),
                         containerColor = MaterialTheme.colorScheme.secondaryContainer,
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier.size(square).testTag("drawer-call"),
@@ -713,7 +713,7 @@ private fun DrawerFooterTrailing(
                 }
                 SmallFloatingActionButton(
                     onClick = onOpenSettings,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(16.dp),
                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                     modifier = Modifier.size(square).testTag("drawer-settings"),

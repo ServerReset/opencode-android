@@ -247,7 +247,7 @@ private fun SettingsServerRow(
         Box(Modifier.padding(end = 4.dp)) {
             SmallFloatingActionButton(
                 onClick = { menuShown = true },
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 modifier = Modifier.size(36.dp),

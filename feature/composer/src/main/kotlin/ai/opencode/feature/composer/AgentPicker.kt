@@ -37,6 +37,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -185,6 +186,7 @@ fun AgentChip(
                     role = Role.DropdownList
                 }
                 .testTag("composer-agent")
+                .then(if (iconOnly) Modifier.shadow(4.dp, androidx.compose.foundation.shape.RoundedCornerShape(12.dp), clip = false) else Modifier)
                 .then(if (iconOnly) Modifier.size(40.dp) else Modifier)
                 .offset(y = -targetDrop),
         )

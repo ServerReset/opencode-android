@@ -604,11 +604,12 @@ fun ComposerControlLabel(
     glyphSize: Dp = 18.dp,
     visualOffsetX: Float = 0f,
     glyphRise: Float = 0f,
-    shape: Shape = RoundedCornerShape(12.dp),
+    shape: Shape = RoundedCornerShape(16.dp),
     shadowElevation: Dp = 0.dp,
+    diameterDp: Dp? = null,
 ) {
     val fontScale = LocalDensity.current.fontScale
-    val diameter = min(fontScale * ComposerTunables.faceDiameter, 46f)
+    val diameter = diameterDp?.value ?: min(fontScale * ComposerTunables.faceDiameter, 46f)
     // Body grows 28/17 by Accessibility 1, where the glyph stops.
     val textScale = min(fontScale, 28f / 17f)
     val swapSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
@@ -683,7 +684,10 @@ fun ComposerTrailingLabel(
         // The mic's stand and base weigh its mass low: lifted, its optical centre sits on the end-cap's centre.
         glyphRise = if (isMic) ComposerTunables.micInkRise else 0f,
         // Send is the squiggly Cookie; Stop, Call and Mic keep the rounded square.
-        shape = if (control is ComposerTrailingControl.Send) MaterialShapes.Cookie9Sided.toShape() else RoundedCornerShape(12.dp),
+        shape = if (control is ComposerTrailingControl.Send) MaterialShapes.Cookie9Sided.toShape() else RoundedCornerShape(16.dp),
+        // The Cookie's visual mass runs small in its bounds: give Send a larger face
+        // so it matches the plus FAB across the layers.
+        diameterDp = if (control is ComposerTrailingControl.Send) 44.dp else null,
         // The mic sits in the FAB segment: it takes the FABs' elevation.
         shadowElevation = if (isMic) 4.dp else 0.dp,
     )

@@ -1,5 +1,8 @@
 package ai.opencode.core.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -16,6 +19,7 @@ import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.DropdownMenuPopupPositionProvider
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -63,20 +67,34 @@ fun OpenCodeButtonMenu(
             popupPositionProvider = position,
             properties = PopupProperties(focusable = false),
         ) {
-            Surface(
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
-                color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh,
-                tonalElevation = 3.dp,
-                shadowElevation = 8.dp,
+            // The menu pops out of its button's corner on the expressive spring.
+            var shown by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) { shown = true }
+            val reduceMotion = ai.opencode.core.motion.rememberReduceMotion()
+            AnimatedVisibility(
+                visible = shown,
+                enter = fadeIn(androidx.compose.material3.MaterialTheme.motionScheme.defaultEffectsSpec<Float>()) +
+                    scaleIn(
+                        animationSpec = androidx.compose.material3.MaterialTheme.motionScheme.fastSpatialSpec<Float>(),
+                        initialScale = if (reduceMotion) 1f else 0.92f,
+                        transformOrigin = position.transformOrigin,
+                    ),
             ) {
-                Column(
-                    modifier
-                        .heightIn(max = room)
-                        .padding(vertical = padding)
-                        .width(IntrinsicSize.Max)
-                        .verticalScroll(rememberScrollState(initialScroll(viewport))),
-                    content = content,
-                )
+                Surface(
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh,
+                    tonalElevation = 3.dp,
+                    shadowElevation = 8.dp,
+                ) {
+                    Column(
+                        modifier
+                            .heightIn(max = room)
+                            .padding(vertical = padding)
+                            .width(IntrinsicSize.Max)
+                            .verticalScroll(rememberScrollState(initialScroll(viewport))),
+                        content = content,
+                    )
+                }
             }
         }
     }
