@@ -88,6 +88,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -97,7 +98,9 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import ai.opencode.core.ui.OpenCodeAlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -364,10 +367,27 @@ fun HomeDrawer(
         )
 
         // The title band: the server's name (the switcher) and search, over the list.
+        // Its backdrop is solid behind the title and search, then dissolves so rows
+        // fade under the band instead of cutting at a hard edge.
+        val headerFade = 28f
+        val headerSolidStop = if (headerHeight > 0f) headerHeight / (headerHeight + headerFade) else 0f
         Box(
             Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surface)
+                .height((headerHeight + headerFade).dp)
+                .background(
+                    Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0f to colors.drawerCanvas,
+                            headerSolidStop to colors.drawerCanvas,
+                            1f to colors.drawerCanvas.copy(alpha = 0f),
+                        ),
+                    ),
+                ),
+        )
+        Box(
+            Modifier
+                .fillMaxWidth()
                 .onSizeChanged { headerHeight = it.height / density.density }
                 // The band takes its own touches: a row scrolled beneath it is never tapped through it.
                 .swallowingTouches()
@@ -460,11 +480,16 @@ fun HomeDrawer(
                 },
                 actions = {
                     if (!selection.isActive && !searching) {
-                        IconButton(onClick = {
-                            viewState.search.isSearching = true
-                            viewState.search.isFocused = true
-                        }) {
-                            OpenCodeIcon(SFSymbol.Magnifyingglass, contentDescription = stringResource(CoreR.string.common_search))
+                        SmallFloatingActionButton(
+                            onClick = {
+                                viewState.search.isSearching = true
+                                viewState.search.isFocused = true
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        ) {
+                            OpenCodeIcon(SFSymbol.Magnifyingglass, contentDescription = stringResource(CoreR.string.common_search), size = 22.dp, tint = LocalContentColor.current)
                         }
                     }
                 },
@@ -672,23 +697,28 @@ private fun DrawerFooterTrailing(
                             fadeOut(MotionRole.Layout.animation(MotionPhase.Exit))
                     },
                 ) {
-                    FilledTonalIconButton(
+                    SmallFloatingActionButton(
                         onClick = {
                             // The orb breaks out of this button, not the composer's under the drawer.
                             center.breakoutFrom = center.drawerCallButton
                             store.send(HomeFeature.Action.DrawerCallTapped)
                         },
-                        enabled = !disconnected,
+                        shape = RoundedCornerShape(12.dp),
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier.size(square).testTag("drawer-call"),
                     ) {
-                        OpenCodeIcon(SFSymbol.PhoneFill, contentDescription = stringResource(R.string.drawer_start_voice_call_description), size = 22.dp, tint = androidx.compose.material3.LocalContentColor.current)
+                        OpenCodeIcon(SFSymbol.PhoneFill, contentDescription = stringResource(R.string.drawer_start_voice_call_description), size = 22.dp, tint = LocalContentColor.current)
                     }
                 }
-                FilledTonalIconButton(
+                SmallFloatingActionButton(
                     onClick = onOpenSettings,
+                    shape = RoundedCornerShape(12.dp),
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                     modifier = Modifier.size(square).testTag("drawer-settings"),
                 ) {
-                    OpenCodeIcon(SFSymbol.GearshapeFill, contentDescription = stringResource(CoreR.string.common_settings), size = 22.dp, tint = androidx.compose.material3.LocalContentColor.current)
+                    OpenCodeIcon(SFSymbol.GearshapeFill, contentDescription = stringResource(CoreR.string.common_settings), size = 22.dp, tint = LocalContentColor.current)
                 }
         }
     }

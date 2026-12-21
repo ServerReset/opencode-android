@@ -119,7 +119,14 @@ fun ServerFlowTitle(
                             testTag = DrawerTitle.TAG
                         },
                 )
-                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                DropdownMenu(
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false },
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+                    containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh,
+                    tonalElevation = 3.dp,
+                    shadowElevation = 8.dp,
+                ) {
                     if (presentation.listsServers) {
                         for (server in servers) {
                             val isShown = server.persistenceID == shown.persistenceID

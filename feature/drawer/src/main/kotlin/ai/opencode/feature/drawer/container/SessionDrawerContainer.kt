@@ -356,6 +356,10 @@ fun SessionDrawerContainer(
                             // The drawer's trailing edge rides the finger, as the card's leading edge did.
                             val shown = if (drawerHeldOpen) width.value else min(motion.offset, width.value)
                             translationX = (shown - width.value) * densityPx * if (rtl) -1 else 1
+                            // Expressive settle: the board blooms from 96% as it lands.
+                            val settleScale = if (motion.reducedMotion) 1f else 0.96f + 0.04f * motion.progress
+                            scaleX = settleScale
+                            scaleY = settleScale
                         } else {
                             val scale = DrawerDepth.scale(motion.progress, motion.reducedMotion || !motion.recedes)
                             scaleX = scale
