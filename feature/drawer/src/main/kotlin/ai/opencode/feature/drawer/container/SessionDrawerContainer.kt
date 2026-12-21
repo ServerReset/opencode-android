@@ -330,10 +330,11 @@ fun SessionDrawerContainer(
         Box(Modifier.focusRequester(focusSink).focusTarget())
         // The modal drawer, over the card; or the sidebar, beside it.
         if (drawerComposed) {
-            // A programmatic close in flight: the board is still sliding away at its
-            // layout position, so its rows must not take the next touch (which belongs
-            // to the card coming back) or TalkBack's attention.
-            val drawerClosing = modal && !motion.isPresented && motion.isProgrammaticSettling
+            // Closing: the view's flag flips at the row tap, before the settle even
+            // starts (and the board slides away at its layout position meanwhile), so
+            // from that frame its rows must not take the next touch (which belongs to
+            // the card coming back) or TalkBack's attention.
+            val drawerClosing = modal && !isPresented && motion.progress > 0f
             val hiddenFromAccessibility = !drawerShows || drawerClosing || catchUp != null ||
                 if (sidebarShown != null) !controller.isSidebarVisible else motion.isDrawerHiddenFromAccessibility.value
             Box(
