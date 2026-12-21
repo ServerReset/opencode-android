@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+
+
+
+
+
+
+
+    <!-- The custom car UI (CarHomeScreen). -->
+    <string name="car_app_name">OpenCode</string>
+    <string name="auto_car_mode">Car mode</string>
+    <string name="car_sessions">Sessions</string>
+    <string name="car_new_session">New session</string>
+    <string name="car_new_session_failed">Couldn’t start a session: %1$s</string>
+    <string name="car_new_session_no_folder">No project folder to start a session in.</string>
+    <string name="car_refresh_sessions">Refresh sessions</string>
+    <string name="car_close_sessions">Close sessions</string>
+    <string name="car_filter_sessions">Filter sessions</string>
+    <string name="car_loading_sessions">Loading sessions…</string>
+    <string name="car_pick_session">Pick a session to start</string>
+    <string name="car_server_pick">%1$s · Pick a session</string>
+    <string name="car_pick_from_list">Choose a session from the list.</string>
+    <string name="car_no_sessions">No sessions yet.</string>
+    <string name="car_no_matches">No matching sessions.</string>
+    <string name="car_working">Working…</string>
+    <string name="car_idle">Idle</string>
+    <string name="car_loading_session">Loading the session…</string>
+    <string name="car_parked">Parked</string>
+    <string name="car_driving">Driving</string>
+    <string name="car_keyboard">Keyboard</string>
+    <string name="car_voice">Voice</string>
+    <string name="car_stop">Stop</string>
+    <string name="car_stop_confirm">Tap again</string>
+    <string name="car_refresh">Refresh</string>
+    <string name="car_approval_needed">Approval needed</string>
+    <string name="car_approve">Approve</string>
+    <string name="car_reject">Reject</string>
+    <string name="car_assistant">Assistant</string>
+    <string name="car_message_hint">Message OpenCode</string>
+    <string name="car_speak">Speak</string>
+    <string name="car_mute">Mute</string>
+    <string name="car_unmute">Read aloud</string>
+    <string name="car_send">Send</string>
+    <string name="car_quick_continue">Continue</string>
+    <string name="car_quick_status">Status</string>
+    <string name="car_quick_fix">Fix it</string>
+    <string name="car_prompt_continue">Continue</string>
+    <string name="car_prompt_status">What’s the status?</string>
+    <string name="car_prompt_fix">Fix what failed and continue</string>
+    <string name="car_no_recent_replies">No recent replies yet.</string>
+    <string name="car_talk_prompt">Talk to OpenCode</string>
+    <string name="car_no_voice">No voice input here - type instead.</string>
+    <string name="car_sending">Sending…</string>
+    <string name="car_sent">Sent.</string>
+    <string name="car_send_failed">Couldn’t send: %1$s</string>
+    <string name="car_stopped">Stopped.</string>
+    <string name="car_stop_failed">Couldn’t stop: %1$s</string>
+    <string name="car_approved">Approved.</string>
+    <string name="car_rejected">Rejected.</string>
+    <string name="car_answer_failed">Couldn’t answer: %1$s</string>
+    <string name="car_error_generic">Something went wrong</string>
+    <string name="car_no_server">Connect to a computer in the OpenCode app first.</string>
+    <string name="car_no_server_title">No server connected</string>
+    <string name="car_no_server_detail">Pair your computer in the OpenCode app, then come back.</string>
+    <string name="car_retry">Retry</string>
+    <string name="car_connecting_title">Connecting…</string>
+    <string name="car_connecting_detail">Looking for your computer.</string>
+    <string name="car_session_empty">No messages yet.</string>
+
+    <string name="auto_app_name">OpenCode</string>
+    <string name="auto_sessions_title">Sessions</string>
+    <string name="auto_sessions_loading">Loading sessions…</string>
+    <string name="auto_sessions_empty">No sessions yet. Start one in the OpenCode app.</string>
+    <string name="auto_sessions_load_more">Load more sessions</string>
+    <string name="auto_sessions_search">Search sessions</string>
+    <string name="auto_sessions_error">Couldn’t load sessions: %1$s</string>
+    <string name="auto_search_hint">Search sessions</string>
+    <string name="auto_search_empty">No matching sessions.</string>
+    <string name="auto_search_prompt">Say or type a session name.</string>
+    <string name="auto_search_timeout">Search timed out. Try again.</string>
+    <string name="auto_search_error">Couldn’t search: %1$s</string>
+    <string name="auto_no_server">Connect to a computer in the OpenCode app first.</string>
+    <string name="auto_retry">Retry</string>
+    <string name="auto_refresh">Refresh</string>
+    <string name="auto_session_title">Session</string>
+    <string name="auto_session_loading">Loading messages…</string>
+    <string name="auto_session_empty">No messages yet.</string>
+    <string name="auto_session_error">Couldn’t load messages: %1$s</string>
+    <string name="auto_session_working">Working…</string>
+    <string name="auto_session_idle">Idle</string>
+    <string name="auto_session_refresh">Updates paused · Tap to refresh</string>
+    <string name="auto_respond">Respond</string>
+    <string name="auto_speak_reply">Speak a reply</string>
+    <string name="auto_quick_replies">Quick replies</string>
+    <string name="auto_stop">Stop</string>
+    <string name="auto_stopped">Stopped the run.</string>
+    <string name="auto_stop_failed">Couldn’t stop: %1$s</string>
+    <string name="auto_approve">Approve once</string>
+    <string name="auto_reject">Reject</string>
+    <string name="auto_permission_approved">Approved. The agent is continuing.</string>
+    <string name="auto_permission_rejected">Rejected.</string>
+    <string name="auto_permission_failed">Couldn’t answer: %1$s</string>
+    <string name="auto_pending_form">The agent asked a question. Answer it in the OpenCode app.</string>
+    <string name="auto_sending">Sending your reply…</string>
+    <string name="auto_sent">Reply sent.</string>
+    <string name="auto_send_failed">Couldn’t send: %1$s</string>
+    <string name="auto_reply_hint">Speak or type your reply</string>
+    <string name="auto_reply_title">Reply</string>
+    <string name="auto_reply_channel">Session replies</string>
+    <string name="auto_reply_channel_description">Reply to an OpenCode session or stop its run</string>
+    <string name="auto_reply_speak">Speak a reply</string>
+    <string name="auto_reply_quick_continue">Continue</string>
+    <string name="auto_reply_quick_fix">Fix what failed and continue</string>
+    <string name="auto_reply_quick_status">What’s the status?</string>
+    <string name="auto_reply_quick_tests">Run the tests</string>
+    <string name="auto_message_you">You</string>
+    <string name="auto_message_assistant">Assistant</string>
+    <string name="auto_message_tool">Tool</string>
+    <string name="auto_message_system">System</string>
+</resources>

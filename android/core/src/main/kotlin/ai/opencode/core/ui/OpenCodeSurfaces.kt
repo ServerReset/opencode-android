@@ -92,18 +92,14 @@ fun OpenCodeAlertDialog(
     text: (@Composable () -> Unit)? = null,
     properties: DialogProperties = DialogProperties(),
 ) {
-    val shape = OpenCodeSurfaces.dialogShape
     AlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = confirmButton,
-        modifier = modifier.openCodeHairline(shape),
+        modifier = modifier,
         dismissButton = dismissButton,
         icon = icon,
-        title = title?.let { content -> { ProvideTextStyle(OpenCodeTextStyles.headline) { content() } } },
-        text = text?.let { content -> { ProvideTextStyle(OpenCodeTextStyles.subheadline) { content() } } },
-        shape = shape,
-        containerColor = OpenCodeSurfaces.color,
-        tonalElevation = 0.dp,
+        title = title,
+        text = text,
         properties = properties,
     )
 }

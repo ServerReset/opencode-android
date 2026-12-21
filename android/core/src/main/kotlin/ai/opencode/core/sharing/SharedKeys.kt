@@ -138,6 +138,8 @@ object SharedKeys {
     /** The saved servers (by `persistenceID`) whose sessions the drawer leaves out while another is in use. */
     val sessionListHiddenServerIDs = SharedKey.appStorage<Set<String>>("session-list-hidden-servers", emptySet())
 
+    /** How many sessions may show a Live Activity at once (Settings › Sessions). */
+    val sessionActivityLimit = SharedKey.appStorage("session-activity-limit", SessionActivityLimit.One)
     /** Settings › Sessions › Start In: where a new session that names no folder starts. */
     val newSessionStart = SharedKey.appStorage("new-session-start", NewSessionStart.DefaultDirectory)
 }
@@ -171,4 +173,39 @@ object InstantSerializer : KSerializer<Instant> {
     override val descriptor = PrimitiveSerialDescriptor("Instant", PrimitiveKind.STRING)
     override fun serialize(encoder: Encoder, value: Instant) = encoder.encodeString(value.toString())
     override fun deserialize(decoder: Decoder): Instant = Instant.parse(decoder.decodeString())
+}
+
+/**
+ * How many sessions can show a Live Activity at once: off, one to four, or
+ * [Maximum] (every session the app follows).
+ */
+@Serializable
+enum class SessionActivityLimit(@StringRes private val titleRes: Int) {
+    @SerialName("off") Off(R.string.core_session_activity_off),
+    @SerialName("one") One(R.string.core_session_activity_one),
+    @SerialName("two") Two(R.string.core_session_activity_two),
+    @SerialName("three") Three(R.string.core_session_activity_three),
+    @SerialName("four") Four(R.string.core_session_activity_four),
+    @SerialName("maximum") Maximum(R.string.core_session_activity_maximum),
+    ;
+
+    /** Activities allowed at once: 0 when off, [Int.MAX_VALUE] for [Maximum]. */
+    val capacity: Int
+        get() = when (this) {
+            Off -> 0
+            One -> 1
+            Two -> 2
+            Three -> 3
+            Four -> 4
+            Maximum -> Int.MAX_VALUE
+        }
+
+    val isEnabled: Boolean get() = this != Off
+
+    val title: String get() = localized(titleRes)
+
+    companion object {
+        val default = One
+        val sliderValues: List<SessionActivityLimit> = entries
+    }
 }

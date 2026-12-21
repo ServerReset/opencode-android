@@ -36,10 +36,6 @@ object TranscriptTunables {
         // Promotion
         val promotionLabelRise = Tunable("transcript.promotion.labelRise", "Label exit rise (pt)", default = 6f, range = 0.0..20.0, step = 1.0)
 
-        // Reveal
-        val agentGlowRise = Tunable("transcript.reveal.agentGlowRise", "Agent glow rise (s)", default = 0.07, range = 0.02..0.25, step = 0.01)
-        val agentGlowDuration = Tunable("transcript.reveal.agentGlowDuration", "Agent glow decay (s)", default = 1.39, range = 0.4..3.0, step = 0.05)
-
         // Divider (iOS declares these beside `NewMessagesDivider`)
         val dividerGlowLift = Tunable("transcript.divider.glowLift", "New divider glow lift", default = 0.45, range = 0.0..1.0, step = 0.05)
         val dividerGlowDuration = Tunable("transcript.divider.glowDuration", "New divider glow dim (s)", default = 1.0, range = 0.2..3.0, step = 0.05)
@@ -50,9 +46,9 @@ object TranscriptTunables {
         val sectionHalf = Tunable("transcript.row.sectionHalf", "Section rule half-gap", default = 16f, range = 6.0..36.0, step = 1.0)
         val contentGutter = Tunable("transcript.row.contentGutter", "Horizontal gutter", default = 16f, range = 8.0..32.0, step = 1.0)
         val bubbleVertical = Tunable("transcript.bubble.verticalPadding", "Bubble vertical padding", default = 8f, range = 6.0..20.0, step = 1.0)
-        val bubbleCornerRadius = Tunable("transcript.bubble.cornerRadius", "Bubble corner radius", default = 10f, range = 8.0..28.0, step = 1.0)
+        val bubbleCornerRadius = Tunable("transcript.bubble.cornerRadius", "Bubble corner radius", default = 20f, range = 8.0..28.0, step = 1.0)
         val bubbleMaxFraction = Tunable("transcript.bubble.maxFraction", "Bubble max width", default = 0.82f, range = 0.55..0.95, step = 0.01)
-        val cardCornerRadius = Tunable("transcript.card.cornerRadius", "Card corner radius", default = 8f, range = 6.0..24.0, step = 1.0)
+        val cardCornerRadius = Tunable("transcript.card.cornerRadius", "Card corner radius", default = 16f, range = 6.0..24.0, step = 1.0)
 
         // Typography
         val bodySize = Tunable("transcript.typography.bodySize", "Body size (pt)", default = 15f, range = 14.0..20.0, step = 0.5)
@@ -74,10 +70,6 @@ object TranscriptTunables {
 
     // Promotion
     val promotionLabelRise: Float get() = Knobs.promotionLabelRise.value
-
-    // Reveal
-    val agentGlowRise: Double get() = Knobs.agentGlowRise.value
-    val agentGlowDuration: Double get() = Knobs.agentGlowDuration.value
 
     // Divider
     /** The first time a mark's divider is on screen it starts this much brighter and dims. */
@@ -168,15 +160,6 @@ object TranscriptTunables {
                     resetting = listOf(promotionLabelRise.descriptor),
                 ),
                 TuningPresets(
-                    "transcript.reveal.presets", "Return & Glow",
-                    listOf(
-                        TuningPreset("Native"),
-                        TuningPreset("Snappy", agentGlowRise.preset(0.05), agentGlowDuration.preset(1.05)),
-                        TuningPreset("Gentle", agentGlowRise.preset(0.1), agentGlowDuration.preset(1.7)),
-                    ),
-                    resetting = listOf(agentGlowRise.descriptor, agentGlowDuration.descriptor),
-                ),
-                TuningPresets(
                     "transcript.typography.presets", "Typography",
                     listOf(TuningPreset("Native")) + typography.presets.drop(1),
                     resetting = listOf(
@@ -198,7 +181,6 @@ object TranscriptTunables {
         with(Knobs) {
             store.register(textFadeDuration)
             store.register(promotionLabelRise)
-            store.register(agentGlowRise, agentGlowDuration)
             store.register(dividerGlowLift, dividerGlowDuration)
             store.register(typography)
             for (presets in cardPresets) store.register(presets)

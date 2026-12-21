@@ -1,5 +1,6 @@
 package ai.opencode.feature.drawer.motion
 
+import androidx.compose.material3.IconButton
 import ai.opencode.core.motion.MotionPhase
 import ai.opencode.core.motion.MotionRole
 import ai.opencode.core.motion.MotionTunables
@@ -22,6 +23,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -79,16 +82,11 @@ fun DrawerButton(
     val attentionState = stringResource(R.string.drawer_button_attention_state)
     val unreadState = stringResource(R.string.drawer_button_unread_state)
     Box(modifier.size(size), contentAlignment = Alignment.CenterStart) {
-        Surface(
-            shape = OpenCodeShape.control,
-            color = Color.Transparent,
-            contentColor = OpenCodeTheme.colors.text,
-            modifier = Modifier.size(size),
-        ) {
-            Box(
-                Modifier
+        if (sidebarShown == null) {
+            FloatingActionButton(
+                onClick = onOpenSessions,
+                modifier = Modifier
                     .size(size)
-                    .clickable(role = Role.Button, onClickLabel = null, onClick = onOpenSessions)
                     .semantics {
                         contentDescription = description
                         stateDescription = when (badge) {
@@ -97,7 +95,25 @@ fun DrawerButton(
                             null -> ""
                         }
                     },
-                contentAlignment = Alignment.Center,
+                shape = CircleShape,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            ) {
+                OpenCodeIcon(SFSymbol.Line3Horizontal, contentDescription = null)
+            }
+        } else {
+            IconButton(
+                onClick = onOpenSessions,
+                modifier = Modifier
+                    .size(size)
+                    .semantics {
+                        contentDescription = description
+                        stateDescription = when (badge) {
+                            DrawerBadge.Attention -> attentionState
+                            DrawerBadge.Unread -> unreadState
+                            null -> ""
+                        }
+                    },
             ) {
                 OpenCodeIcon(SFSymbol.Line3Horizontal, contentDescription = null)
             }

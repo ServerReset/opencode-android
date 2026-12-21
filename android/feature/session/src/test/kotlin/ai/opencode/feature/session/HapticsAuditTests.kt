@@ -347,7 +347,7 @@ class HapticsAuditTests {
             this[OpenCodeClient] = this[OpenCodeClient].copy(compactSession = { _, _ -> })
         }
         store.exhaustive = false
-        store.send(SessionSheetFeature.Action.CompactTapped)
+        store.send(SessionSheetFeature.Action.CompactTapped())
         store.receive({ it is SessionSheetFeature.Action.CompactFinished }, "compactFinished")
         assertEquals(listOf("success"), log.names)
         store.send(SessionSheetFeature.Action.ForkFinished(Result.success(session)))

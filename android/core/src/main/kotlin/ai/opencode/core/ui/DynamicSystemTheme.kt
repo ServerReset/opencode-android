@@ -93,7 +93,7 @@ object DynamicSystemTheme {
             groupedCard = scheme.surfaceBright,
             codeBand = scheme.surfaceContainerLow,
             userBubble = scheme.surfaceContainerHigh,
-            inlineCodeFill = scheme.surfaceContainerHighest,
+            inlineCodeFill = scheme.surfaceContainerHighest.copy(alpha = 0.5f),
             text = onSurface,
             strongText = onSurface,
             secondaryText = scheme.onSurfaceVariant,

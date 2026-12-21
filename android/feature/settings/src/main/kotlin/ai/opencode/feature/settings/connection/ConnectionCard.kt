@@ -1,5 +1,6 @@
 package ai.opencode.feature.settings.connection
 
+import androidx.compose.material3.Card
 import ai.opencode.core.motion.MotionTransition
 import ai.opencode.core.motion.MotionTunables
 import ai.opencode.core.ui.OpenCodeRadius
@@ -65,11 +66,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import ai.opencode.core.ui.OpenCodeAlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
@@ -229,14 +232,37 @@ private fun ConnectionCardContent(
             .fillMaxWidth()
             .onGloballyPositioned { root = it },
     ) {
-        Column(
-            Modifier
+        val cardBody: @Composable () -> Unit = {
+                ConnectionScopeView(
+                    monitor = monitor,
+                    isHidden = false,
+                    modifier = Modifier
+                        .padding(start = ConnectionCardMetrics.boxInset, end = ConnectionCardMetrics.boxInset, top = ConnectionCardMetrics.boxInset)
+                        .fillMaxWidth()
+                        .height(ConnectionCardMetrics.scopeHeight)
+                        .clip(wellShape)
+                        .background(wellFill)
+                        .border(0.5.dp, wellEdge, wellShape),
+                )
+                CardText(
+                    monitor = monitor,
+                    presentation = presentation,
+                    action = action,
+                    onSlot = { coordinates ->
+                        slot = root?.takeIf { it.isAttached && coordinates.isAttached }?.localBoundingBoxOf(coordinates)
+                    },
+                    modifier = Modifier.padding(
+                        start = ConnectionCardMetrics.boxInset + ConnectionCardMetrics.textInset,
+                        end = ConnectionCardMetrics.boxInset + ConnectionCardMetrics.textInset,
+                        top = 11.dp,
+                        bottom = 14.dp,
+                    ),
+                )
+        }
+        Card(
+            onClick = onOpen,
+            modifier = Modifier
                 .fillMaxWidth()
-                .clip(cardShape)
-                .background(colors.groupedCard)
-                .border(1.dp, colors.border, cardShape)
-                .clickable(interactionSource = interaction, indication = ripple(), role = Role.Button, onClick = onOpen)
-                // Ahead of the clearing below, which would drop its marker.
                 .accessibilityFocusRequest(focusRequest)
                 .clearAndSetSemantics {
                     contentDescription = monitor.name
@@ -244,32 +270,9 @@ private fun ConnectionCardContent(
                     role = Role.Button
                     onClick(label = showServerLabel) { onOpen(); true }
                 },
+            shape = MaterialTheme.shapes.medium,
         ) {
-            ConnectionScopeView(
-                monitor = monitor,
-                isHidden = false,
-                modifier = Modifier
-                    .padding(start = ConnectionCardMetrics.boxInset, end = ConnectionCardMetrics.boxInset, top = ConnectionCardMetrics.boxInset)
-                    .fillMaxWidth()
-                    .height(ConnectionCardMetrics.scopeHeight)
-                    .clip(wellShape)
-                    .background(wellFill)
-                    .border(0.5.dp, wellEdge, wellShape),
-            )
-            CardText(
-                monitor = monitor,
-                presentation = presentation,
-                action = action,
-                onSlot = { coordinates ->
-                    slot = root?.takeIf { it.isAttached && coordinates.isAttached }?.localBoundingBoxOf(coordinates)
-                },
-                modifier = Modifier.padding(
-                    start = ConnectionCardMetrics.boxInset + ConnectionCardMetrics.textInset,
-                    end = ConnectionCardMetrics.boxInset + ConnectionCardMetrics.textInset,
-                    top = 11.dp,
-                    bottom = 14.dp,
-                ),
-            )
+            Column(Modifier.fillMaxWidth()) { cardBody() }
         }
         val anchor = slot
         AnimatedVisibility(
@@ -291,20 +294,13 @@ private fun ConnectionCardContent(
             val shown = remember { mutableStateOf(action) }
             if (action != null) shown.value = action
             shown.value?.let { current ->
-                // A ripple inside the capsule answers the press.
-                val actionInteraction = remember { MutableInteractionSource() }
-                RetryLabel(
-                    title = current.title,
-                    interaction = actionInteraction,
-                    modifier = Modifier
-                        .clickable(interactionSource = actionInteraction, indication = null, role = Role.Button) {
-                            when (current) {
-                                CardAction.retry -> onRetry()
-                                CardAction.editServer -> onEditServer()
-                            }
-                        }
-                        .openCodeTapTarget(),
-                )
+                val perform = {
+                    when (current) {
+                        CardAction.retry -> onRetry()
+                        CardAction.editServer -> onEditServer()
+                    }
+                }
+                TextButton(onClick = perform) { Text(current.title) }
             }
         }
     }
@@ -566,18 +562,16 @@ private fun StatusLine(presentation: ConnectionStatusPresentation, style: Connec
 /** The status glyph (footnote semibold); Reconnecting's turns. */
 @Composable
 private fun StatusGlyph(presentation: ConnectionStatusPresentation, color: Color, spins: Boolean) {
-    val rotation = if (spins) {
-        val transition = rememberInfiniteTransition(label = "Reconnecting")
-        transition.animateFloat(0f, 360f, infiniteRepeatable(tween(1000, easing = LinearEasing), RepeatMode.Restart), label = "spin").value
-    } else {
-        0f
+    if (spins) {
+        CircularProgressIndicator(Modifier.size(15.dp), color = color, strokeWidth = 2.dp)
+        return
     }
     AnimatedContent(
         targetState = presentation.symbol,
         transitionSpec = { (scaleIn(initialScale = 0.6f) + fadeIn()) togetherWith (scaleOut(targetScale = 0.6f) + fadeOut()) },
         label = "ConnectionStatusGlyph",
     ) { symbol ->
-        OpenCodeIcon(symbol, contentDescription = null, size = 15.dp, tint = color, modifier = Modifier.rotate(rotation))
+        OpenCodeIcon(symbol, contentDescription = null, size = 15.dp, tint = color)
     }
 }
 

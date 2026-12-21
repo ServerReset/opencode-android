@@ -68,6 +68,7 @@ enum class SFSymbol(val sfName: String, @DrawableRes val drawable: Int) {
     Capsule("capsule", R.drawable.ms_toggle_off),
     CaptionsBubble("captions.bubble", R.drawable.ms_closed_caption),
     CaptionsBubbleFill("captions.bubble.fill", R.drawable.ms_closed_caption_fill),
+    Car("car", R.drawable.ms_directions_car),
     CharacterCursorIbeam("character.cursor.ibeam", R.drawable.ms_text_select_start),
     Checklist("checklist", R.drawable.ms_checklist),
     Checkmark("checkmark", R.drawable.ms_check),

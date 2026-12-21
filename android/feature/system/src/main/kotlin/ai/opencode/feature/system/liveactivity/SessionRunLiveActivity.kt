@@ -2,6 +2,7 @@ package ai.opencode.feature.system.liveactivity
 
 import ai.opencode.core.strings.localized
 import ai.opencode.core.ui.SFSymbol
+import ai.opencode.feature.system.NotificationDestination
 import ai.opencode.feature.system.R
 import ai.opencode.feature.system.liveactivity.SessionActivityAttributes.ContentState.Phase
 import ai.opencode.feature.system.notifications.SystemNotificationChannels
@@ -68,12 +69,15 @@ object SessionRunLiveActivity {
             .build()
     }
 
-    /** The session's `opencode://session` link, routed like a tapped notification. */
+    /** A tap opens the session: by saved server id when known, else the `opencode://session` link. */
     private fun open(context: Context, attributes: SessionActivityAttributes): PendingIntent? {
-        val url = attributes.url ?: return null
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-            .setPackage(context.packageName)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val intent = attributes.serverID?.let { NotificationDestination(it, attributes.sessionID).intent(context) }
+            ?: attributes.url?.let { url ->
+                Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                    .setPackage(context.packageName)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            }
+            ?: return null
         return PendingIntent.getActivity(context, NOTIFICATION_ID, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
 }
@@ -111,6 +115,7 @@ data class SessionRunDisplay(
             Phase.needsInput -> localized(R.string.system_session_needs_input)
             Phase.done -> localized(R.string.system_session_done)
             Phase.failed -> localized(R.string.system_session_failed)
+            Phase.stopped -> localized(R.string.system_session_stopped)
         }
 
     val shortStatus: String
@@ -119,6 +124,7 @@ data class SessionRunDisplay(
             Phase.needsInput -> localized(R.string.system_session_input)
             Phase.done -> localized(R.string.system_session_done)
             Phase.failed -> localized(R.string.system_session_failed)
+            Phase.stopped -> localized(R.string.system_session_stopped)
         }
 
     val symbol: SFSymbol
@@ -127,6 +133,7 @@ data class SessionRunDisplay(
             Phase.needsInput -> SFSymbol.ExclamationmarkBubbleFill
             Phase.done -> SFSymbol.CheckmarkCircleFill
             Phase.failed -> SFSymbol.XmarkCircleFill
+            Phase.stopped -> SFSymbol.StopFill
         }
 
     /**
@@ -139,6 +146,7 @@ data class SessionRunDisplay(
             Phase.needsInput -> ORANGE
             Phase.done -> GREEN
             Phase.failed -> RED
+            Phase.stopped -> SECONDARY
         }
 
     private companion object {

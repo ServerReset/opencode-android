@@ -5,6 +5,7 @@ import ai.opencode.core.sharing.SharedKeys
 import ai.opencode.core.sharing.shared
 import ai.opencode.core.sound.SoundEffect
 import ai.opencode.core.sound.soundEffectsSend
+import ai.opencode.feature.composer.BuiltinCommands
 import ai.opencode.feature.composer.RequestDockFeature
 import ai.opencode.feature.composer.AutocompleteItem
 import ai.opencode.feature.composer.ComposerCommandResult
@@ -189,7 +190,7 @@ internal fun SessionFeature.reduceSending(state: State, action: Action): Reduced
                         }.cancellable(SessionFeature.CancelID.Revert, cancelInFlight = true),
                     )
                 }
-                OpenCodeRunError.Action.Compact -> Reduced(state, Effect.send(Action.SessionMenu(SessionSheetFeature.Action.CompactTapped)))
+                OpenCodeRunError.Action.Compact -> Reduced(state, Effect.send(Action.SessionMenu(SessionSheetFeature.Action.CompactTapped())))
                 OpenCodeRunError.Action.SwitchModel -> Reduced(state, Effect.send(Action.ModelButtonTapped))
             }
         }
@@ -412,7 +413,7 @@ internal fun SessionFeature.sendComposer(
     val savedDraft = next.draftState
     next = next.copy(autocomplete = next.autocomplete.clearForSend()).withDraftState(DraftState())
     if (command?.name == compactCommand) {
-        val compact = Action.SessionMenu(SessionSheetFeature.Action.CompactTapped)
+        val compact = Action.SessionMenu(SessionSheetFeature.Action.CompactTapped(fromCommand = true))
         return Reduced(forgetSharedSend(next), Effect.merge(stopDictating, Effect.send(compact)))
     }
     if (command != null) {
@@ -446,7 +447,11 @@ internal fun SessionFeature.sendComposer(
                         } else {
                             return@run
                         }
-                        client.sendCommand(server, sessionID, command.name, command.argumentsText, command.mentions, delivery)
+                        if (command.name.removePrefix("/") == BuiltinCommands.Compact) {
+                            client.compactSession(server, sessionID)
+                        } else {
+                            client.sendCommand(server, sessionID, command.name, command.argumentsText, command.mentions, delivery)
+                        }
                         send(Action.Autocomplete(ComposerAutocompleteAction.CommandFinished(ComposerCommandResult.Success(sessionID))))
                     } catch (error: OpenCodeClientError) {
                         send(Action.Autocomplete(ComposerAutocompleteAction.CommandFinished(ComposerCommandResult.Failure(ComposerCommandFailure(error, savedDraft)))))

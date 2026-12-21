@@ -63,14 +63,18 @@ fun AgentActivityGlyph(state: AgentGlyphState, modifier: Modifier = Modifier) {
                 OpenCodeIcon("xmark.circle.fill", contentDescription = null, size = state.size * 0.85f, tint = colors.danger)
             state.needsInput -> {
                 val pulse by rememberInfiniteTransition(label = "needsInput").animateFloat(
-                    0.45f, 1f, infiniteRepeatable(tween(1100, easing = LinearEasing), RepeatMode.Reverse), label = "needsInput",
+                    0.45f, 1f, infiniteRepeatable(tween(ai.opencode.core.motion.Motion.millis(ai.opencode.core.motion.MotionTunables.breathPeriod.value / 2), easing = LinearEasing), RepeatMode.Reverse), label = "needsInput",
                 )
                 Canvas(Modifier.size(state.size * 0.5f)) { drawCircle(colors.accent.copy(alpha = pulse)) }
             }
             state.phase == AgentGlyphState.Phase.Done ->
-                Canvas(Modifier.size(state.size * 0.55f)) {
-                    drawCircle(colors.secondaryText, style = Stroke(width = 1.5.dp.toPx()))
-                }
+                CircularProgressIndicator(
+                    progress = { 1f },
+                    modifier = Modifier.size(state.size * 0.55f),
+                    color = colors.secondaryText,
+                    strokeWidth = 1.5.dp,
+                    trackColor = androidx.compose.ui.graphics.Color.Transparent,
+                )
             else -> CircularProgressIndicator(Modifier.size(state.size * 0.7f), color = colors.secondaryText, strokeWidth = 1.5.dp)
         }
     }

@@ -530,7 +530,7 @@ class SessionSheetTests {
             }
         }
         openSheet(store)
-        store.send(sheet(SessionSheetFeature.Action.CompactTapped)) { it.updatingSheet { copy(operation = SessionSheetFeature.Operation.Compacting) } }
+        store.send(sheet(SessionSheetFeature.Action.CompactTapped())) { it.updatingSheet { copy(operation = SessionSheetFeature.Operation.Compacting()) } }
         store.exhaustive = false
         store.receive(SessionSheetActionMatcher<SessionSheetFeature.Action.CompactFinished>()) { it.updatingSheet { copy(operation = null) } }
         store.receive(SessionSheetActionMatcher<SessionSheetFeature.Action.Delegate> { it.delegate is SessionSheetFeature.Delegate.Compacted }) {
@@ -560,7 +560,7 @@ class SessionSheetTests {
         store.send(Action.ModelPicked(fast))
         store.send(Action.SessionInfoTapped)
         assertEquals(fast.ref, store.state.sessionSheet?.pendingModel)
-        store.send(sheet(SessionSheetFeature.Action.CompactTapped))
+        store.send(sheet(SessionSheetFeature.Action.CompactTapped()))
         store.receive(SessionSheetActionMatcher<SessionSheetFeature.Action.Delegate> { it.delegate is SessionSheetFeature.Delegate.Compacted })
         assertEquals(listOf("model ${session.id} fast-frank", "compact ${session.id}"), calls.value)
         assertNull(store.state.pendingModel)
@@ -572,7 +572,7 @@ class SessionSheetTests {
             client { copy(compactSession = { _, _ -> throw OpenCodeClientError(message = "Nothing to compact", statusCode = 400) }) }
         }
         openSheet(store)
-        store.send(sheet(SessionSheetFeature.Action.CompactTapped)) { it.updatingSheet { copy(operation = SessionSheetFeature.Operation.Compacting) } }
+        store.send(sheet(SessionSheetFeature.Action.CompactTapped())) { it.updatingSheet { copy(operation = SessionSheetFeature.Operation.Compacting()) } }
         store.receive(SessionSheetActionMatcher<SessionSheetFeature.Action.CompactFinished>()) {
             it.updatingSheet { copy(operation = null, failure = SessionSheetFeature.Failure(title = "Couldn’t Compact Session", message = "Nothing to compact")) }
         }

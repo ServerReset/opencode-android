@@ -35,4 +35,7 @@ dependencies {
 // What's New's dot symbol (vector drawable on a Canvas) in the ported WhatsNewDotSymbolTests.
 dependencies {
     testImplementation(libs.robolectric)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    debugImplementation(libs.compose.ui.test.manifest)
 }

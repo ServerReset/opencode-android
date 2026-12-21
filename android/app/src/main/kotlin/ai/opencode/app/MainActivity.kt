@@ -128,6 +128,7 @@ class MainActivity : ComponentActivity(), SessionKeyboardShortcutHost {
                         SceneWindows.resumed(root)
                         store.send(AppFeature.Action.PendingSharesRequested)
                         registerPermissionRequesters()
+                        requestLocalNetworkOnLaunch()
                     }
                     Lifecycle.Event.ON_PAUSE -> {
                         removeRequesters.forEach { it() }
@@ -193,6 +194,15 @@ class MainActivity : ComponentActivity(), SessionKeyboardShortcutHost {
             dependency(DictationPermissionClient).register { requestMicrophone() },
             dependency(LocalNetworkPermission).register { requestLocalNetwork() },
         )
+    }
+
+    /** Asks for Nearby devices once per process: pairing can't reach a local server without it. */
+    private fun requestLocalNetworkOnLaunch() {
+        if (askedLocalNetwork) return
+        askedLocalNetwork = true
+        val permission = dependency(LocalNetworkPermission)
+        if (permission.hasAccess()) return
+        lifecycleScope.launch { permission.request() }
     }
 
     private suspend fun requestLocalNetwork(): Boolean {
@@ -280,6 +290,14 @@ class MainActivity : ComponentActivity(), SessionKeyboardShortcutHost {
     }
 
     private fun handle(intent: Intent?) {
+        if (intent?.getStringExtra(EXTRA_OPEN) == "settings") {
+            store.send(AppFeature.Action.Home(HomeFeature.Action.SettingsTapped))
+            return
+        }
+        if (intent?.getStringExtra(EXTRA_OPEN) == "catchup") {
+            store.send(AppFeature.Action.Home(HomeFeature.Action.catchUpTapped))
+            return
+        }
         val action = route(intent) ?: return
         LaunchBloomController.completeColdLaunch()
         if (action is AppFeature.Action.NotificationOpened) {
@@ -294,6 +312,13 @@ class MainActivity : ComponentActivity(), SessionKeyboardShortcutHost {
     }
 
     companion object {
+        /** `am start … -e open settings` opens Settings (QA and screenshots). */
+        const val EXTRA_OPEN = "open"
+
+        /** One ask per process; a pairing attempt still asks again if this was denied. */
+        @Volatile
+        private var askedLocalNetwork = false
+
         /** A notification tap, an `opencode://` system action link, or a pairing link. */
         fun route(intent: Intent?): AppFeature.Action? {
             intent ?: return null

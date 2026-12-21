@@ -63,13 +63,16 @@ fun OpenCodeTheme(
         if (theme == AppTheme.System) DynamicSystemTheme.colorScheme(context, isDark) else null
     }
     val colors = remember(theme, isDark, highContrast, strongBorders, dynamicScheme) {
-        if (dynamicScheme != null) {
+        val base = if (dynamicScheme != null) {
             DynamicSystemTheme.colors(dynamicScheme, isDark, highContrast, strongBorders)
         } else {
             OpenCodeColors.resolve(theme, isDark, highContrast, strongBorders)
         }
+        if (dynamicScheme != null) base else MaterialSkin.colors(base, isDark)
     }
-    val colorScheme = remember(colors, dynamicScheme) { dynamicScheme ?: colors.toColorScheme() }
+    val colorScheme = remember(dynamicScheme, isDark) {
+        dynamicScheme ?: MaterialSkin.colorScheme(isDark)
+    }
     val motionScheme = remember(reduceMotion) { OpenCodeMotionScheme(reduceMotion) }
     val platformClipboard = LocalClipboard.current
     val clipboard = remember(platformClipboard) { serviceSafeClipboard(platformClipboard) }
@@ -77,8 +80,8 @@ fun OpenCodeTheme(
         MaterialExpressiveTheme(
             colorScheme = colorScheme,
             motionScheme = motionScheme,
-            shapes = OpenCodeShapes,
-            typography = OpenCodeTypography,
+            shapes = MaterialSkin.shapes,
+            typography = MaterialSkin.typography,
             content = content,
         )
     }

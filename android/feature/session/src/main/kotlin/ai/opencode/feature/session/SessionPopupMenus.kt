@@ -98,11 +98,10 @@ internal fun View.focusMenuButtonForAccessibility(button: AccessibilityFocusTarg
 
 @Composable
 internal fun MenuItem(label: String, symbol: SFSymbol, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    DropdownMenuItem(
-        text = { Text(label) },
-        leadingIcon = { OpenCodeIcon(symbol, contentDescription = null, size = OpenCodeIconSize.small) },
-        onClick = onClick,
+    ai.opencode.core.ui.OpenCodeMenuRow(
+        label = label,
         modifier = modifier,
-        contentPadding = MenuDefaults.DropdownMenuItemContentPadding,
+        icon = { OpenCodeIcon(symbol, contentDescription = null, size = OpenCodeIconSize.small) },
+        onClick = onClick,
     )
 }

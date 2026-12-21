@@ -383,8 +383,13 @@ class SessionNotifications internal constructor(private val tokens: PushTokenPro
     /** The saved server a push's `ref` belongs to. */
     fun server(ref: String): OpenCodeServer? {
         val key = saved.value.refs.entries.firstOrNull { it.value == ref }?.key ?: return null
+        return serverWithID(key)
+    }
+
+    /** The saved server with this persistence ID, if any. */
+    fun serverWithID(persistenceID: String): OpenCodeServer? {
         val servers = shared(ServerSharedKeys.savedServers).value + listOfNotNull(shared(ServerSharedKeys.savedServer).value)
-        return servers.firstOrNull { it.persistenceID == key }
+        return servers.firstOrNull { it.persistenceID == persistenceID }
     }
 
     private suspend fun token(): String? {

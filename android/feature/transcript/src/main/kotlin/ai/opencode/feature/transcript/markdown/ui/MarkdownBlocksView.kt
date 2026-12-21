@@ -7,9 +7,15 @@ import ai.opencode.feature.transcript.markdown.OpenCodeMarkdownBlock
 import ai.opencode.server.model.AgentFileReference
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import kotlin.math.min
 import androidx.compose.ui.unit.LayoutDirection
 
 /**
@@ -36,6 +42,15 @@ fun MarkdownBlocksView(
     selectionItemID: String? = null,
 ) {
     val style = currentMarkdownStyle()
+    // A huge reply composes a bounded number of blocks per frame: one frame with thousands of
+    // them can hold the main thread long enough to ANR.
+    var shownBlocks by remember(blocks) { mutableIntStateOf(initialBlockCount(blocks.size)) }
+    LaunchedEffect(blocks) {
+        while (shownBlocks < blocks.size) {
+            withFrameNanos { }
+            shownBlocks = min(blocks.size, shownBlocks + PROGRESSIVE_STEP)
+        }
+    }
     // The list's reveal when it provides one; otherwise this row's own (a row LazyColumn
     // brings back starts as history, which is what iOS's list-owned records give it too).
     val reveal = LocalTranscriptTextReveal.current ?: remember(rowID) { TranscriptTextReveal() }
@@ -113,3 +128,10 @@ fun namedImages(blocks: List<OpenCodeMarkdownBlock>): List<AgentFileReference> =
         else -> emptyList()
     }
 }
+
+/** Blocks composed at once: everything up to the threshold, then a bounded first frame. */
+internal fun initialBlockCount(total: Int): Int = if (total > PROGRESSIVE_THRESHOLD) PROGRESSIVE_INITIAL else total
+
+private const val PROGRESSIVE_THRESHOLD = 40
+private const val PROGRESSIVE_INITIAL = 20
+private const val PROGRESSIVE_STEP = 20

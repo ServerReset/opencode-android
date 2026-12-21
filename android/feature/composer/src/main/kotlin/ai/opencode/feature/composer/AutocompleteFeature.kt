@@ -536,7 +536,7 @@ object ComposerAutocompleteReducer {
             is ComposerAutocompleteAction.CommandsLoaded -> {
                 val finished = state.finishCommandsLoading(action.directoryKey)
                 if (directoryKey(host.effectiveDirectory) != action.directoryKey) return outcome(finished, draft, Effect.none())
-                val next = finished.copy(loadedCommandsDirectoryKey = action.directoryKey, commands = action.commands).recomputeRows()
+                val next = finished.copy(loadedCommandsDirectoryKey = action.directoryKey, commands = BuiltinCommands.merge(action.commands)).recomputeRows()
                 outcome(next, draft, Effect.none())
             }
 

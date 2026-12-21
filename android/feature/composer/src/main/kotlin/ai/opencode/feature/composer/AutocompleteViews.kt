@@ -10,6 +10,7 @@ import ai.opencode.core.ui.OpenCodeTextStyles
 import ai.opencode.core.ui.OpenCodeColors
 import ai.opencode.core.ui.OpenCodeTheme
 import ai.opencode.core.ui.SFSymbol
+import ai.opencode.core.ui.OpenCodeIcon
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
@@ -94,6 +95,35 @@ import coil3.svg.css
 import java.util.UUID
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sin
+import kotlin.math.tan
+
+// MARK: - Kind icons
+
+/** Stock Material symbols for the autocomplete kinds: hammer (skill), person (agent), page
+ * (file), bubble (session), terminal (command), magnifier (no matches). */
+@Composable
+fun AutocompleteKindIcon(
+    kind: AutocompleteItem.Kind,
+    size: Double = 22.0,
+    color: Color = OpenCodeTheme.colors.text,
+    modifier: Modifier = Modifier,
+) {
+    val symbol = when (kind) {
+        AutocompleteItem.Kind.Skill -> SFSymbol.HammerFill
+        AutocompleteItem.Kind.Agent -> SFSymbol.PersonFill
+        AutocompleteItem.Kind.File -> SFSymbol.DocRichtext
+        AutocompleteItem.Kind.Session -> SFSymbol.BubbleLeftFill
+        AutocompleteItem.Kind.Command -> SFSymbol.Terminal
+        AutocompleteItem.Kind.Empty -> SFSymbol.Magnifyingglass
+    }
+    OpenCodeIcon(symbol, contentDescription = null, size = size.dp, tint = color, modifier = modifier.clearAndSetSemantics {})
+}
+
+
+// MARK: - Shared colours
+
+private fun rgb(r: Int, g: Int, b: Int) = Color(r, g, b)
 
 // MARK: - Panel
 

@@ -42,6 +42,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.indication
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.toShape
 import androidx.compose.material3.ripple
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -57,6 +60,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
@@ -74,6 +78,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -122,8 +127,8 @@ enum class ComposerTextStyle(val rawValue: String) {
  */
 object ComposerTunables {
     const val barHeight = 56f
-    /** The desktop dock's 12. */
-    const val cornerRadius = 12f
+    /** The expressive pill. */
+    const val cornerRadius = 28f
     val textStyle = ComposerTextStyle.body
 
     const val horizontalMargin = 20f
@@ -189,7 +194,9 @@ data class ComposerLayoutInline(val hasLeading: Boolean, val lineHeight: Float)
 object ComposerLayoutMetrics {
     /** Expanded, the text starts where the +'s ink does. */
     val expandedTextInset: Float get() = ComposerTunables.expandedTextLeading
-    val collapsedTextInset: Float get() = ComposerTunables.textLeading
+    // The leading slot is empty (attach lives in the bottom segment), so the collapsed
+    // text starts at the expanded inset instead of reserving the departed button's slot.
+    val collapsedTextInset: Float get() = ComposerTunables.expandedTextLeading
     val expandedRowGap: Float get() = ComposerTunables.expandedRowGap
     val configuredRowHeight: Float get() = max(32f, ComposerTunables.barHeight - 2 * ComposerTunables.innerVertical)
 
@@ -258,7 +265,7 @@ fun ComposerLayout(
         val inputX = px(ComposerLayoutMetrics.inputX(p, inline))
         val collapsedRightPad = px(ComposerLayoutMetrics.collapsedTextInset) + px(4f)
         val collapsedWidth = width - collapsedRightPad - trailingWidth
-        val expandedWidth = width - inputX - px(ComposerLayoutMetrics.expandedTextInset)
+        val expandedWidth = width - inputX - px(ComposerLayoutMetrics.expandedTextInset) - trailingWidth
         val inputWidth = if (inline != null) {
             width - inputX - px(4f) - trailingWidth
         } else {
@@ -272,7 +279,7 @@ fun ComposerLayout(
         val inputMax = if (!constraints.hasBoundedHeight) {
             Constraints.Infinity
         } else {
-            val reserve = if (inline != null) 2 * inlinePad else (px(ComposerLayoutMetrics.expandedRowGap) + controls) * p
+            val reserve = if (inline != null) 2 * inlinePad else 0f
             val floor = ceil(px(inputLineHeight) + if (inline != null) 0f else topInset * p)
             max(floor, constraints.maxHeight - reserve).roundToInt()
         }
@@ -282,13 +289,12 @@ fun ComposerLayout(
         val targetHeight = max(48.dp.roundToPx(), controls.roundToInt())
         val leadingWidth = if (inline == null) max(px(44f), width - trailingWidth - px(4f)).roundToInt() else 48.dp.roundToPx()
         val leadingPlaceable = leadings.map { it.measure(Constraints(maxWidth = leadingWidth, maxHeight = targetHeight)) }
-        val lines = if (inline != null) inputHeight.toFloat() else inputHeight - topInset * p
         val height = if (inline != null) {
             max(controls, inputHeight + 2 * inlinePad)
         } else {
-            val collapsed = max(lines, controls)
-            val open = lines + topInset + px(ComposerLayoutMetrics.expandedRowGap) + controls
-            collapsed + (open - collapsed) * p
+            // One row: the bar is as tall as its tallest line (or the controls), growing
+            // only as the field wraps to more lines.
+            max(inputHeight.toFloat(), controls)
         }.roundToInt()
         // Folded for dictation, the composer keeps only the control row.
         // Past the field's floor the overflow goes above the top, keeping the row in place.
@@ -300,11 +306,17 @@ fun ComposerLayout(
             if (overflow > 0) put(ComposerOverflowTop, -overflow)
         }
         layout(width, laidOut, alignment) {
-            val controlsY = laidOut - controls / 2
+            // Collapsed, the controls center on the bar like the field; expanded, they anchor to
+            // the bottom row the dictation fold keeps (foldTop above).
+            val controlsY = if (inline != null) {
+                laidOut - controls / 2
+            } else {
+                laidOut / 2f * (1 - p) + (laidOut - controls / 2) * p
+            }
             val inputY = if (inline != null) {
                 laidOut - inlinePad - inputHeight
             } else {
-                (controls - lines) / 2 * (1 - p) - overflow
+                max(0f, (laidOut - inputHeight) / 2f) - overflow
             }
             inputPlaceable.forEach { it.placeRelative(inputX.roundToInt(), inputY.roundToInt()) }
             // The leading row ends 4 dp short of the trailing control: a mic at either end sits in
@@ -464,17 +476,25 @@ sealed interface ComposerTrailingControl {
         }
 
     @Composable
-    fun foreground(): Color = when (this) {
-        Mic -> OpenCodeTheme.colors.secondaryText
-        is Send -> if (enabled) OpenCodeTheme.colors.sendButtonForeground else OpenCodeTheme.colors.secondaryText
-        Stop, Call -> OpenCodeTheme.colors.canvas
+    fun foreground(): Color {
+        val scheme = MaterialTheme.colorScheme
+        return when (this) {
+            Mic -> scheme.onSecondaryContainer
+            is Send -> if (enabled) scheme.onPrimary else scheme.onSurfaceVariant
+            Stop -> scheme.onSecondaryContainer
+            Call -> scheme.onSecondaryContainer
+        }
     }
 
     @Composable
-    fun background(): Color = when (this) {
-        is Send -> if (enabled) OpenCodeTheme.colors.sendButtonBackground else Color.Transparent
-        Stop, Call -> OpenCodeTheme.colors.text
-        Mic -> Color.Transparent
+    fun background(): Color {
+        val scheme = MaterialTheme.colorScheme
+        return when (this) {
+            is Send -> if (enabled) scheme.primary else Color.Transparent
+            Stop -> scheme.secondaryContainer
+            Call -> scheme.secondaryContainer
+            Mic -> scheme.secondaryContainer
+        }
     }
 }
 
@@ -577,9 +597,11 @@ internal fun Modifier.blockTouches(): Modifier = pointerInput(Unit) {
 // region Control label
 
 /**
- * A trailing control's glyph in its circle. The circle grows with the font scale up to 44 dp; the
- * 48 dp target comes from the enclosing control.
+ * A trailing control's glyph on a stock Material surface: one fixed face (growing with the font
+ * scale to 46 dp inside its 48 dp target), glyphs swapping on the scheme's effects spring. The
+ * enclosing control owns touch and semantics.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ComposerControlLabel(
     systemImage: String,
@@ -590,39 +612,42 @@ fun ComposerControlLabel(
     glyphSize: Dp = 18.dp,
     visualOffsetX: Float = 0f,
     glyphRise: Float = 0f,
-    faceDiameter: Float = ComposerTunables.buttonDiameter,
+    shape: Shape = RoundedCornerShape(16.dp),
+    shadowElevation: Dp = 0.dp,
+    diameterDp: Dp? = null,
 ) {
-    val reduceMotion = rememberReduceMotion()
     val fontScale = LocalDensity.current.fontScale
-    // Grows with the font scale up to 44 (Send's bigger face up to 46), inside its 48 dp target.
-    val diameter = min(fontScale * faceDiameter, max(44f, faceDiameter + 6f))
+    val diameter = diameterDp?.value ?: min(fontScale * ComposerTunables.faceDiameter, 46f)
     // Body grows 28/17 by Accessibility 1, where the glyph stops.
     val textScale = min(fontScale, 28f / 17f)
-    Box(
-        modifier
-            .offset(x = visualOffsetX.dp)
-            .size(diameter.dp)
-            // The desktop's submit button: a rounded square, not a circle.
-            .clip(RoundedCornerShape(8.dp))
-            .background(background),
-        contentAlignment = Alignment.Center,
+    val swapSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    Surface(
+        modifier = modifier.offset(x = visualOffsetX.dp).size(diameter.dp),
+        shape = shape,
+        color = background,
+        shadowElevation = shadowElevation,
     ) {
-        AnimatedContent(
-            targetState = ControlGlyph(if (showsProgress) null else systemImage, glyphSize, glyphRise),
-            transitionSpec = { controlGlyphSwap(reduceMotion) },
-            contentAlignment = Alignment.Center,
-            label = "composerControlGlyph",
-        ) { glyph ->
-            if (glyph.symbol == null) {
-                CircularProgressIndicator(Modifier.size(16.dp), color = foreground, strokeWidth = 2.dp)
-            } else {
-                OpenCodeIcon(
-                    glyph.symbol,
-                    contentDescription = null,
-                    size = (glyph.size.value * textScale).dp,
-                    tint = foreground,
-                    modifier = Modifier.offset(y = (-glyph.rise * textScale).dp),
-                )
+        Box(contentAlignment = Alignment.Center) {
+            AnimatedContent(
+                targetState = ControlGlyph(if (showsProgress) null else systemImage, glyphSize, glyphRise),
+                transitionSpec = {
+                    (fadeIn(swapSpec, initialAlpha = 0f) + scaleIn(swapSpec, initialScale = 0.85f)) togetherWith
+                        (fadeOut(swapSpec) + scaleOut(swapSpec, targetScale = 0.85f))
+                },
+                contentAlignment = Alignment.Center,
+                label = "composerControlGlyph",
+            ) { glyph ->
+                if (glyph.symbol == null) {
+                    CircularProgressIndicator(Modifier.size(16.dp), color = foreground, strokeWidth = 2.dp)
+                } else {
+                    OpenCodeIcon(
+                        glyph.symbol,
+                        contentDescription = null,
+                        size = (glyph.size.value * textScale).dp,
+                        tint = foreground,
+                        modifier = Modifier.offset(y = (-glyph.rise * textScale).dp),
+                    )
+                }
             }
         }
     }
@@ -632,32 +657,10 @@ fun ComposerControlLabel(
 internal data class ControlGlyph(val symbol: String?, val size: Dp, val rise: Float)
 
 /**
- * Send's arrow rises into the face and leaves upward as the message goes (down when the draft
- * empties); every other glyph grows in and shrinks out.
+ * The trailing slot's face. Send, Stop, Call and Mic share one face; a change of control blends
+ * the colours on the scheme's effects spring and swaps the glyph, so the slot reads as one button.
  */
-internal fun AnimatedContentTransitionScope<ControlGlyph>.controlGlyphSwap(reduceMotion: Boolean): ContentTransform {
-    if (reduceMotion) return fadeIn(tween(0)) togetherWith fadeOut(tween(0))
-    val arrow = "arrow.up"
-    val fadeIn = fadeIn(Motion.easeOut(Motion.fadeFast, delaySeconds = 0.04))
-    val fadeOut = fadeOut(Motion.easeOut(Motion.fadeFast))
-    val enter = if (targetState.symbol == arrow) {
-        slideInVertically(Motion.microIn.animation(MotionPhase.Enter, false)) { it } + fadeIn
-    } else {
-        scaleIn(Motion.microIn.animation(MotionPhase.Enter, false), initialScale = 0.4f) + fadeIn
-    }
-    val exit = when {
-        initialState.symbol != arrow -> scaleOut(Motion.microOut.animation(MotionPhase.Exit, false), targetScale = 0.4f) + fadeOut
-        targetState.symbol == "stop.fill" || targetState.symbol == null ->
-            slideOutVertically(Motion.microOut.animation(MotionPhase.Exit, false)) { -it * 3 / 2 } + fadeOut
-        else -> slideOutVertically(Motion.microOut.animation(MotionPhase.Exit, false)) { it } + fadeOut
-    }
-    return (enter togetherWith exit).using(SizeTransform(clip = false))
-}
-
-/**
- * The trailing slot's face. Send, Stop and Call share one size, and a change of control blends
- * the colours, swaps the glyph and gives the face a small press, so the slot reads as one button.
- */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ComposerTrailingLabel(
     control: ComposerTrailingControl,
@@ -665,41 +668,21 @@ fun ComposerTrailingLabel(
     visualOffsetX: Float,
     modifier: Modifier = Modifier,
 ) {
-    val reduceMotion = rememberReduceMotion()
-    val colors = OpenCodeTheme.colors
     val isMic = control == ComposerTrailingControl.Mic
     val dimmedSend = control == ComposerTrailingControl.Send(enabled = false)
-    val blend = Motion.swap.animation<Color>(MotionPhase.Enter, reduceMotion)
+    val blend = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
     val foreground by animateColorAsState(control.foreground(), blend, label = "trailingForeground")
     val background by animateColorAsState(
-        if (dimmedSend) OpenCodeSurfaces.neutralFill else control.background(),
+        if (dimmedSend) MaterialTheme.colorScheme.surfaceContainerHighest else control.background(),
         blend,
         label = "trailingBackground",
     )
-    val diameter by animateFloatAsState(
-        if (isMic) ComposerTunables.buttonDiameter else ComposerTunables.faceDiameter,
-        Motion.layout.animation(MotionPhase.Enter, reduceMotion),
-        label = "trailingDiameter",
-    )
-    val press = remember { Animatable(1f) }
-    val symbol = control.symbolName
-    var shown by remember { mutableStateOf(symbol) }
-    LaunchedEffect(symbol, reduceMotion) {
-        if (shown == symbol) return@LaunchedEffect
-        shown = symbol
-        if (reduceMotion) return@LaunchedEffect
-        press.animateTo(0.9f, Motion.easeOut(0.08))
-        press.animateTo(1f, Motion.microIn.animation(MotionPhase.Enter, false))
-    }
     ComposerControlLabel(
-        systemImage = symbol,
+        systemImage = control.symbolName,
         showsProgress = showsProgress,
         foreground = foreground,
         background = background,
-        modifier = modifier.graphicsLayer {
-            scaleX = press.value
-            scaleY = press.value
-        },
+        modifier = modifier,
         glyphSize = when (control) {
             ComposerTrailingControl.Stop -> 24.dp
             ComposerTrailingControl.Mic -> 22.dp
@@ -708,7 +691,13 @@ fun ComposerTrailingLabel(
         visualOffsetX = visualOffsetX,
         // The mic's stand and base weigh its mass low: lifted, its optical centre sits on the end-cap's centre.
         glyphRise = if (isMic) ComposerTunables.micInkRise else 0f,
-        faceDiameter = diameter,
+        // Send is the squiggly Cookie; Stop, Call and Mic keep the rounded square.
+        shape = if (control is ComposerTrailingControl.Send) MaterialShapes.Cookie9Sided.toShape() else RoundedCornerShape(16.dp),
+        // The Cookie's visual mass runs small in its bounds: give Send a larger face
+        // so it matches the plus FAB across the layers.
+        diameterDp = if (control is ComposerTrailingControl.Send) 44.dp else null,
+        // The mic sits in the FAB segment: it takes the FABs' elevation.
+        shadowElevation = if (isMic) 4.dp else 0.dp,
     )
 }
 

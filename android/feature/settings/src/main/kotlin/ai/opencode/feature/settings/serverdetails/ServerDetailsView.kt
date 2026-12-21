@@ -47,6 +47,9 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import ai.opencode.core.ui.OpenCodeAlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
@@ -350,20 +353,17 @@ private fun OverviewTile(
 ) {
     // A ripple answers the press.
     val shape = RoundedCornerShape(OpenCodeRadius.panel)
-    Box(
-        modifier
-            .background(OpenCodeTheme.colors.groupedCard, shape)
-            .border(0.5.dp, OpenCodeTheme.colors.text.copy(alpha = 0.06f), shape)
-            .clip(shape)
-            .clickable(onClick = onTap)
-            .clearAndSetSemantics {
-                contentDescription = title
-                stateDescription = value
-                role = Role.Button
-            }
-            .padding(PaddingValues(start = 18.dp, top = 16.dp, end = 18.dp, bottom = bottomPadding)),
+    Card(
+        onClick = onTap,
+        modifier = modifier.clearAndSetSemantics {
+            contentDescription = title
+            stateDescription = value
+            role = Role.Button
+        },
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
-        content()
+        Box(Modifier.padding(PaddingValues(start = 18.dp, top = 16.dp, end = 18.dp, bottom = bottomPadding))) { content() }
     }
 }
 

@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package ai.opencode.feature.drawer
 
 import ai.opencode.devtools.traces.TraceUploadsHost
@@ -15,6 +17,7 @@ import ai.opencode.core.ui.OpenCodeIconButton
 import ai.opencode.core.ui.OpenCodeIconButtonStyle
 import ai.opencode.core.ui.OpenCodeTheme
 import ai.opencode.core.ui.SFSymbol
+import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.feature.drawer.catchup.CatchUpChrome
 import ai.opencode.feature.drawer.catchup.CatchUpFeature
 import ai.opencode.feature.drawer.catchup.CatchUpStage
@@ -36,7 +39,9 @@ import ai.opencode.feature.voice.FloatingCallWindow
 import ai.opencode.feature.voice.VoiceRoutePreferences
 import ai.opencode.feature.voice.VoiceStoreOf
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.runtime.mutableFloatStateOf
@@ -48,6 +53,7 @@ import androidx.compose.ui.layout.positionInWindow
 import kotlin.math.max
 import ai.opencode.server.OpenCodeServer
 import androidx.compose.runtime.collectAsState
+import ai.opencode.feature.session.SessionToolbarActions
 import ai.opencode.feature.session.SessionFeature
 import ai.opencode.core.store.Reduced
 import ai.opencode.core.store.Reducer
@@ -76,6 +82,29 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.WideNavigationRail
+import androidx.compose.material3.WideNavigationRailItem
+import androidx.compose.material3.WideNavigationRailValue
+import androidx.compose.material3.rememberWideNavigationRailState
+import androidx.compose.material3.Text
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.toShape
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.unit.IntSize
+import ai.opencode.core.R as CoreR
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
@@ -91,6 +120,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -125,10 +156,15 @@ fun HomeView(
     BoxWithConstraints(modifier.fillMaxSize()) {
         // A large window lists the sessions in a sidebar beside the session and floats
         // Settings over them; anything smaller slides the phone's drawer under it.
-        val usesSidebar = maxWidth >= SidebarMetrics.minimumWindowWidth && maxHeight >= SidebarMetrics.minimumWindowHeight
-        // Android: Material's modal drawer width (at most 360 dp, leaving 56 dp of the
-        // session beside it to tap shut).
-        val drawerWidth = if (usesSidebar) SidebarMetrics.width else min(maxWidth - 56.dp, 360.dp)
+        val usesSidebar = SidebarMetrics.usesSidebar(maxWidth, maxHeight)
+        // The phone's pop-up board spans the full width (floating margins only); the large
+        // sidebar takes the user's dragged width, clamped so the session keeps its room.
+        val drawerWidth = if (usesSidebar) {
+            SidebarMetrics.clampWidth(view.sidebarWidthOverride ?: SidebarMetrics.widthFor(maxWidth).value, maxWidth)
+        } else {
+            // The floating panel's own 12 dp inset is the whole margin.
+            maxWidth
+        }
         SettingsPresentation(
             isShown = settingsShown,
             atRoot = settingsAtRoot,
@@ -218,6 +254,11 @@ private fun HomeLayout(
         )
     }
 
+    val rootStore = rememberRootStore(store)
+    val listContext by remember(store) {
+        store.states.map { it.sessionListContext(it.sessionDetail?.session) }.distinctUntilChanged()
+    }.collectAsState(initial = store.state.sessionListContext(store.state.sessionDetail?.session))
+
     SessionDrawerContainer(
         controller = controller,
         isPresented = if (usesSidebar) false else view.isSessionDrawerPresented,
@@ -226,6 +267,7 @@ private fun HomeLayout(
         },
         width = drawerWidth,
         sidebarShown = if (usesSidebar) isSidebarShown else null,
+        onSidebarResize = if (usesSidebar) ({ view.sidebarWidthOverride = it }) else null,
         reducedMotion = reducedMotion,
         catchUp = stage,
         catchUpProxy = catchUpProxy,
@@ -238,19 +280,31 @@ private fun HomeLayout(
         },
         onCommitted = { haptics.play(Haptic.snap) },
         onTouchDown = { haptics.prepare(Haptic.snap) },
-        onReveal = { phase ->
-            view.timeReveal.update(phase, reach = TIME_REVEAL_REACH * density.fontScale, reducedMotion = currentReducedMotion)
-        },
         contentSessionID = DrawerKeyboard.closingSession(chosen = view.chosenSessionID, shown = selectedSessionID),
         isContentPushed = pushed,
         isSheetPresented = settingsShown || sheetPresented,
         content = {
             ai.opencode.feature.composer.OpenCodeSheetPane(ComposerTunables.horizontalMargin.dp, Modifier.fillMaxSize()) {
-                HomeSessionStack(store, view, usesSidebar, onCatchUpOpen = {
-                    controller.captureCardThen {
-                        if (store.state.catchUp != null) store.send(HomeFeature.Action.catchUpOpenTapped)
-                    }
-                })
+                Box(Modifier.fillMaxSize()) {
+                    HomeSessionStack(
+                        store,
+                        view,
+                        usesSidebar,
+                        onCatchUpOpen = {
+                            controller.captureCardThen {
+                                if (store.state.catchUp != null) store.send(HomeFeature.Action.catchUpOpenTapped)
+                            }
+                        },
+                        onNewSession = { store.send(HomeFeature.Action.NewSessionTapped) },
+                        onOpenSessions = {
+                            if (usesSidebar) {
+                                store.send(HomeFeature.Action.Settings(HomeSettingsFeature.Action.SidebarToggled))
+                            } else {
+                                view.isSessionDrawerPresented = true
+                            }
+                        },
+                    )
+                }
             }
         },
         // The drawer's panel; Home hosts the delete confirmation. The drawer's selection reaches
@@ -375,6 +429,8 @@ private fun HomeSessionStack(
     view: HomeViewState,
     usesSidebar: Boolean,
     onCatchUpOpen: () -> Unit,
+    onNewSession: () -> Unit,
+    onOpenSessions: () -> Unit,
 ) {
     val root = rememberRootStore(store)
     val call = rememberHomeCall(store)
@@ -412,9 +468,11 @@ private fun HomeSessionStack(
         root = {
             SessionView(
                 root,
-                navigationIcon = { HomeDrawerButton(store, view, usesSidebar) },
+                navigationIcon = if (usesSidebar) ({ HomeDrawerButton(store, view, usesSidebar) }) else ({}),
                 listContext = listContext,
                 onCatchUpOpen = if (catchingUp) onCatchUpOpen else null,
+                onNewSession = onNewSession,
+                onOpenSessions = onOpenSessions,
                 onConnectionAction = { action -> store.send(serverConnectionAction(action, store.state.server)) },
             )
         },
@@ -426,6 +484,8 @@ private fun HomeSessionStack(
                 SessionView(
                     child,
                     listContext = SessionListContext(project = project),
+                    onNewSession = onNewSession,
+                    onOpenSessions = onOpenSessions,
                     onBack = {
                         val index = store.state.subagentStack.indexOfFirst { it.navigationID == entry.navigationID }
                         if (index >= 0) store.send(HomeFeature.Action.SubagentsPopped(index))
@@ -479,6 +539,7 @@ internal fun serverConnectionAction(action: ServerConnectionNotice.Action, serve
         ServerConnectionNotice.Action.pairAgain -> HomeFeature.Action.Delegate(HomeFeature.DelegateAction.PairServerRequested)
         ServerConnectionNotice.Action.editServer -> HomeFeature.Action.Delegate(HomeFeature.DelegateAction.EditServerRequested(server))
     }
+
 
 /**
  * The session header's drawer button: opens the drawer, or toggles the sidebar beside a wide
@@ -755,7 +816,6 @@ private fun HomeSettingsBack(store: StoreOf<HomeFeature.State, HomeFeature.Actio
     }
 }
 
-private const val TIME_REVEAL_REACH = 76f
 
 /**
  * Voice set up for [server], recomputed whenever a setting it reads changes (Settings changes them

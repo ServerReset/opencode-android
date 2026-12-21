@@ -3,7 +3,6 @@ package ai.opencode.feature.settings
 import ai.opencode.core.motion.MotionPhase
 import ai.opencode.core.motion.MotionRole
 import ai.opencode.core.motion.rememberReduceMotion
-import ai.opencode.core.ui.OpenCodeSwitch
 import ai.opencode.core.ui.OpenCodeTextStyles
 import androidx.compose.ui.text.font.FontWeight
 import ai.opencode.core.ui.OpenCodeTypography
@@ -46,8 +45,16 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
@@ -58,7 +65,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -128,7 +138,16 @@ enum class SettingsTint(private val light: Long, private val dark: Long) {
 @Composable
 fun SettingsIcon(symbol: String, tint: SettingsTint, modifier: Modifier = Modifier) {
     if (!LocalSettingsRowIcons.current) return
-    OpenCodeIcon(symbol, contentDescription = null, modifier = modifier, size = SettingsIconSize, tint = OpenCodeTheme.colors.secondaryText)
+    val color = tint.color()
+    Box(
+        modifier
+            .size(40.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(color.copy(alpha = 0.16f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        OpenCodeIcon(symbol, contentDescription = null, size = 20.dp, tint = color)
+    }
 }
 
 /**
@@ -138,8 +157,8 @@ fun SettingsIcon(symbol: String, tint: SettingsTint, modifier: Modifier = Modifi
  */
 val LocalSettingsRowIcons = staticCompositionLocalOf { false }
 
-/** A settings row's icon size (Material list leading icon). */
-val SettingsIconSize = 24.dp
+/** A settings row's icon tile size (Material list leading icon tile). */
+val SettingsIconSize = 40.dp
 
 @Composable
 fun SettingsIcon(symbol: SFSymbol, tint: SettingsTint, modifier: Modifier = Modifier) =
@@ -216,15 +235,9 @@ fun SettingsSection(
         if (description != null) {
             SettingsFooterText(description, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
         }
-        // The desktop's card: flat fill inside a hairline border, small radius.
-        Surface(
-            color = OpenCodeTheme.colors.groupedCard,
-            shape = RoundedCornerShape(OpenCodeRadius.card),
-            border = BorderStroke(1.dp, OpenCodeTheme.colors.border),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(Modifier.animateContentSize(MotionRole.Layout.animation(reduceMotion = rememberReduceMotion())), content = rows)
-        }
+        // Each row is its own element: a rounded tonal card (SettingsRowFrame and the
+        // ListItem rows below draw their own), parted by the gap SettingsDivider leaves.
+        Column(Modifier.animateContentSize(MotionRole.Layout.animation(reduceMotion = rememberReduceMotion())), content = rows)
         if (footer != null) {
             Column(
                 Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
@@ -241,12 +254,7 @@ fun SettingsSection(
  */
 @Composable
 fun SettingsDivider(inset: Boolean = false) {
-    val start = if (inset && LocalSettingsRowIcons.current) 16.dp + SettingsIconSize + 16.dp else 16.dp
-    HorizontalDivider(
-        Modifier.padding(start = start, end = 16.dp),
-        thickness = 0.5.dp,
-        color = OpenCodeTheme.colors.rowDivider,
-    )
+    Spacer(Modifier.height(8.dp))
 }
 
 /** A row's frame: full-width target, 16 dp sides, at least [SettingsRowMinHeight] tall, 16 dp between its parts. */
@@ -259,16 +267,23 @@ fun SettingsRowFrame(
     content: @Composable RowScope.() -> Unit,
 ) {
     val clickable = if (onClick != null) Modifier.clickable(enabled = enabled, role = role, onClick = onClick) else Modifier
-    Row(
-        modifier
-            .fillMaxWidth()
-            .then(clickable)
-            .heightIn(min = SettingsRowMinHeight)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        content = content,
-    )
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        tonalElevation = 1.dp,
+        shadowElevation = 1.dp,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            Modifier
+                .then(clickable)
+                .heightIn(min = SettingsRowMinHeight)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            content = content,
+        )
+    }
 }
 
 /**
@@ -308,10 +323,23 @@ fun SettingsRow(
     badge: String? = null,
     onClick: (() -> Unit)? = null,
 ) {
-    SettingsRowFrame(modifier, onClick = onClick) {
-        if (symbol != null) SettingsIcon(symbol, tint)
-        SettingsRowText(title, value, Modifier.weight(1f))
-        if (badge != null) SettingsBadge(badge)
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        tonalElevation = 1.dp,
+        shadowElevation = 1.dp,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        ListItem(
+        headlineContent = { Text(title) },
+        supportingContent = value?.let { { Text(it) } },
+        leadingContent = symbol?.let { { SettingsIcon(it, tint) } },
+        trailingContent = badge?.let { { SettingsBadge(it) } },
+        modifier = modifier.then(
+            if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier,
+        ),
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    )
     }
 }
 
@@ -337,16 +365,38 @@ fun SettingsBadge(text: String, modifier: Modifier = Modifier) {
  */
 @Composable
 fun SettingsChoiceRow(title: String, value: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    SettingsRowFrame(modifier, onClick = onClick) {
-        SettingsTitleAndValue(title, value)
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        tonalElevation = 1.dp,
+        shadowElevation = 1.dp,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        ListItem(
+        headlineContent = { Text(title) },
+        supportingContent = { Text(value) },
+        modifier = modifier.clickable(role = Role.Button, onClick = onClick),
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    )
     }
 }
 
 /** A non-interactive title/value row; on Android the value is the summary. */
 @Composable
 fun SettingsValueRow(title: String, value: String, modifier: Modifier = Modifier) {
-    SettingsRowFrame(modifier.semantics(mergeDescendants = true) {}) {
-        SettingsRowText(title, value, Modifier.weight(1f))
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        tonalElevation = 1.dp,
+        shadowElevation = 1.dp,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        ListItem(
+        headlineContent = { Text(title) },
+        supportingContent = { Text(value) },
+        modifier = modifier,
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    )
     }
 }
 
@@ -365,16 +415,22 @@ fun SettingsToggleRow(
     enabled: Boolean = true,
 ) {
     val stateText = if (checked) stringResource(R.string.settings_value_on) else stringResource(R.string.settings_value_off)
-    SettingsRowFrame(
-        modifier
-            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
-            // Spelled out so the change is sent as a state description, which TalkBack speaks on the focused row.
-            .semantics { stateDescription = stateText },
-        onClick = null,
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        tonalElevation = 1.dp,
+        shadowElevation = 1.dp,
+        modifier = Modifier.fillMaxWidth(),
     ) {
-        if (symbol != null) SettingsIcon(symbol, tint)
-        SettingsRowText(title, null, Modifier.weight(1f))
-        OpenCodeSwitch(checked = checked, onCheckedChange = null, enabled = enabled)
+        ListItem(
+        headlineContent = { Text(title) },
+        leadingContent = symbol?.let { { SettingsIcon(it, tint) } },
+        trailingContent = { Switch(checked = checked, onCheckedChange = null, enabled = enabled) },
+        modifier = modifier
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+            .semantics { stateDescription = stateText },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    )
     }
 }
 
@@ -393,9 +449,17 @@ fun SettingsButtonRow(
         destructive -> OpenCodeTheme.colors.destructive
         else -> MaterialTheme.colorScheme.primary
     }
-    SettingsRowFrame(modifier, onClick = onClick, enabled = enabled) {
-        if (symbol != null) OpenCodeIcon(symbol, contentDescription = null, size = 22.dp, tint = color)
-        Text(title, style = SettingsText.title, color = color, modifier = Modifier.weight(1f))
+    TextButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+    ) {
+        if (symbol != null) {
+            OpenCodeIcon(symbol, contentDescription = null, size = 22.dp)
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(title, modifier = Modifier.weight(1f), textAlign = TextAlign.Start)
     }
 }
 
@@ -420,14 +484,25 @@ fun <T> SettingsMenuRow(
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box(modifier) {
-        SettingsRowFrame(
-            Modifier.semantics(mergeDescendants = true) {
-                contentDescription = accessibilityLabel
-                stateDescription = value
-            },
-            onClick = { expanded = true },
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            tonalElevation = 1.dp,
+            shadowElevation = 1.dp,
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            SettingsTitleAndValue(title, value)
+            ListItem(
+                headlineContent = { Text(title) },
+                supportingContent = { Text(value) },
+                trailingContent = { OpenCodeIcon(SFSymbol.ChevronDown, contentDescription = null, size = 20.dp) },
+                modifier = Modifier
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = accessibilityLabel
+                        stateDescription = value
+                    }
+                    .clickable(role = Role.Button) { expanded = true },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            )
         }
         TrailingDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             sections.forEachIndexed { index, (header, options) ->
@@ -521,7 +596,14 @@ private fun TrailingDropdownMenu(expanded: Boolean, onDismissRequest: () -> Unit
     val direction = LocalLayoutDirection.current
     val trailing = if (direction == LayoutDirection.Ltr) LayoutDirection.Rtl else LayoutDirection.Ltr
     CompositionLocalProvider(LocalLayoutDirection provides trailing) {
-        DropdownMenu(expanded = expanded, onDismissRequest = onDismissRequest) {
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = onDismissRequest,
+            shape = RoundedCornerShape(24.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            tonalElevation = 3.dp,
+            shadowElevation = 8.dp,
+        ) {
             val menu = this
             CompositionLocalProvider(LocalLayoutDirection provides direction) { menu.content() }
         }
@@ -559,84 +641,14 @@ fun <T> SettingsSegmentedControl(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = OpenCodeTheme.colors
-    val shape = RoundedCornerShape(OpenCodeRadius.sm)
-    // Desktop: track bg-layer-01, chosen segment bg-base, edges border-base / border-strong.
-    val trackFill = if (colors.isDark) Color.Transparent else colors.groupedCanvas
-    val indicatorFill = colors.canvas
-    val indicatorEdge = when {
-        colors.strongBorders -> colors.border
-        colors.isDark -> Color.White.copy(alpha = 0.2f)
-        else -> Color.Black.copy(alpha = 0.2f)
-    }
-    val reduceMotion = rememberReduceMotion()
-    val position = animateFloatAsState(
-        options.indexOf(selected).toFloat(),
-        MotionRole.MicroOut.animation(),
-        label = "segmentIndicator",
-    )
-    Box(modifier.fillMaxWidth().height(SegmentTapHeight), contentAlignment = Alignment.Center) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(SegmentHeight)
-                .background(trackFill, shape)
-                .border(SegmentEdge, colors.rowDivider, shape),
-        )
-        if (!reduceMotion) {
-            Box(
-                Modifier
-                    .align(Alignment.CenterStart)
-                    .layout { measurable, constraints ->
-                        val placeable = measurable.measure(constraints)
-                        layout(placeable.width, placeable.height) {
-                            placeable.placeRelative((position.value * placeable.width).roundToInt(), 0)
-                        }
-                    }
-                    .fillMaxWidth(1f / options.size)
-                    .height(SegmentHeight)
-                    .background(indicatorFill, shape)
-                    .border(SegmentEdge, indicatorEdge, shape),
+    SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth()) {
+        options.forEachIndexed { index, option ->
+            SegmentedButton(
+                selected = option == selected,
+                onClick = { onSelect(option) },
+                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
+                label = { Text(title(option)) },
             )
-        }
-        Row(Modifier.fillMaxWidth().selectableGroup()) {
-            for (option in options) {
-                val isSelected = option == selected
-                val emphasis = animateFloatAsState(
-                    if (isSelected) 1f else 0f,
-                    MotionRole.MicroOut.animation(reduceMotion = reduceMotion),
-                    label = "segmentEmphasis",
-                )
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .height(SegmentTapHeight)
-                        .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(option) }),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (reduceMotion) {
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .height(SegmentHeight)
-                                .graphicsLayer { alpha = emphasis.value }
-                                .background(indicatorFill, shape)
-                                .border(SegmentEdge, indicatorEdge, shape),
-                        )
-                    }
-                    val labelStyle = MaterialTheme.typography.labelLarge
-                    BasicText(
-                        title(option),
-                        style = labelStyle,
-                        color = { lerp(colors.secondaryText, colors.text, emphasis.value) },
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis,
-                        autoSize = TextAutoSize.StepBased(minFontSize = labelStyle.fontSize * 0.8f, maxFontSize = labelStyle.fontSize),
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                    )
-                }
-            }
         }
     }
 }

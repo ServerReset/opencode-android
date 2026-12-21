@@ -55,6 +55,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -278,6 +279,7 @@ private fun disappear(reduceMotion: Boolean): ExitTransition {
 
 @Composable
 private fun Bar(store: StoreOf<BrowserFeature.State, BrowserFeature.Action>, page: BrowserFeature.State.Snapshot?) {
+    val reduceMotion = rememberReduceMotion()
     val isAsking = page?.isAsking == true
     val cancelDescription = stringResource(CoreR.string.common_cancel)
     val askDescription = stringResource(R.string.media_browser_ask_description)
@@ -323,7 +325,7 @@ private fun Bar(store: StoreOf<BrowserFeature.State, BrowserFeature.Action>, pag
                 .semantics { contentDescription = if (isAsking) cancelDescription else askDescription }
                 .testTag("browser-ask"),
         ) {
-            Crossfade(isAsking, Modifier.fillMaxSize(), animationSpec = tween((Motion.fadeStandard * 1000).toInt()), label = "browser-ask") { asking ->
+            Crossfade(isAsking, Modifier.fillMaxSize(), animationSpec = MotionRole.Swap.animation<Float>(MotionPhase.Enter, reduceMotion), label = "browser-ask") { asking ->
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     OpenCodeIcon(if (asking) "xmark" else "text.bubble", contentDescription = null, tint = OpenCodeTheme.colors.text)
                 }
@@ -334,16 +336,9 @@ private fun Bar(store: StoreOf<BrowserFeature.State, BrowserFeature.Action>, pag
 
 @Composable
 private fun BarButton(systemImage: String, label: String, tag: String, enabled: Boolean, action: () -> Unit) {
-    Box(
-        Modifier
-            .size(BrowserMetrics.controlSize)
-            .clickable(enabled = enabled, role = Role.Button, onClickLabel = null, onClick = action)
-            .semantics { contentDescription = label }
-            .testTag(tag),
-        contentAlignment = Alignment.Center,
-    ) {
-        val colors = OpenCodeTheme.colors
-        OpenCodeIcon(systemImage, contentDescription = null, tint = if (enabled) colors.text else colors.tertiaryText)
+    val colors = OpenCodeTheme.colors
+    IconButton(onClick = action, enabled = enabled, modifier = Modifier.testTag(tag)) {
+        OpenCodeIcon(systemImage, contentDescription = label, tint = if (enabled) colors.text else colors.tertiaryText)
     }
 }
 

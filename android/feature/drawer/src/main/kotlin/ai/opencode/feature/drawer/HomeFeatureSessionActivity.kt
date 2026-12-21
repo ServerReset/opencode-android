@@ -125,7 +125,11 @@ private val sessionLiveActivityOn: Boolean
 internal fun HomeFeature.startSessionActivity(state: State, sessionID: String): HomeReduced {
     if (!sessionLiveActivityOn) return Reduced(state)
     val title = state.sessionActivityTitle(sessionID, fallback = localized(R.string.drawer_session_activity_new_session))
-    val attributes = SessionActivityAttributes(serverKey = SessionDirectory.serverKey(state.server.persistenceID), sessionID = sessionID)
+    val attributes = SessionActivityAttributes(
+        serverKey = SessionDirectory.serverKey(state.server.persistenceID),
+        sessionID = sessionID,
+        serverID = state.server.persistenceID,
+    )
     val content = SessionLiveActivity.Content(title = title, phase = Phase.working, startedAt = dependency(DateClient).now())
     val client = dependency(SessionLiveActivityClient)
     return Reduced(
@@ -210,7 +214,7 @@ internal fun HomeFeature.stopSessionActivity(state: State): HomeReduced {
         state.copy(sessionActivity = null),
         Effect.merge(
             Effect.cancel(CancelID.SessionActivityWait),
-            Effect.run { client.update(null, null) },
+            Effect.run { client.update(null, state.sessionActivity?.attributes) },
         ),
     )
 }

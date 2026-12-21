@@ -68,6 +68,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -154,22 +162,20 @@ internal fun SubagentToolView(call: OpenCodeToolCall, subagents: Map<String, Tra
     val runningLabel = stringResource(R.string.transcript_tool_running)
     val completedLabel = stringResource(R.string.transcript_tool_completed)
     val interruptedLabel = stringResource(ai.opencode.server.R.string.server_run_error_aborted)
-    Row(
-        modifier
-            .fillMaxWidth()
-            .heightIn(min = TranscriptMetrics.minimumHitSide)
-            .clip(shape)
-            .background(colors.userBubble)
-            .clickable(enabled = isKnown, role = Role.Button, onClickLabel = if (isKnown) stringResource(R.string.transcript_subagent_open_click_label) else null) {
-                if (childID != null) context.send(TranscriptAction.SubagentTapped(childID))
-            }
-            .semantics(mergeDescendants = true) {
-                stateDescription = if (interrupted) interruptedLabel else if (failed) failedLabel else if (running) runningLabel else completedLabel
-            }
-            .padding(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
+    val cardRow: @Composable (Modifier) -> Unit = { rowModifier ->
+        Row(
+            rowModifier
+                .heightIn(min = TranscriptMetrics.minimumHitSide)
+                .clickable(enabled = isKnown, role = Role.Button, onClickLabel = if (isKnown) stringResource(R.string.transcript_subagent_open_click_label) else null) {
+                    if (childID != null) context.send(TranscriptAction.SubagentTapped(childID))
+                }
+                .semantics(mergeDescendants = true) {
+                    stateDescription = if (interrupted) interruptedLabel else if (failed) failedLabel else if (running) runningLabel else completedLabel
+                }
+                .padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
         Box(Modifier.width(18.dp).heightIn(min = 20.dp), contentAlignment = Alignment.Center) {
             AgentActivityGlyph(AgentGlyphState(childID, phase, needsInput = child?.needsInput == true), Modifier.clearAndSetSemantics {})
         }
@@ -187,6 +193,14 @@ internal fun SubagentToolView(call: OpenCodeToolCall, subagents: Map<String, Tra
         if (isKnown) {
             OpenCodeIcon("chevron.right", contentDescription = null, Modifier.align(Alignment.CenterVertically), size = 14.dp, tint = colors.tertiaryText)
         }
+    }
+    }
+    Card(
+        modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        cardRow(Modifier)
     }
 }
 
@@ -601,17 +615,10 @@ private fun Folded(entry: TranscriptEntry, key: String, lineCount: Int, toggleMo
     val showsAll = disclosure.isOpen(Kind, key)
     content(if (showsAll) Int.MAX_VALUE else foldedOutputLines)
     if (lineCount > foldedOutputLines) {
-        Box(
-            toggleModifier
-                .heightIn(min = TranscriptMetrics.minimumHitSide)
-                .rowHitTarget(top = 0.dp, bottom = 0.dp, target = Modifier.rowClickable { disclosure.toggle(Kind, key, entry.id) }),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            Text(
-                if (showsAll) stringResource(R.string.transcript_show_less) else pluralStringResource(R.plurals.transcript_tool_output_show_all, lineCount, lineCount),
-                style = OpenCodeTextStyles.footnote.copy(fontWeight = FontWeight.Medium),
-                color = OpenCodeTheme.colors.secondaryText,
-            )
+        val toggle = { disclosure.toggle(Kind, key, entry.id) }
+        val label = if (showsAll) stringResource(R.string.transcript_show_less) else pluralStringResource(R.plurals.transcript_tool_output_show_all, lineCount, lineCount)
+        TextButton(onClick = toggle, modifier = toggleModifier.heightIn(min = TranscriptMetrics.minimumHitSide)) {
+            Text(label, style = OpenCodeTextStyles.footnote)
         }
     }
 }
@@ -650,29 +657,25 @@ private fun ToolBody(entry: TranscriptEntry, id: String, call: OpenCodeToolCall,
     val arguments = if (showsChange) emptyList() else call.arguments.filter { (key, value) -> value != headerDetail && !(script != null && key == "code") }
     val shape = RoundedCornerShape(TranscriptMetrics.controlCornerRadius)
     val hasInput = command != null || arguments.isNotEmpty() || showsChange || script != null
-    Column(
-        Modifier
-            .padding(end = TranscriptMetrics.compact, bottom = TranscriptMetrics.clustered)
-            .fillMaxWidth()
-            .clip(shape)
-            // The page's own fill, so the box stands off the opened group's faint band around it
-            // (on the band's fill it nearly vanished in light).
-            .background(colors.canvas)
-            .border(0.5.dp, colors.border, shape),
-    ) {
-        for (file in diffs) {
-            val patch = file.patch ?: continue
-            val lines = remember(patch) { DiffPreviewLines.lines(patch, limit = Int.MAX_VALUE) }
-            if (diffs.size > 1) {
-                Text(file.path, Modifier.padding(start = TranscriptMetrics.standard, top = TranscriptMetrics.standard, end = TranscriptMetrics.standard), style = TranscriptFonts.toolFont, color = colors.secondaryText)
+    val body: @Composable (Modifier) -> Unit = { columnModifier ->
+        Column(columnModifier) {
+            for (file in diffs) {
+                val patch = file.patch ?: continue
+                val lines = remember(patch) { DiffPreviewLines.lines(patch, limit = Int.MAX_VALUE) }
+                if (diffs.size > 1) {
+                    Text(file.path, Modifier.padding(start = TranscriptMetrics.standard, top = TranscriptMetrics.standard, end = TranscriptMetrics.standard), style = TranscriptFonts.toolFont, color = colors.secondaryText)
+                }
+                Folded(entry, "$id-diff-${file.path}", lines.size, Modifier.padding(horizontal = TranscriptMetrics.standard)) { limit ->
+                    DiffPreview(lines.take(limit), Modifier.padding(vertical = TranscriptMetrics.clustered), wraps = true)
+                }
             }
-            Folded(entry, "$id-diff-${file.path}", lines.size, Modifier.padding(horizontal = TranscriptMetrics.standard)) { limit ->
-                DiffPreview(lines.take(limit), Modifier.padding(vertical = TranscriptMetrics.clustered), wraps = true)
+            if (replaced.isNotEmpty()) {
+                Folded(entry, "$id-diff", replaced.size, Modifier.padding(horizontal = TranscriptMetrics.standard)) { limit ->
+                    DiffPreview(replaced.take(limit), Modifier.padding(vertical = TranscriptMetrics.clustered), wraps = true)
+                }
             }
-        }
-        if (replaced.isNotEmpty()) {
-            Folded(entry, "$id-diff", replaced.size, Modifier.padding(horizontal = TranscriptMetrics.standard)) { limit ->
-                DiffPreview(replaced.take(limit), Modifier.padding(vertical = TranscriptMetrics.clustered), wraps = true)
+            if (written != null) {
+                Column(Modifier.fillMaxWidth().padding(TranscriptMetrics.standard)) { FoldedCode(entry, "$id-content", written, colors.text) }
             }
         }
         if (written != null) {
@@ -697,54 +700,63 @@ private fun ToolBody(entry: TranscriptEntry, id: String, call: OpenCodeToolCall,
                     }
                 }
             }
-        }
-        if (hasResult) {
-            if (hasInput) HorizontalDivider(thickness = 0.5.dp, color = colors.border)
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .background(colors.userBubble.copy(alpha = colors.userBubble.alpha * 0.6f))
-                    .padding(TranscriptMetrics.standard),
-                verticalArrangement = Arrangement.spacedBy(TranscriptMetrics.clustered),
-            ) {
-                if (output.isNotEmpty()) FoldedCode(entry, "$id-output", output, colors.secondaryText)
-                if (call.decline != null) {
-                    call.declineReason?.let { reason ->
-                        SelectionContainer { Text(reason, style = TranscriptFonts.toolFont, color = colors.secondaryText) }
-                    }
-                } else {
-                    call.error?.let { error ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            OpenCodeIcon("exclamationmark.circle.fill", contentDescription = null, Modifier.padding(top = 1.dp), size = 14.dp, tint = colors.danger)
-                            SelectionContainer { Text(error, style = TranscriptFonts.toolFont, color = colors.danger) }
+            if (hasResult) {
+                if (hasInput) HorizontalDivider(thickness = 0.5.dp, color = colors.border)
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(colors.userBubble.copy(alpha = colors.userBubble.alpha * 0.6f))
+                        .padding(TranscriptMetrics.standard),
+                    verticalArrangement = Arrangement.spacedBy(TranscriptMetrics.clustered),
+                ) {
+                    if (output.isNotEmpty()) FoldedCode(entry, "$id-output", output, colors.secondaryText)
+                    if (call.decline != null) {
+                        call.declineReason?.let { reason ->
+                            SelectionContainer { Text(reason, style = TranscriptFonts.toolFont, color = colors.secondaryText) }
+                        }
+                    } else {
+                        call.error?.let { error ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                OpenCodeIcon("exclamationmark.circle.fill", contentDescription = null, Modifier.padding(top = 1.dp), size = 14.dp, tint = colors.danger)
+                                SelectionContainer { Text(error, style = TranscriptFonts.toolFont, color = colors.danger) }
+                            }
                         }
                     }
                 }
             }
-        }
-        val file = call.fileReference
-        if (file != null && !call.isRunningOrStreaming()) {
-            HorizontalDivider(thickness = 0.5.dp, color = colors.border)
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = TranscriptMetrics.minimumHitSide)
-                    .transcriptDragSource(
-                        TranscriptDragPayload.AgentFile(file, context.server, context.directory),
-                        cornerRadius = TranscriptMetrics.controlCornerRadius,
-                    )
-                    .clickable(role = Role.Button) { context.send(TranscriptAction.OpenFile(file)) }
-                    .padding(horizontal = TranscriptMetrics.standard),
-                horizontalArrangement = Arrangement.spacedBy(TranscriptMetrics.clustered),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val name = file.name
-                val style = OpenCodeTextStyles.footnote.copy(fontWeight = FontWeight.Medium)
-                OpenCodeIcon(file.symbolName, contentDescription = null, size = OpenCodeIconSize.small, tint = colors.secondaryText)
-                Text(stringResource(R.string.transcript_open_named, name), Modifier.weight(1f), style = style, color = colors.text, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
-                OpenCodeIcon("chevron.right", contentDescription = null, size = 14.dp, tint = colors.tertiaryText)
+            val file = call.fileReference
+            if (file != null && !call.isRunningOrStreaming()) {
+                HorizontalDivider(thickness = 0.5.dp, color = colors.border)
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = TranscriptMetrics.minimumHitSide)
+                        .transcriptDragSource(
+                            TranscriptDragPayload.AgentFile(file, context.server, context.directory),
+                            cornerRadius = TranscriptMetrics.controlCornerRadius,
+                        )
+                        .clickable(role = Role.Button) { context.send(TranscriptAction.OpenFile(file)) }
+                        .padding(horizontal = TranscriptMetrics.standard),
+                    horizontalArrangement = Arrangement.spacedBy(TranscriptMetrics.clustered),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val name = file.name
+                    val style = OpenCodeTextStyles.footnote.copy(fontWeight = FontWeight.Medium)
+                    OpenCodeIcon(file.symbolName, contentDescription = null, size = OpenCodeIconSize.small, tint = colors.secondaryText)
+                    Text(stringResource(R.string.transcript_open_named, name), Modifier.weight(1f), style = style, color = colors.text, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+                    OpenCodeIcon("chevron.right", contentDescription = null, size = 14.dp, tint = colors.tertiaryText)
+                }
             }
         }
+    }
+    OutlinedCard(
+        Modifier
+            .padding(end = TranscriptMetrics.compact, bottom = TranscriptMetrics.clustered)
+            .fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        body(Modifier.fillMaxWidth())
     }
 }
 

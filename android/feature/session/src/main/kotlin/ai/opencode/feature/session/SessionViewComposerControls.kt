@@ -34,14 +34,20 @@ import ai.opencode.feature.composer.SelectionMarkWidth
 import ai.opencode.feature.composer.micPressGesture
 import ai.opencode.feature.composer.modelpicker.OnePickerChip
 import ai.opencode.feature.composer.modelpicker.OnePickerController
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,6 +56,14 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.toShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
@@ -98,41 +112,133 @@ import kotlinx.coroutines.delay
 private const val SLOT = 48f
 
 /**
- * iOS `composerLeadingControls(expanded:recording:fading:)`: + (the recording's × while
- * dictating), then the expanded row's agent and model chips, revealed with the keyboard morph's
- * expansion ([ComposerKeyboardReveal]). The secondary mic stays beside Send in either pose.
+ * The chat box's leading slot: empty. The chat box is only the text entry and Send;
+ * attach and dictation live in the bottom segment ([ComposerFabBar]).
  */
 @Composable
 internal fun SessionComposerEnv.ComposerLeadingControls(expanded: Boolean, recording: Boolean) {
-    val morph = LocalComposerKeyboardMorph.current
-    // The row's own fade into and out of the dictation bar: quick out, in after the bar has cleared.
-    val fade = if (recording) {
-        Motion.easeOut<Float>(Motion.fadeFast, reduceMotion = reducedMotion)
-    } else {
-        Motion.easeOut<Float>(Motion.fadeStandard, if (reducedMotion) 0.0 else Motion.contentDelay, reducedMotion)
-    }
-    // 9 dp from the + leaves as much air after its ink as the mic leaves before the trailing circle.
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(ComposerTunables.leadingSpacing.dp),
-        verticalAlignment = Alignment.CenterVertically,
+}
+
+/** A small tonal FAB: the FAB bar's secondary buttons, and the session menu's face. */
+@Composable
+internal fun TonalFab(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    contentDescription: String? = null,
+    content: @Composable () -> Unit,
+) {
+    SmallFloatingActionButton(
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = modifier.size(40.dp),
+    ) { content() }
+}
+
+/**
+ * The bottom segment under the floating chat box: a controls row (attach, mic, the
+ * agent icon, Catch Up, the session menu, the new-session FAB) over a second line
+ * with the thread's short name and the model chip. It folds away as a Catch Up card
+ * or while answering a request; dictation holds the mic here, so it stays mounted
+ * while a hold is down.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun SessionComposerEnv.ComposerFabBar() {
+    val shown = !host.isCatchUpCard && !s.isAnsweringRequest
+    val headerModel by store.observe(SessionHeaderModel::from)
+    AnimatedVisibility(
+        visible = shown,
+        enter = expandVertically(
+            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.IntSize>(),
+            expandFrom = Alignment.Top,
+        ) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec<Float>()),
+        exit = shrinkVertically(
+            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntSize>(),
+            shrinkTowards = Alignment.Top,
+        ) + fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec<Float>()),
     ) {
-        // While dictating, the same + turns into the recording's ×.
-        AttachmentButton()
-        val chips = @Composable {
-            val chipSpacing = ComposerTunables.leadingSpacing.dp + if (agentSelection) 8.dp else 0.dp
-            Row(horizontalArrangement = Arrangement.spacedBy(chipSpacing), verticalAlignment = Alignment.CenterVertically) {
-                // The composer survives a server switch; the new detail needs its own chip mount to request agents.
-                if (agentSelection) key(s.taskIdentity) { AgentButton() }
-                ModelButton(enabled = expanded && !recording)
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            shadowElevation = 6.dp,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    host.onPushedBack?.let { back ->
+                        TonalFab(onClick = back) {
+                            OpenCodeIcon(
+                                SFSymbol.ChevronBackward,
+                                contentDescription = stringResource(CoreR.string.common_back),
+                                size = 22.dp,
+                                tint = LocalContentColor.current,
+                            )
+                        }
+                    }
+                    AttachmentButton()
+                    val controls = composerPresentation.controls
+                    if (controls.trailing == ComposerTrailingControl.Mic) {
+                        TrailingButton(controls.trailing)
+                    } else if (controls.secondaryMic != ComposerControls.MicPlacement.none) {
+                        SecondaryMicButton()
+                    }
+                    // The composer survives a server switch; the new detail needs its own chip mount to request agents.
+                    if (agentSelection) key(s.taskIdentity) { AgentButton() }
+                    TonalFab(onClick = { host.onCatchUpOpen?.invoke() }) {
+                        OpenCodeIcon(
+                            SFSymbol.ArrowClockwise,
+                            contentDescription = stringResource(R.string.session_catch_up_title),
+                            size = 22.dp,
+                            tint = LocalContentColor.current,
+                        )
+                    }
+                    SessionToolbarActions(store, listContext)
+                    SmallFloatingActionButton(
+                        onClick = { host.onNewSessionTapped?.invoke() },
+                        shape = androidx.compose.foundation.shape.CircleShape,
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                    ) {
+                        OpenCodeIcon(
+                            SFSymbol.Plus,
+                            contentDescription = stringResource(R.string.session_new_session_title),
+                            size = 22.dp,
+                        )
+                    }
+                }
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    val title = headerModel.titleText
+                    if (!title.isNullOrBlank()) {
+                        Text(
+                            title,
+                            style = OpenCodeTextStyles.subheadline.copy(fontWeight = FontWeight.SemiBold),
+                            color = OpenCodeTheme.colors.text,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f).padding(start = 4.dp),
+                        )
+                    } else {
+                        Spacer(Modifier.weight(1f))
+                    }
+                    ModelButton(enabled = true, modifier = Modifier.widthIn(min = 72.dp, max = 220.dp))
+                }
             }
         }
-        if (morph != null) {
-            ComposerKeyboardReveal(morph, recording = recording, fade = fade) { chips() }
-        } else if (expanded) {
-            chips()
-        }
-        Spacer(Modifier.weight(1f))
     }
 }
 
@@ -141,13 +247,13 @@ internal fun SessionComposerEnv.ComposerLeadingControls(expanded: Boolean, recor
  * menu of the server's primary agents; mounted as the composer expands, which refreshes the list.
  */
 @Composable
-private fun SessionComposerEnv.AgentButton() {
+private fun SessionComposerEnv.AgentButton(modifier: Modifier = Modifier) {
     // A pick in a session changes only the shared `sessionAgents`, which the store's states don't follow.
     val picks by remember(store) { store.state.agentSelection.sessionAgents.flow }.collectAsState(store.state.sessionAgents)
     val name by key(picks) { store.observe { it.currentAgentName } }
     val currentID by key(picks) { store.observe { it.currentAgentID } }
     val agents by store.observe { it.primaryAgents }
-    ComposerHidden(foldsComposerControls) {
+    ComposerHidden(foldsComposerControls, modifier = modifier) {
         ComposerAgentChip(
             isEnabled = true,
             name = name,
@@ -156,6 +262,7 @@ private fun SessionComposerEnv.AgentButton() {
             onOpen = { store.send(Action.AgentsRequested) },
             onPick = { store.send(Action.AgentPicked(it)) },
             targetDrop = ComposerLayoutMetrics.pickerTargetDrop.dp,
+            iconOnly = true,
         )
     }
 }
@@ -165,9 +272,12 @@ private fun SessionComposerEnv.AgentButton() {
  * out of the composer, or opens it in a sheet when the morph can't present.
  */
 @Composable
-private fun SessionComposerEnv.ModelButton(enabled: Boolean) {
+private fun SessionComposerEnv.ModelButton(enabled: Boolean, modifier: Modifier = Modifier) {
     val picker = rememberModelPickerState(store)
-    ComposerHidden(foldsComposerControls) {
+    ComposerHidden(
+        foldsComposerControls,
+        modifier = modifier.onGloballyPositioned { host.modelChipInRoot = it.boundsInRoot() },
+    ) {
         val panels = host.modelPanels
         val unmounted = remember { OnePickerController() }
         OnePickerChip(
@@ -213,8 +323,6 @@ private fun SessionComposerEnv.AttachmentButton() {
         onToggle = { host.onPlusTapped?.invoke() },
         dictation = pose?.let { AttachmentPickerButton.Dictation(isCancelArmed = it.cancelArmed, isEnabled = !it.isFinishing) },
         onCancelDictation = { store.send(Action.micPressCancelled) },
-        // Its ink as far from the surface's leading edge as from its top; the expanded text inset starts on the same line.
-        glyphOffset = ComposerTunables.plusInkOffset,
         modifier = if (menu != null) Modifier.accessibilityFocusTarget(menu.plusButton) else Modifier,
         menu = host.attachmentDropdown,
     )
@@ -284,6 +392,7 @@ internal fun SessionComposerEnv.AnswerLeadingControls(bar: RequestBar, recording
  * iOS `answerTrailingControls(_:)`: answering a request, the composer's mic, then Send (quiet until
  * the page has an answer), Next on an earlier page, or Deny/Dismiss.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SessionComposerEnv.AnswerTrailingControls(bar: RequestBar) {
     val responding = s.dockResponding
@@ -319,16 +428,16 @@ internal fun SessionComposerEnv.AnswerTrailingControls(bar: RequestBar) {
                         Modifier
                             .motionPress(interactions)
                             .widthIn(min = 64.dp)
-                            .heightIn(min = 34.dp)
-                            .background(OpenCodeTheme.colors.variant.surfaceStrong.color, OpenCodeShape.control)
-                            .padding(horizontal = 14.dp),
+                            .heightIn(min = 40.dp)
+                            .background(MaterialTheme.colorScheme.secondaryContainer, androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
+                            .padding(horizontal = 16.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         MotionSwap(responding) { shown ->
                             if (shown) {
                                 CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                             } else {
-                                Text(bar.verb.title, style = OpenCodeTextStyles.subheadline.copy(fontWeight = FontWeight.SemiBold), color = OpenCodeTheme.colors.text)
+                                Text(bar.verb.title, style = OpenCodeTextStyles.subheadline.copy(fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.onSecondaryContainer)
                             }
                         }
                     }
@@ -377,9 +486,10 @@ internal fun SessionComposerEnv.AnswerTrailingControls(bar: RequestBar) {
                             showsProgress = responding,
                             foreground = foreground,
                             background = background,
-                            faceDiameter = ComposerTunables.faceDiameter,
                             glyphSize = 20.dp,
                             modifier = Modifier.motionPress(interactions),
+                            shape = MaterialShapes.Cookie9Sided.toShape(),
+                            diameterDp = 44.dp,
                         )
                     }
                 }
@@ -396,9 +506,11 @@ internal fun SessionComposerEnv.SecondaryMicButton() {
             ComposerControlLabel(
                 systemImage = ComposerTunables.micSymbol,
                 showsProgress = false,
-                foreground = OpenCodeTheme.colors.secondaryText,
-                background = Color.Transparent,
+                foreground = MaterialTheme.colorScheme.onSecondaryContainer,
+                background = MaterialTheme.colorScheme.secondaryContainer,
                 glyphSize = 22.dp,
+                glyphRise = ComposerTunables.micInkRise,
+                shadowElevation = 4.dp,
             )
         }
     }
@@ -455,13 +567,15 @@ private fun SessionComposerEnv.HoldToDictate(label: String, content: @Composable
  */
 @Composable
 internal fun SessionComposerEnv.TrailingButton(control: ComposerTrailingControl) {
-    val steers = s.isRunning && control == ComposerTrailingControl.Send(enabled = true)
+    // Every enabled Send long-presses into the Steer/Queue choice (DeliveryMenu):
+    // a tap sends now, a hold queues behind the current run.
+    val steers = control == ComposerTrailingControl.Send(enabled = true)
     val visualOffset = (ComposerTunables.innerHorizontal + (44 - ComposerTunables.buttonDiameter) / 2) - ComposerTunables.trailingGap
     val disabled = (host.isImportingImages && control == ComposerTrailingControl.Send(enabled = true)) ||
         (control is ComposerTrailingControl.Send && !control.enabled)
     val accessibilityLabel = when {
         s.isWaitingForUploads -> stringResource(R.string.session_send_waiting_for_uploads_description)
-        steers -> stringResource(R.string.session_steer_message_description)
+        steers && s.isRunning -> stringResource(R.string.session_steer_message_description)
         else -> control.accessibilityLabel
     }
     // VoiceOver stays in the trailing slot when the Send just pressed turns into Stop, or
@@ -538,20 +652,13 @@ internal fun SessionComposerEnv.TrailingButton(control: ComposerTrailingControl)
                 // Where a floating call breaks out of: the circle, in window space.
                 modifier = Modifier.floatingCallButton().then(semantics),
             ) { label() }
-            else -> Box(
-                Modifier
-                    .clickable(
-                        enabled = !disabled,
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = ripple(bounded = false, radius = 22.dp),
-                        role = Role.Button,
-                    ) {
-                        host.trailingPress = false to System.nanoTime()
-                        sendMessage()
-                    }
-                    .openCodeTapTarget(accessibility = false)
-                    .then(semantics),
-                contentAlignment = Alignment.Center,
+            else -> IconButton(
+                onClick = {
+                    host.trailingPress = false to System.nanoTime()
+                    sendMessage()
+                },
+                enabled = !disabled,
+                modifier = semantics,
             ) { label() }
         }
     }
@@ -581,7 +688,6 @@ internal fun SessionComposerEnv.DictationTrailingControls(controls: ComposerCont
                 showsProgress = controls.isFinishing,
                 foreground = OpenCodeTheme.colors.text,
                 background = OpenCodeTheme.colors.variant.surfaceStrong.color,
-                faceDiameter = ComposerTunables.faceDiameter,
                 glyphSize = 24.dp,
             )
         }
@@ -601,7 +707,6 @@ internal fun SessionComposerEnv.DictationTrailingControls(controls: ComposerCont
                 showsProgress = false,
                 foreground = OpenCodeTheme.colors.sendButtonForeground,
                 background = OpenCodeTheme.colors.sendButtonBackground,
-                faceDiameter = ComposerTunables.faceDiameter,
                 glyphSize = 20.dp,
             )
         }

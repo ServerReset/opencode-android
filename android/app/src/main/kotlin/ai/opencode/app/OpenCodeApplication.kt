@@ -14,6 +14,8 @@ import ai.opencode.server.EventBatcherHooks
 import ai.opencode.server.retry.AppPhase
 import ai.opencode.server.retry.AppPhases
 import android.app.Activity
+import android.content.ComponentName
+import android.content.pm.PackageManager
 import android.app.Application
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -38,12 +40,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import android.util.Log
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
+import coil3.disk.DiskCache
+import coil3.memory.MemoryCache
+import okio.Path.Companion.toOkioPath
 
 /**
  * Process entry. Installs the application context as the one process-wide override; no synchronous
  * disk reads beyond what the first frame needs.
  */
-class OpenCodeApplication : Application(), Configuration.Provider {
+class OpenCodeApplication : Application(), Configuration.Provider, SingletonImageLoader.Factory {
     private val launchScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     // Some devices report a locked user while storage is readable (issuetracker.google.com/578572401).
@@ -56,6 +64,44 @@ class OpenCodeApplication : Application(), Configuration.Provider {
             .build()
 
     private var started = false
+
+    private fun syncCarLauncher() {
+        val alias = ComponentName(this, "ai.opencode.feature.auto.CarHomeLauncher")
+        val automotive = packageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)
+        val wanted = if (automotive) {
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+        } else {
+            PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+        }
+        val current = packageManager.getComponentEnabledSetting(alias)
+        if (current == wanted) return
+        val failure = runCatching {
+            packageManager.setComponentEnabledSetting(alias, wanted, PackageManager.DONT_KILL_APP)
+        }.exceptionOrNull()
+        AppLog.app.notice {
+            "Car launcher alias automotive=$automotive current=$current wanted=$wanted failure=${failure?.javaClass?.simpleName ?: "none"}"
+        }
+    }
+
+    /**
+     * Bounded image caches. Coil's defaults can take a quarter of the heap and 2% of free
+     * storage, which in a long session of screenshots is a lot of both.
+     */
+    override fun newImageLoader(context: PlatformContext): ImageLoader =
+        ImageLoader.Builder(context)
+            .memoryCache { MemoryCache.Builder().maxSizeBytes(IMAGE_CACHE_BYTES).build() }
+            .diskCache {
+                DiskCache.Builder()
+                    .directory(cacheDir.resolve("image_cache").toOkioPath())
+                    .maxSizeBytes(IMAGE_CACHE_BYTES)
+                    .build()
+            }
+            .build()
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= TRIM_MEMORY_RUNNING_LOW) SingletonImageLoader.get(this).memoryCache?.clear()
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -122,6 +168,8 @@ class OpenCodeApplication : Application(), Configuration.Provider {
         AppDependencies.install(this)
         // Open in New Window (tablet multi-instance windows).
         SceneWindows.install()
+        // The Automotive OS launcher entry exists only on a car.
+        syncCarLauncher()
         // The haptics diagnostics trace's `dictating=`/`call=`.
         AudioSessionHaptics.isCallActive = { SceneWindows.all.any { it.isResolved && it.store.state.hasLiveCall } }
         AudioSessionHaptics.isDictating = { SceneWindows.all.any { it.isResolved && it.store.state.home?.dictationActivity != null } }
@@ -148,5 +196,9 @@ class OpenCodeApplication : Application(), Configuration.Provider {
                 if (phase == AppPhase.Background) launch(Dispatchers.IO) { voiceCallLog.persistOpenCalls() }
             }
         }
+    }
+
+    private companion object {
+        const val IMAGE_CACHE_BYTES = 64L * 1024 * 1024
     }
 }

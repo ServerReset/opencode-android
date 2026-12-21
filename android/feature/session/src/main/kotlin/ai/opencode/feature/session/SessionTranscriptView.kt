@@ -17,6 +17,7 @@ import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.core.ui.OpenCodeTheme
 import ai.opencode.core.ui.ProviderIcon
 import ai.opencode.core.ui.SFSymbol
+import ai.opencode.core.ui.SystemBarScrims
 import ai.opencode.core.ui.appFormattingLocale
 import ai.opencode.core.ui.inContainer
 import ai.opencode.feature.composer.PastedTextViewer
@@ -255,7 +256,8 @@ fun SessionTranscriptView(
     val safeTop = WindowInsets.statusBarsIgnoringVisibility.inContainer().asPaddingValues().calculateTopPadding()
     val bottomObstruction = WindowInsets.ime.union(WindowInsets.bottomSafeArea).inContainer().asPaddingValues().calculateBottomPadding()
     // Separate from the projection, so geometry and jumps never rebuild the configuration.
-    CompositionLocalProvider(LocalTranscriptRowSlots provides rowSlots) {
+    Box(modifier.fillMaxSize()) {
+        CompositionLocalProvider(LocalTranscriptRowSlots provides rowSlots) {
         TranscriptList(
             configuration = projection.configuration,
             send = send,
@@ -272,6 +274,10 @@ fun SessionTranscriptView(
             borrowedDrag = scrollEdgeBridge.borrowedDrag,
             onHidesChanged = { host?.veilsJumpButton = it },
         )
+        }
+        // The edge fades belong to the scrolling rows only: chrome drawn after this
+        // (the composer, the FAB bar) stays crisp at the screen edges.
+        SystemBarScrims(Modifier.fillMaxSize())
     }
 
     // Starting Up and the finale end on time, and a remount never replays them.

@@ -4,7 +4,7 @@ import ai.opencode.core.R as CoreR
 import ai.opencode.core.ui.OpenCodeErrorText
 import ai.opencode.core.ui.OpenCodeShape
 import ai.opencode.core.ui.OpenCodeSheetHandle
-import ai.opencode.core.ui.OpenCodeSwitch
+import androidx.compose.material3.Switch
 import ai.opencode.core.dependencies.dependency
 import ai.opencode.core.haptics.Haptic
 import ai.opencode.core.haptics.HapticsClient
@@ -226,7 +226,7 @@ private fun FormField(
                 }
                 Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.composer_review_completed), style = OpenCodeTextStyles.body, color = colors.text, modifier = Modifier.weight(1f))
-                    OpenCodeSwitch(
+                    Switch(
                         checked = answers[field.key] == OpenCodeFormValue.Boolean(true),
                         onCheckedChange = { set(OpenCodeFormValue.Boolean(it)) },
                         enabled = enabled,

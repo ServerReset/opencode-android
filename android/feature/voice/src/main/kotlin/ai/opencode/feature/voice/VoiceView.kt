@@ -142,8 +142,8 @@ object ComposerMetrics {
     /** `composer.size.barHeight`. */
     const val barHeight = 56f
 
-    /** `composer.size.cornerRadius`; on this branch the desktop dock's 12. */
-    const val cornerRadius = 12f
+    /** `composer.size.cornerRadius`: the expressive pill. */
+    const val cornerRadius = 28f
 
     /** `composer.spacing.innerHorizontal`. */
     const val innerHorizontal = 6f
@@ -156,44 +156,36 @@ object VoiceCallSurfaceDefaults {
      * (`--surface-raised-stronger-non-alpha`, white in light, a step above the canvas in dark).
      */
     val color: Color
-        @Composable @ReadOnlyComposable get() = OpenCodeTheme.colors.floating
+        @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.surfaceContainerHigh
 
-    /** The dock's hairline ring (`--v2-border-border-base`). */
+    /** The dock's hairline ring. */
     val border: Color
-        @Composable @ReadOnlyComposable get() = OpenCodeTheme.colors.border
+        @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.outlineVariant
 
-    /**
-     * The floating call's card and sheet: one step off the page in both modes (`#F3F3F3` on the
-     * light canvas, `#252525` on the dark), so the card reads as its own surface with its hairline
-     * and shadow. Mixed from the theme's canvas and text, so curated themes and Material You follow.
-     */
+    /** The floating call's card and sheet, one step off the page in both modes. */
     val card: Color
-        @Composable @ReadOnlyComposable get() = OpenCodeTheme.colors.let { lerpColor(it.canvas, it.text, if (it.isDark) 0.07f else 0.05f) }
+        @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.surfaceContainer
 
     /** The card's hairline, a little stronger than [border] so it holds on the tinted card. */
     val cardBorder: Color
-        @Composable @ReadOnlyComposable get() = OpenCodeTheme.colors.let {
-            if (it.strongBorders) it.variant.borderStrong.color else lerpColor(it.canvas, it.text, if (it.isDark) 0.15f else 0.13f)
-        }
+        @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.outline
 
-    /** The card's controls: raised over the card (white in light, a step up in dark), worn with [controlBorder]. */
+    /** The card's controls, raised over the card, worn with [controlBorder]. */
     val controlFill: Color
-        @Composable @ReadOnlyComposable get() = OpenCodeTheme.colors.let { if (it.isDark) lerpColor(it.canvas, it.text, 0.13f) else it.canvas }
+        @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.surfaceContainerHighest
 
     /** The controls' hairline. */
     val controlBorder: Color
-        @Composable @ReadOnlyComposable get() = OpenCodeTheme.colors.let {
-            if (it.strongBorders) it.variant.borderStrong.color else lerpColor(it.canvas, it.text, if (it.isDark) 0.22f else 0.18f)
-        }
+        @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.outlineVariant
 
-    /** `UIColor.tertiarySystemFill`: Mute's soft disc. */
+    /** Mute's soft disc. */
     val tertiaryFill: Color
         @Composable @ReadOnlyComposable get() =
-            Color(0.4627f, 0.4627f, 0.502f, if (OpenCodeTheme.colors.isDark) 0.24f else 0.12f)
+            MaterialTheme.colorScheme.onSurface.copy(alpha = if (OpenCodeTheme.colors.isDark) 0.24f else 0.12f)
 
-    /** `UIColor.systemRed`: End. */
+    /** End. */
     val red: Color
-        @Composable @ReadOnlyComposable get() = OpenCodeTheme.colors.destructive
+        @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.error
 }
 
 /**
@@ -202,6 +194,10 @@ object VoiceCallSurfaceDefaults {
  */
 fun Modifier.callSurface(shape: Shape, color: Color, border: Color = Color.Unspecified): Modifier =
     callSurface({ shape }, color, border)
+
+/** [callSurface] unless [flat]: a flat glass draws nothing, shadow included. */
+private fun Modifier.glassCallSurface(flat: Boolean, shape: () -> Shape, color: Color, border: Color): Modifier =
+    if (flat) this else callSurface(shape, color, border)
 
 /** Animated geometry is observed by the layer/draw scopes, never by composition. */
 private fun Modifier.callSurface(shape: () -> Shape, color: Color, border: Color = Color.Unspecified): Modifier = graphicsLayer {
@@ -368,6 +364,8 @@ fun ComposerSurface(
     expansion: ComposerExpansion? = null,
     @Suppress("UNUSED_PARAMETER") controlsTakeTouches: Boolean = false,
     panelHidden: Boolean = false,
+    /** The glass draws nothing: an outer surface is the bar's only face. */
+    flatGlass: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val activeExpansion = expansion
@@ -445,8 +443,8 @@ fun ComposerSurface(
         Motion.dim.animation(reduceMotion = reduceMotion),
         label = "expansionDim",
     )
-    val surfaceColor = VoiceCallSurfaceDefaults.color
-    val surfaceBorder = VoiceCallSurfaceDefaults.border
+    val surfaceColor = if (flatGlass) Color.Transparent else VoiceCallSurfaceDefaults.color
+    val surfaceBorder = if (flatGlass) Color.Unspecified else VoiceCallSurfaceDefaults.border
     val cornerRadius = ComposerMetrics.cornerRadius
     val showsExpansion = activeExpansion?.isShown == true || (activeExpansion != null && expansionReach > 0)
     val glassFullAlpha by animateFloatAsState(if (surfaceExpanded) 1f else 0f, Motion.reducedFadeSpec(), label = "surfaceFull")
@@ -475,11 +473,11 @@ fun ComposerSurface(
                         Modifier
                             .fillMaxSize()
                             .graphicsLayer { alpha = 1f - glassFullAlpha }
-                            .callSurface({ TopInsetRect(extent(), cornerRadius) }, surfaceColor, surfaceBorder),
+                            .glassCallSurface(flatGlass, { TopInsetRect(extent(), cornerRadius) }, surfaceColor, surfaceBorder),
                     )
-                    Box(Modifier.fillMaxSize().graphicsLayer { alpha = glassFullAlpha }.callSurface(RoundedCornerShape(cornerRadius.dp), surfaceColor, surfaceBorder))
+                    Box(Modifier.fillMaxSize().graphicsLayer { alpha = glassFullAlpha }.glassCallSurface(flatGlass, { RoundedCornerShape(cornerRadius.dp) }, surfaceColor, surfaceBorder))
                 } else {
-                    Box(Modifier.fillMaxSize().callSurface({ TopInsetRect(unrevealed(), cornerRadius) }, surfaceColor, surfaceBorder))
+                    Box(Modifier.fillMaxSize().glassCallSurface(flatGlass, { TopInsetRect(unrevealed(), cornerRadius) }, surfaceColor, surfaceBorder))
                 }
             }
             Box(

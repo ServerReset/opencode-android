@@ -1,11 +1,6 @@
 package ai.opencode.feature.system.widgets.home
 
-import ai.opencode.core.sharing.shared
 import ai.opencode.core.strings.localized
-import ai.opencode.core.ui.AppTheme
-import ai.opencode.core.ui.AppearanceColorScheme
-import ai.opencode.core.ui.OpenCodeColors
-import ai.opencode.core.ui.ThemeSharedKeys
 import ai.opencode.feature.system.R
 import android.content.Context
 import androidx.annotation.DrawableRes
@@ -99,52 +94,26 @@ val homeWidgetColors: HomeWidgetColors
 
 @Composable
 fun HomeWidgetTheme(content: @Composable () -> Unit) {
-    val theme = shared(ThemeSharedKeys.appTheme).value
-    val scheme = shared(ThemeSharedKeys.appearanceColorScheme).value
-    val light = OpenCodeColors.resolve(theme, isDark = scheme == AppearanceColorScheme.Dark)
-    val dark = OpenCodeColors.resolve(theme, isDark = scheme != AppearanceColorScheme.Light)
-    fun pair(pick: (OpenCodeColors) -> Color): ColorProvider = ColorProvider(day = pick(light), night = pick(dark))
     val material = GlanceTheme.colors
-    val brand = theme == AppTheme.OpenCode
     val warning = ColorProvider(day = Color(0xFF8E7231), night = Color(0xFFF2CF76))
     val attention = ColorProvider(day = Color(0xFFE7AF36), night = Color(0xFFF2CF76))
-    val colors = if (theme == AppTheme.System) {
-        HomeWidgetColors(
-            canvas = material.widgetBackground,
-            card = material.surfaceVariant,
-            code = material.surfaceVariant,
-            border = material.outline,
-            surfaceBorder = material.outline,
-            text = material.onSurface,
-            secondaryText = material.onSurfaceVariant,
-            tertiaryText = material.outline,
-            primary = material.primary,
-            onPrimary = material.onPrimary,
-            accent = material.primary,
-            warning = warning,
-            attention = attention,
-            signal = material.primary,
-            danger = pair { it.danger },
-        )
-    } else {
-        HomeWidgetColors(
-            canvas = pair { it.canvas },
-            card = pair { if (brand && it.isDark) Color(0xFF242424) else it.groupedCard },
-            code = pair { it.codeBand },
-            border = pair { it.border },
-            surfaceBorder = pair { if (it.isDark) it.inlineCodeFill else it.border },
-            text = pair { it.text },
-            secondaryText = pair { it.secondaryText },
-            tertiaryText = pair { it.tertiaryText },
-            primary = pair { if (brand && it.isDark) it.strongText else it.sendButtonBackground },
-            onPrimary = pair { it.sendButtonForeground },
-            accent = pair { it.accent },
-            warning = warning,
-            attention = attention,
-            signal = pair { it.signal },
-            danger = pair { it.danger },
-        )
-    }
+    val colors = HomeWidgetColors(
+        canvas = material.widgetBackground,
+        card = material.surfaceVariant,
+        code = material.surfaceVariant,
+        border = material.outline,
+        surfaceBorder = material.outline,
+        text = material.onSurface,
+        secondaryText = material.onSurfaceVariant,
+        tertiaryText = material.outline,
+        primary = material.primary,
+        onPrimary = material.onPrimary,
+        accent = material.primary,
+        warning = warning,
+        attention = attention,
+        signal = material.primary,
+        danger = material.error,
+    )
     CompositionLocalProvider(LocalHomeWidgetColors provides colors, content = content)
 }
 

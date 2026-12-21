@@ -1,5 +1,7 @@
 package ai.opencode.feature.composer
 
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Card
 import ai.opencode.core.R as CoreR
 import androidx.compose.foundation.lazy.rememberLazyListState
 import ai.opencode.core.ui.rememberOverscrollIfContentScrolls
@@ -95,72 +97,77 @@ fun PastedTextCard(
     /** Room on the header's trailing end for a remove button over the corner. */
     headerTrailingInset: Dp = 0.dp,
 ) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+    val cardContent: @Composable () -> Unit = {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = headerTrailingInset)) {
+                OpenCodeIcon(
+                    SFSymbol.DocPlaintext,
+                    contentDescription = null,
+                    size = OpenCodeIconSize.small,
+                    tint = OpenCodeTheme.colors.secondaryText,
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    PastedText.title,
+                    style = OpenCodeTextStyles.subheadline.copy(fontWeight = FontWeight.Medium),
+                    color = OpenCodeTheme.colors.text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    // The spacer gives way before the title does.
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    summary.length,
+                    style = OpenCodeTextStyles.caption1.copy(fontFeatureSettings = "tnum"),
+                    color = OpenCodeTheme.colors.secondaryText,
+                    maxLines = 1,
+                )
+            }
+            // The text goes on past the card.
+            Column(
+                verticalArrangement = Arrangement.spacedBy(1.dp),
+                modifier = Modifier
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                0f to Color.Black,
+                                0.45f to Color.Black,
+                                1f to Color.Black.copy(alpha = 0.25f),
+                            ),
+                            blendMode = BlendMode.DstIn,
+                        )
+                    },
+            ) {
+                for (line in summary.preview) {
+                    Text(
+                        line,
+                        style = OpenCodeTextStyles.caption2.copy(fontFamily = OpenCodeFonts.monospace),
+                        color = OpenCodeTheme.colors.secondaryText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+    }
+    Card(
+        onClick = onOpen,
         modifier = modifier
             .width(width)
             .heightIn(min = height ?: 0.dp)
-            .background(fill, shape)
-            .clickable(onClickLabel = stringResource(R.string.composer_pasted_text_open_action), role = Role.Button, onClick = onOpen)
             .semantics {
                 contentDescription = PastedText.title
                 stateDescription = summary.summary
                 testTag = "pasted-text-card"
-            }
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            },
+        shape = shape,
+        colors = CardDefaults.cardColors(containerColor = fill),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = headerTrailingInset)) {
-            OpenCodeIcon(
-                SFSymbol.DocPlaintext,
-                contentDescription = null,
-                size = OpenCodeIconSize.small,
-                tint = OpenCodeTheme.colors.secondaryText,
-            )
-            Spacer(Modifier.width(6.dp))
-            Text(
-                PastedText.title,
-                style = OpenCodeTextStyles.subheadline.copy(fontWeight = FontWeight.Medium),
-                color = OpenCodeTheme.colors.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                // The spacer gives way before the title does.
-                modifier = Modifier.weight(1f),
-            )
-            Spacer(Modifier.width(6.dp))
-            Text(
-                summary.length,
-                style = OpenCodeTextStyles.caption1.copy(fontFeatureSettings = "tnum"),
-                color = OpenCodeTheme.colors.secondaryText,
-                maxLines = 1,
-            )
-        }
-        // The text goes on past the card.
         Column(
-            verticalArrangement = Arrangement.spacedBy(1.dp),
-            modifier = Modifier
-                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                .drawWithContent {
-                    drawContent()
-                    drawRect(
-                        brush = Brush.verticalGradient(
-                            0f to Color.Black,
-                            0.45f to Color.Black,
-                            1f to Color.Black.copy(alpha = 0.25f),
-                        ),
-                        blendMode = BlendMode.DstIn,
-                    )
-                },
-        ) {
-            for (line in summary.preview) {
-                Text(
-                    line,
-                    style = OpenCodeTextStyles.caption2.copy(fontFamily = OpenCodeFonts.monospace),
-                    color = OpenCodeTheme.colors.secondaryText,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
+            Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) { cardContent() }
     }
 }
 

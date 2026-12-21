@@ -1,5 +1,6 @@
 package ai.opencode.feature.transcript.user
 
+import androidx.compose.material3.Card
 import ai.opencode.core.R as CoreR
 import ai.opencode.core.ui.OpenCodeAlertDialog
 import ai.opencode.core.ui.OpenCodeIcon
@@ -133,45 +134,46 @@ fun QuoteCard(
     val iconSize = with(density) { 12.sp.toDp() }
     // Larger text widens the card a little so its second line still reads.
     val width = QuoteCardWidth * density.fontScale.coerceIn(1f, 1.5f)
-    Column(
-        modifier
-            .width(width)
-            .clickable(onClickLabel = openLabel, onClick = onOpen)
-            .clearAndSetSemantics {
-                contentDescription = description
-                role = Role.Button
-                onClick(openLabel) { onOpen(); true }
+    val cardContent: @Composable () -> Unit = {
+            Text(
+                comment ?: line,
+                style = QuoteCardStyle.copy(fontWeight = FontWeight.Medium),
+                color = colors.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(end = titleEndPadding),
+            )
+            Row(
+                Modifier.heightIn(min = QuoteCardDetailHeight).padding(end = QuoteCardStart),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (offersComment && comment == null) {
+                    OpenCodeIcon(SFSymbol.BubbleLeft, contentDescription = null, size = iconSize, tint = colors.secondaryText)
+                    Text(stringResource(R.string.transcript_quote_add_comment), style = QuoteCardStyle, color = colors.secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                } else {
+                    Icon(QuoteGlyph, contentDescription = null, modifier = Modifier.size(iconSize), tint = colors.secondaryText)
+                    Text(
+                        if (comment != null) line else stringResource(R.string.transcript_quote),
+                        style = QuoteCardStyle,
+                        color = colors.secondaryText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
-            .padding(start = QuoteCardStart, top = QuoteCardPadding, bottom = QuoteCardPadding),
-        verticalArrangement = Arrangement.spacedBy(QuoteCardGap),
-    ) {
-        Text(
-            comment ?: line,
-            style = QuoteCardStyle.copy(fontWeight = FontWeight.Medium),
-            color = colors.text,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(end = titleEndPadding),
-        )
-        Row(
-            Modifier.heightIn(min = QuoteCardDetailHeight).padding(end = QuoteCardStart),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (offersComment && comment == null) {
-                OpenCodeIcon(SFSymbol.BubbleLeft, contentDescription = null, size = iconSize, tint = colors.secondaryText)
-                Text(stringResource(R.string.transcript_quote_add_comment), style = QuoteCardStyle, color = colors.secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            } else {
-                Icon(QuoteGlyph, contentDescription = null, modifier = Modifier.size(iconSize), tint = colors.secondaryText)
-                Text(
-                    if (comment != null) line else stringResource(R.string.transcript_quote),
-                    style = QuoteCardStyle,
-                    color = colors.secondaryText,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
+    }
+    Card(onClick = onOpen, modifier = modifier.width(width)) {
+        Column(
+            Modifier
+                .clearAndSetSemantics {
+                    contentDescription = description
+                    role = Role.Button
+                    onClick(openLabel) { onOpen(); true }
+                }
+                .padding(start = QuoteCardStart, top = QuoteCardPadding, bottom = QuoteCardPadding),
+            verticalArrangement = Arrangement.spacedBy(QuoteCardGap),
+        ) { cardContent() }
     }
 }
 

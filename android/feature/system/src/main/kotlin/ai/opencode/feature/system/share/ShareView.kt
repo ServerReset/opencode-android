@@ -11,7 +11,6 @@ import ai.opencode.core.motion.transitionBlur
 
 import ai.opencode.core.files.AttachmentFileType
 import ai.opencode.core.motion.Motion
-import ai.opencode.core.motion.AmbientClock
 import ai.opencode.core.motion.MotionRole
 import ai.opencode.core.motion.MotionTransition
 import ai.opencode.core.motion.motionPressEffect
@@ -79,6 +78,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.verticalScroll
 import ai.opencode.core.ui.OpenCodeAlertDialog
 import androidx.compose.material3.Button
@@ -731,35 +731,12 @@ private fun Chip(
     content: @Composable () -> Unit,
 ) {
     val colors = OpenCodeTheme.colors
-    val container = if (selected) colors.text else colors.inlineCodeFill
-    val foreground = if (selected) colors.canvas else colors.text
-    Box(
-        Modifier
-            .clip(OpenCodeShape.control)
-            .clickable(onClickLabel = hint, role = Role.Button, onClick = onClick)
-            .openCodeTapTarget(accessibility = false)
-            .semantics {
-                contentDescription = label
-                this.selected = selected
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        Row(
-            Modifier
-                .clearAndSetSemantics {}
-                .height(36.dp)
-                .background(container, OpenCodeShape.control)
-                .padding(horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-        ) {
-            CompositionLocalProvider(LocalContentColor provides foreground) {
-                androidx.compose.material3.ProvideTextStyle(
-                    OpenCodeTextStyles.subheadline.copy(fontWeight = FontWeight.Medium, color = foreground),
-                ) { content() }
-            }
-        }
-    }
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = content,
+        modifier = Modifier.semantics { contentDescription = label },
+    )
 }
 
 /**
@@ -940,34 +917,25 @@ private fun SendButton(state: ShareModel.State, onSend: () -> Unit, reduceMotion
     }
 }
 
-/**
- * The sending arc, drawn in the background colour on the label-coloured circle. It turns once
- * per half of the ambient sweep, and holds still under Reduce Motion.
- */
+/** The sending arc: the stock indeterminate indicator on the label-coloured circle (still under Reduce Motion). */
 @Composable
 private fun SendingSpinner(color: androidx.compose.ui.graphics.Color) {
     val reduceMotion = rememberReduceMotion()
-    val transition = rememberInfiniteTransition(label = "spinner")
-    val turn by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(Motion.millis(AmbientClock.sweepPeriod / 2), easing = LinearEasing), RepeatMode.Restart),
-        label = "spinnerAngle",
-    )
-    val angle = if (reduceMotion) 0f else turn
-    Canvas(Modifier.size(15.dp).semantics { hideFromAccessibility() }) {
-        val stroke = 2.2.dp.toPx()
-        rotate(angle) {
-            drawArc(
-                color = color,
-                startAngle = 0f,
-                sweepAngle = 0.72f * 360f,
-                useCenter = false,
-                topLeft = Offset(stroke / 2, stroke / 2),
-                size = Size(size.width - stroke, size.height - stroke),
-                style = Stroke(width = stroke, cap = StrokeCap.Round),
-            )
-        }
+    if (reduceMotion) {
+        CircularProgressIndicator(
+            progress = { 0.72f },
+            modifier = Modifier.size(15.dp).semantics { hideFromAccessibility() },
+            color = color,
+            strokeWidth = 2.2.dp,
+            strokeCap = StrokeCap.Round,
+        )
+    } else {
+        CircularProgressIndicator(
+            modifier = Modifier.size(15.dp).semantics { hideFromAccessibility() },
+            color = color,
+            strokeWidth = 2.2.dp,
+            strokeCap = StrokeCap.Round,
+        )
     }
 }
 

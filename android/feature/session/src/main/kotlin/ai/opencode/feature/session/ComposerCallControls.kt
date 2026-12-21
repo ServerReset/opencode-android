@@ -108,9 +108,10 @@ fun ComposerStopButton(
     val interactions = remember { MutableInteractionSource() }
     var holds by remember { mutableIntStateOf(0) }
     HapticEffect(Haptic.threshold, holds)
+    val indication = ripple()
     Box(
         modifier
-            .indication(interactions, ripple(bounded = false, radius = 22.dp))
+            .indication(interactions, indication)
             .pointerInput(holdStartsCall) {
                 val hold = if (holdStartsCall) ComposerCallPress.stopHold else null
                 timedPresses(

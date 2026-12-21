@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android Auto: a template app drawn by the host, not a media or navigation app. -->
+<automotiveApp>
+    <uses name="template" />
+</automotiveApp>

@@ -4,8 +4,18 @@ import ai.opencode.core.diagnostics.PerfTimeline
 import ai.opencode.core.log.AppLog
 import ai.opencode.core.motion.MotionFrameAction
 import ai.opencode.core.motion.MotionRelease
-import ai.opencode.core.motion.MotionRole
+import ai.opencode.core.motion.MotionSpring
+import ai.opencode.core.motion.OpenCodeMotionScheme
 import ai.opencode.core.motion.SpringSolver
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.gestures.DraggableAnchors
+import androidx.compose.foundation.gestures.AnchoredDraggableState
+import androidx.compose.foundation.gestures.snapTo
+import androidx.compose.foundation.gestures.animateTo
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import ai.opencode.core.motion.motionFrameLoop
 import ai.opencode.core.motion.rememberFrameDurationSeconds
 import ai.opencode.feature.drawer.list.DrawerListShortcuts
@@ -107,65 +117,6 @@ class DrawerShortcutMotion {
 @Composable
 fun rememberDrawerShortcutMotion(): DrawerShortcutMotion = remember { DrawerShortcutMotion() }
 
-/**
- * The drawer's settle (iOS `DrawerSpring`): a critically damped spring (no bounce) stepped each
- * frame from the finger's release velocity. It arrives (within 1 dp of the edge) about 0.28 s
- * from rest across the whole drawer and sooner from a flick or a short way, then settles a few
- * frames later. Positions in dp, velocity in dp/s.
- */
-class DrawerSpring(position: Double, var velocity: Double, target: Double, val bounds: ClosedFloatingPointRange<Double>) {
-    enum class Event {
-        /** First within [ARRIVAL_TOLERANCE] of the edge: what the eye reads as shut or open. Haptics play earlier, at the release. */
-        Arrived,
-        /** At rest on the edge; the spring is done. */
-        Settled,
-    }
-
-    var position: Double = position.coerceIn(bounds.start, bounds.endInclusive)
-    val target: Double = target.coerceIn(bounds.start, bounds.endInclusive)
-    var hasArrived: Boolean = false
-        private set
-
-    /** Advances [dt] seconds with the exact critically damped solution; stops on the edge rather than passing it. */
-    fun step(dt: Double): List<Event> {
-        val events = ArrayList<Event>(2)
-        val x0 = position - target
-        val (value, nextVelocity) = SpringSolver.evaluate(
-            from = position,
-            to = target,
-            initialVelocity = velocity,
-            omega = OMEGA,
-            zeta = 1.0,
-            elapsed = dt,
-        )
-        var x = value - target
-        var v = nextVelocity
-        if ((x0 != 0.0 && x * x0 < 0) || (target + x) !in bounds) {
-            // A hard flick reaches the edge before the spring would, or a release right at the
-            // edge still moves outwards: stop on the edge.
-            x = 0.0
-            v = 0.0
-        }
-        position = target + x
-        velocity = v
-        if (!hasArrived && abs(x) <= ARRIVAL_TOLERANCE) {
-            hasArrived = true
-            events += Event.Arrived
-        }
-        if (hasArrived && abs(x) < 0.25 && abs(v) < 8) {
-            position = target
-            velocity = 0.0
-            events += Event.Settled
-        }
-        return events
-    }
-
-    companion object {
-        /** `MotionRole.Release`'s natural frequency (`releaseOmega`): from rest, 330 dp arrives in about 0.28 s. */
-        val OMEGA: Double get() = MotionRole.Release.curve().springParameters.omega
-        const val ARRIVAL_TOLERANCE = 1.0
-    }
-}
 
 /** The drawer list under the card is darker the more shut it is, clearing a little faster than linearly (iOS `DrawerDim`). */
 object DrawerDim {
@@ -219,18 +170,22 @@ fun rememberDisplayCornerRadius(): Dp {
 }
 
 /**
- * The card's offset and the drawer's open state, owned outside composition (iOS
- * `SessionDrawerViewController`'s drag, settle and `apply(offset:)`).
+ * The card's offset and the drawer's open state, owned outside composition.
  *
- * - The pan feeds [beginDrag] / [drag] / [endDrag] / [cancelDrag].
+ * The drag itself is Foundation's standard `anchoredDraggable`: the container attaches
+ * [draggableState] to the card with the expressive settle spec, and this state derives
+ * everything else (offset in dp, progress, presented decision, arrival) from it.
+ * - [beginDrag] / [drag] / [endDrag] / [cancelDrag] remain for predictive back and tests,
+ *   driving the same anchored state through `dispatchRawDelta` / `animateTo`.
  * - The drawer button calls [setPresented]; a tap on the card or Escape calls [close].
- * - Release: one commit rule (`MotionRelease.shouldCommit`): a flick decides, otherwise the
- *   halfway mark; the card then
- *   rides [DrawerSpring] from the finger's velocity. Reduce Motion places it without moving.
+ * - Release (from the modifier or [endDrag]): one commit rule (`MotionRelease.shouldCommit`
+ *   for programmatic ends; the anchored thresholds for finger releases), then the card
+ *   settles on [settleAnimationSpec] carrying the finger's velocity. Reduce Motion places
+ *   it without moving.
  * - [Callbacks.onCommitted] fires when a release or tap commits to the other side (play
  *   `Haptic.snap`); programmatic closes (a row, New Session) stay quiet, as on iOS.
- * - [Callbacks.onArrived] fires the frame the card first lands on the far edge (send the
- *   reducer `sessionDrawerArrived(isOpen:)`); a reversal before then never arrives.
+ * - [Callbacks.onArrived] fires when the card settles on the far edge (send the reducer
+ *   `sessionDrawerArrived(isOpen:)`).
  *
  * Everything per frame ([offset], [progress], [isCardMoving]) is snapshot state read in
  * layout/draw lambdas, so dragging never recomposes the card's content. Distances in dp.
@@ -240,8 +195,13 @@ class DrawerMotionState(
     private val scope: CoroutineScope,
     initiallyPresented: Boolean = false,
     drawerWidth: Float = 0f,
+    private val density: Float = 1f,
+    /** The expressive settle spring the container's `anchoredDraggable` snaps with. */
+    val settleAnimationSpec: AnimationSpec<Float> = spring<Float>(dampingRatio = 1f, stiffness = 800f),
 ) {
-    /** What the container hears (iOS `SessionDrawerContainer`'s closures). */
+    enum class Anchor { Closed, Open }
+
+    /** What the container hears. */
     class Callbacks(
         /** The drawer visually arrived open (`true`) or shut, away from where it last rested. */
         val onArrived: (Boolean) -> Unit = {},
@@ -249,13 +209,13 @@ class DrawerMotionState(
         val onCommitted: () -> Unit = {},
         /** A touch that may move the drawer began: `haptics.prepare(.snap)`. */
         val onTouchDown: () -> Unit = {},
-        /** The open/shut decision changed (iOS `onPresentationChanged`, the `isPresented` binding). */
+        /** The open/shut decision changed (the `isPresented` binding). */
         val onPresentationChanged: (Boolean) -> Unit = {},
         /** How far the drawer is open (0..1), each frame the card moves (the Call Tray follows it). */
         val onProgress: (Float) -> Unit = {},
         /**
-         * The card starts moving away from shut or rests open: it stops taking touches (iOS
-         * `suspendContent`: end the drawer's search, drop focus unless held).
+         * The card starts moving away from shut or rests open: it stops taking touches (end the
+         * drawer's search, drop focus unless held).
          */
         val onSuspendContent: () -> Unit = {},
         /** The card settled shut (`true`: takes touches again, restore or let go of the keyboard). */
@@ -267,7 +227,7 @@ class DrawerMotionState(
     /** Optional keyboard hold driven from the same points iOS drives it. */
     var keyboardHold: DrawerKeyboardHold? = null
 
-    /** Whether a shut card about to move may hold its keyboard (iOS `holdKeyboardIfShut`'s guards: phone, no Catch Up, no pushed subagent). */
+    /** Whether a shut card about to move may hold its keyboard (phone, no Catch Up, no pushed subagent). */
     var canHoldKeyboard: () -> Boolean = { true }
 
     /** Reduce Motion: settles place the card without moving, and the list doesn't recede. */
@@ -275,16 +235,23 @@ class DrawerMotionState(
         set(value) {
             if (field == value) return
             field = value
-            // iOS `update(...)`: a spring in flight lands at once.
             if (value && job != null) settle(if (isPresented) width else 0f, animated = false)
         }
 
-    /** Only a phone's drawer recedes (iOS `recedes`). */
+    /** Only a phone's drawer recedes. */
     var recedes: Boolean = true
 
     var frameDurationSeconds: Double = 1.0 / 60.0
 
-    private val offsetState = mutableFloatStateOf(if (initiallyPresented) drawerWidth else 0f)
+    /** The standard anchored drag driving the card; the container attaches it. */
+    val draggableState: AnchoredDraggableState<Anchor> = AnchoredDraggableState(
+        initialValue = if (initiallyPresented) Anchor.Open else Anchor.Closed,
+        anchors = DraggableAnchors {
+            Anchor.Closed at 0f
+            Anchor.Open at drawerWidth * density
+        },
+    )
+
     private val widthState = mutableFloatStateOf(drawerWidth)
     private val movingState = mutableStateOf(false)
     private val draggingState = mutableStateOf(false)
@@ -293,7 +260,7 @@ class DrawerMotionState(
     private val contentSuspendedState = mutableStateOf(initiallyPresented)
 
     /** The card's leading offset in dp (0 shut, [width] open). */
-    val offset: Float get() = offsetState.floatValue
+    val offset: Float get() = (draggableState.offset / density).coerceIn(0f, width)
 
     /** The drawer's width in dp. */
     val width: Float get() = widthState.floatValue
@@ -301,28 +268,19 @@ class DrawerMotionState(
     /** How far the drawer is open (0..1). */
     val progress: Float get() = if (width > 0) (offset / width).coerceIn(0f, 1f) else 0f
 
-    /** The card is under the finger or on its spring (corners rounded). */
-    val isCardMoving: Boolean get() = movingState.value
+    /** The card is under the finger or settling (corners rounded). */
+    val isCardMoving: Boolean get() = movingState.value || isDragging || draggableState.isAnimationRunning
 
-    /** iOS `isCardMoving`'s `didSet`: Session Switch waits for the card to rest. */
-    private var cardMoving: Boolean
-        get() = movingState.value
-        set(value) {
-            if (value == movingState.value) return
-            movingState.value = value
-            PerfTimeline.cardMoving(value)
-        }
-
-    /** Where the drawer is headed (iOS `isPresented`). */
+    /** Where the drawer is headed. */
     val isPresented: Boolean get() = presentedState.value
 
-    /** The drawer is composed and takes touches (iOS `setDrawerAvailable`); compose it lazily while false. */
+    /** The drawer is composed and takes touches; compose it lazily while false. */
     val isDrawerAvailable: Boolean get() = drawerAvailableState.value
 
     /** The card doesn't take touches (moving or resting open). */
     val isContentSuspended: Boolean get() = contentSuspendedState.value
 
-    /** The scrim over the card takes taps (iOS `dimmingView.isUserInteractionEnabled`). Changes only at the edges. */
+    /** The scrim over the card takes taps. Changes only at the edges. */
     val isScrimInteractive: State<Boolean> = derivedStateOf { progress > 0 }
 
     /** The card's content is hidden from TalkBack while the drawer is open or being dragged open. */
@@ -335,12 +293,11 @@ class DrawerMotionState(
         if (draggingState.value) progress == 0f else !presentedState.value
     }
 
-    /** The open drawer is modal for TalkBack (iOS `accessibilityViewIsModal`). */
+    /** The open drawer is modal for TalkBack. */
     val isModal: State<Boolean> = derivedStateOf { progress >= 1f }
 
     private var restsOpen = initiallyPresented
     private var dragStartOffset = 0f
-    private var spring: DrawerSpring? = null
     private var job: Job? = null
     private var isDragging: Boolean
         get() = draggingState.value
@@ -348,49 +305,107 @@ class DrawerMotionState(
             draggingState.value = value
         }
     private var ignoresDragUntilItEnds = false
+    private var programmaticSettle by mutableStateOf(false)
+    private var pendingCommit = false
+
+    /** A programmatic settle is running: a touch must not hijack it (a close that reopens). */
+    val isProgrammaticSettling: Boolean get() = programmaticSettle
+
+    init {
+        scope.launch {
+            snapshotFlow { draggableState.offset }.collect { px -> apply(px / density) }
+        }
+        scope.launch {
+            var previous = draggableState.settledValue
+            snapshotFlow { draggableState.settledValue }.collect { settled ->
+                if (settled == previous) return@collect
+                previous = settled
+                // A finger release settles through the modifier: the commit fires here, once,
+                // when it lands — on whichever side the anchored fling chose.
+                if (pendingCommit) {
+                    pendingCommit = false
+                    val open = settled == Anchor.Open
+                    if (open != presentedState.value) {
+                        presentedState.value = open
+                        callbacks.onCommitted()
+                        callbacks.onPresentationChanged(open)
+                    }
+                }
+                // The anchored state settled: nothing is moving any more, whatever path
+                // (a cancelled settle job must not leave the card "moving" for good).
+                movingState.value = false
+                // A programmatic settle already fired its arrival synchronously (or fires it
+                // from its continuation); a late emission must not fire it again.
+                if (programmaticSettle) return@collect
+                val open = settled == Anchor.Open
+                if (open) {
+                    setDrawerAvailable(true)
+                    keyboardHold?.sendKeysAway()
+                } else {
+                    setDrawerAvailable(false)
+                    if (contentSuspendedState.value) setContentInteractive(true)
+                }
+                arrive(open)
+            }
+        }
+        scope.launch {
+            var wasMoving = false
+            snapshotFlow { isDragging || draggableState.isAnimationRunning }.collect { moving ->
+                if (moving != wasMoving) {
+                    wasMoving = moving
+                    PerfTimeline.cardMoving(moving)
+                }
+            }
+        }
+    }
 
     /**
-     * The width changed (rotation, window resize): keep the progress (iOS `update(width:)`).
+     * The width changed (rotation, window resize): keep the progress.
      * [catchingUp]: Catch Up owns the card's pose, so a card at rest isn't resettled.
      */
     fun updateWidth(newWidth: Float, catchingUp: Boolean = false) {
         if (newWidth == width) return
         val hadWidth = width > 0
-        val wasAnimating = spring != null
-        val currentOffset = stopAnimationAtCurrentOffset()
-        val progress = if (width > 0) (currentOffset / width).coerceIn(0f, 1f) else 0f
+        val wasAnimating = job != null
+        job?.cancel()
+        job = null
+        val wasDragging = isDragging
         widthState.floatValue = newWidth
-        dragStartOffset = newWidth * progress
-        apply(dragStartOffset)
-        val target = if (isPresented) newWidth else 0f
-        if (isDragging) {
-            // iOS re-enables the recognizer, which cancels the pan.
+        val wasPresented = isPresented
+        draggableState.updateAnchors(
+            DraggableAnchors {
+                Anchor.Closed at 0f
+                Anchor.Open at newWidth * density
+            },
+            if (wasPresented) Anchor.Open else Anchor.Closed,
+        )
+        if (wasDragging) {
+            // The drawer changes size under the finger: the drag cancels, like a recognizer reset.
             ignoresDragUntilItEnds = true
             isDragging = false
-            cancelDrag()
+            settle(if (wasPresented) newWidth else 0f, animated = true)
         } else if (wasAnimating) {
-            settle(target, animated = true)
-        } else if (catchingUp) {
-            // The first width while catching up: the card takes the model's pose, and Catch Up
-            // keeps its touches.
-            if (!hadWidth) apply(target)
-        } else if (abs(dragStartOffset - target) > 0.5f) {
-            // At rest the card sits where the model says: a drawer opened before it had a width
-            // (none to scale from) lands open now.
-            val open = isPresented
-            AppLog.app.notice { "drawer_pose_resettled reason=width_changed open=$open" }
-            settle(target, animated = false)
+            settle(if (wasPresented) newWidth else 0f, animated = true)
+        } else if (catchingUp && !hadWidth) {
+            // The first width while catching up: the card takes the model's pose.
+            job = scope.launch { draggableState.snapTo(if (wasPresented) Anchor.Open else Anchor.Closed) }
         }
+        // At rest updateAnchors already placed the card on its model's anchor.
     }
 
     /** The pan's touch-down (warm the snap haptic). */
     fun touchDown() = callbacks.onTouchDown()
 
     fun beginDrag() {
+        // A programmatic close in flight lands first: the next touch belongs to the card
+        // coming back, not to a fresh drawer drag from the still-open offset.
+        if (programmaticSettle && !isPresented) return
         ignoresDragUntilItEnds = false
+        programmaticSettle = false
+        job?.cancel()
+        job = null
         isDragging = true
-        dragStartOffset = stopAnimationAtCurrentOffset()
-        cardMoving = true
+        dragStartOffset = offset
         holdKeyboardIfShut()
         // The card moves again: the keys come back up with it.
         keyboardHold?.bringKeysBack()
@@ -400,7 +415,14 @@ class DrawerMotionState(
     /** The card stays under the finger: the same distance, the same frame. [translation] in dp since touch-down. */
     fun drag(translation: Float) {
         if (ignoresDragUntilItEnds || !isDragging) return
-        apply((dragStartOffset + translation).coerceIn(0f, width))
+        val target = (dragStartOffset + translation).coerceIn(0f, width)
+        draggableState.dispatchRawDelta((target - offset) * density)
+    }
+
+    /** The finger left the card (the modifier settles from here; the target collector commits). */
+    fun onModifierDragStopped() {
+        isDragging = false
+        pendingCommit = true
     }
 
     /** Release at [velocity] dp/s (positive toward open). */
@@ -447,7 +469,7 @@ class DrawerMotionState(
 
     /**
      * The drawer button opens it (plays [Callbacks.onCommitted]); a programmatic close is a row,
-     * New Session, Catch Up or What’s New taking the card back, and stays quiet.
+     * New Session, Catch Up or What's New taking the card back, and stays quiet.
      */
     fun setPresented(presented: Boolean, animated: Boolean = true) {
         if (presented == isPresented) return
@@ -457,7 +479,7 @@ class DrawerMotionState(
         settle(if (presented) width else 0f, animated)
     }
 
-    /** Closing by hand: a tap on the card, Escape, back (iOS `closeDrawer`). Returns whether it closed anything. */
+    /** Closing by hand: a tap on the card, Escape, back. Returns whether it closed anything. */
     fun close(): Boolean {
         if (!isPresented && offset <= 0f) return false
         val changed = isPresented
@@ -468,48 +490,44 @@ class DrawerMotionState(
         return true
     }
 
-    /** Hands the card from the finger (or a tap) to the spring, which keeps the finger's velocity. */
+    /** Hands the card to the anchored state, which snaps or animates to the target anchor. */
     fun settle(target: Float, animated: Boolean, velocity: Float = 0f) {
-        stopAnimationAtCurrentOffset()
+        job?.cancel()
+        job = null
         if (target > 0) holdKeyboardIfShut() else keyboardHold?.bringKeysBack()
+        val anchor = if (target > 0) Anchor.Open else Anchor.Closed
+        programmaticSettle = true
+        movingState.value = animated && !reducedMotion
         if (!animated || reducedMotion) {
-            cardMoving = false
-            apply(target)
-            setContentInteractive(target == 0f)
+            // Place at once (a raw delta to the anchor), then snap the settled value in line;
+            // the settled collector's guards keep the arrival from firing twice.
+            val anchorPx = if (anchor == Anchor.Open) width * density else 0f
+            draggableState.dispatchRawDelta(anchorPx - draggableState.offset)
             setDrawerAvailable(target > 0)
+            setContentInteractive(target == 0f)
             arrive(target > 0)
             if (target > 0) keyboardHold?.sendKeysAway()
+            job = scope.launch { draggableState.snapTo(anchor); programmaticSettle = false; movingState.value = false }
             return
         }
         if (target > 0) {
             suspendContent()
             setDrawerAvailable(true)
         }
-        cardMoving = true
-        // Rounded from this frame, before the spring's first step.
-        apply(offset)
-        val drawerSpring = DrawerSpring(offset.toDouble(), velocity.toDouble(), target.toDouble(), 0.0..max(width, 0f).toDouble())
-        spring = drawerSpring
         job = scope.launch {
-            motionFrameLoop(frameDurationSeconds) { tick ->
-                val events = drawerSpring.step(tick.dt)
-                val open = drawerSpring.target > 0
-                val settled = Event.Settled in events
-                if (settled) cardMoving = false
-                apply(drawerSpring.position.toFloat().coerceIn(0f, width))
-                if (Event.Arrived in events) arrive(open)
-                // Resting open, the keys step out of the drawer's way.
-                if (open && (Event.Arrived in events || settled)) keyboardHold?.sendKeysAway()
-                if (settled) {
-                    spring = null
-                    job = null
-                    setContentInteractive(!open)
-                    setDrawerAvailable(open)
-                    MotionFrameAction.Stop
-                } else {
-                    MotionFrameAction.Continue
-                }
+            draggableState.animateTo(anchor, settleAnimationSpec)
+            // This settle landed: fire the arrival here (the settled collector covers
+            // modifier-driven settles; its guards keep the two from double-firing).
+            if (job !== coroutineContext[kotlinx.coroutines.Job]) return@launch
+            programmaticSettle = false
+            movingState.value = false
+            val open = anchor == Anchor.Open
+            if (open) {
+                keyboardHold?.sendKeysAway()
+            } else if (contentSuspendedState.value) {
+                setContentInteractive(true)
             }
+            arrive(open)
         }
     }
 
@@ -549,28 +567,25 @@ class DrawerMotionState(
         callbacks.onArrived(open)
     }
 
-    private fun stopAnimationAtCurrentOffset(): Float {
-        job?.cancel()
-        job = null
-        spring = null
-        return offset
-    }
-
     private fun apply(newOffset: Float) {
-        val progress = if (width > 0) (newOffset / width).coerceIn(0f, 1f) else 0f
+        val clamped = newOffset.coerceIn(0f, width)
+        val progress = if (width > 0) (clamped / width).coerceIn(0f, 1f) else 0f
         if (progress > 0) setDrawerAvailable(true)
-        offsetState.floatValue = newOffset
         callbacks.onProgress(progress)
         keyboardHold?.follow(progress)
     }
 }
 
-private typealias Event = DrawerSpring.Event
 
 /** A [DrawerMotionState] on this composition's frame clock. Set [DrawerMotionState.updateWidth] from layout. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun rememberDrawerMotionState(initiallyPresented: Boolean = false): DrawerMotionState {
     val scope = rememberCoroutineScope()
     val frame = rememberFrameDurationSeconds()
-    return remember(scope) { DrawerMotionState(scope, initiallyPresented) }.also { it.frameDurationSeconds = frame }
+    val density = LocalDensity.current.density
+    val settleSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    return remember(scope, density, settleSpec) {
+        DrawerMotionState(scope, initiallyPresented, density = density, settleAnimationSpec = settleSpec)
+    }.also { it.frameDurationSeconds = frame }
 }

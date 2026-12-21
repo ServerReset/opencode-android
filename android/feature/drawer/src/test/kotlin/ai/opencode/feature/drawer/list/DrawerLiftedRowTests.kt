@@ -4,6 +4,8 @@ import ai.opencode.core.testing.TestIsolationRule
 import ai.opencode.core.tuning.TuneValue
 import ai.opencode.core.tuning.TuningStore
 import ai.opencode.feature.drawer.style.DrawerTunables
+import androidx.compose.material3.SwipeToDismissBoxState
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import org.junit.Assert.assertEquals
@@ -12,9 +14,18 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-/** Where a cancelled release still lands, and the lifted row's shadow. */
+/** Where a cancelled release still lands, the lifted row's shadow, and the swipe's reveal. */
 class DrawerLiftedRowTests {
     @get:Rule val isolation = TestIsolationRule()
+
+    @Test
+    fun aSwipeWithoutAnOffsetRevealsNothing() {
+        // Compose calculates the row layer's semantics on attach, before the swipe has anchors.
+        val swipe = SwipeToDismissBoxState(initialValue = SwipeToDismissBoxValue.Settled, positionalThreshold = { it / 2 })
+        assertTrue("A fresh swipe has no offset yet", runCatching { swipe.requireOffset() }.isFailure)
+        assertEquals(0f, swipeRevealFraction(swipe, width = 300f))
+        assertEquals(0f, swipeRevealFraction(swipe, width = 0f))
+    }
 
     private val window = Rect(0f, 0f, 440f, 956f)
     private val list = Rect(0f, 0f, 300f, 956f)

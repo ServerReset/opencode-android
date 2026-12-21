@@ -45,7 +45,6 @@ import ai.opencode.feature.media.TranscriptMetrics
 import ai.opencode.feature.session.SessionFeature.Action
 import ai.opencode.feature.session.SessionFeature.State
 import ai.opencode.feature.session.header.HeaderBlurTunables
-import ai.opencode.feature.session.header.SessionHeaderBackdrop
 import ai.opencode.feature.session.header.SessionHeaderStyle
 import ai.opencode.feature.voice.FloatingCallCenter
 import ai.opencode.feature.voice.FloatingCallRestArea
@@ -67,6 +66,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import android.os.SystemClock
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -77,6 +77,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
@@ -114,6 +115,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
@@ -167,6 +169,8 @@ fun SessionView(
     onConnectionAction: (ServerConnectionNotice.Action) -> Unit = {},
     onBack: (() -> Unit)? = null,
     onCatchUpOpen: (() -> Unit)? = null,
+    onNewSession: (() -> Unit)? = null,
+    onOpenSessions: (() -> Unit)? = null,
     hostedCall: VoiceStoreOf? = null,
     /** Inert Catch Up preview behind the active card: renders visible chrome/transcript only, without sheet/picker prewarms. */
     isInertPreview: Boolean = false,
@@ -190,9 +194,9 @@ fun SessionView(
     val density = LocalDensity.current
     val attachmentMenu = rememberSessionAttachmentMenuState()
 
-    // The header controls' laid-out height (dp); the backdrop follows it.
-    // Saved with the composer's height (the bridge), so a recreated activity's first frame has the transcript's top inset.
-    var headerHeight by rememberSaveable { mutableFloatStateOf(SessionHeaderStyle.DEFAULT_HEADER_HEIGHT) }
+    // No header: the transcript's top room is just the status inset under the
+    // minimum content top. Saved with the composer's height (the bridge).
+    var headerHeight by rememberSaveable { mutableFloatStateOf(0f) }
     var showsBackgroundWork by remember { mutableStateOf(false) }
     var showsGoal by remember { mutableStateOf(false) }
     var showsSideQuestions by remember { mutableStateOf(false) }
@@ -279,6 +283,10 @@ fun SessionView(
         composerHost.isCatchUpCard = onCatchUpOpen != null
         composerHost.connection = listContext.connection
         composerHost.onConnectionAction = onConnectionAction
+        composerHost.onNewSessionTapped = onNewSession
+        composerHost.onOpenSessions = onOpenSessions
+        composerHost.onCatchUpOpen = onCatchUpOpen
+        composerHost.onPushedBack = onBack
         composerHost.onJumpToLatest = { scrollEdgeBridge.jumpRequest += 1 }
         composerHost.borrowedDrag = scrollEdgeBridge.borrowedDrag
         composerHost.isImportingAttachments = isImportingAttachments
@@ -397,15 +405,6 @@ fun SessionView(
                         }
                     }
                 }
-                SessionHeaderBackdrop(
-                    backdrop = resolvedHeader.backdrop,
-                    appBlur = resolvedHeader.appBlur,
-                    header = resolvedHeader.header,
-                    safeTop = WindowInsets.statusBarsIgnoringVisibility.inContainer().asPaddingValues().calculateTopPadding(),
-                    scrolledUnderHeader = { scrollEdgeBridge.scrolledUnderHeader },
-                    transcriptPlaced = { scrollEdgeBridge.hasPlacedTranscript },
-                    modifier = Modifier.align(Alignment.TopCenter),
-                )
                 SessionBottomScrollEdge(
                     surfaceTopInWindow = { composerHost.surfaceTopInWindow },
                     modifier = Modifier.matchParentSize(),
@@ -415,26 +414,27 @@ fun SessionView(
                 if (!isInertPreview) {
                     SessionComposerDismissArea(store, composerHost)
                 }
-                SessionHeaderControls(
-                    store = store,
-                    listContext = listContext,
-                    navigationIcon = navigationIcon,
-                    onBack = onBack,
-                    onCatchUpOpen = onCatchUpOpen,
-                    onHeaderHeight = { headerHeight = it.roundToInt().toFloat() },
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility)
-                        .semantics {
-                            isTraversalGroup = true
-                            traversalIndex = -1f
-                        },
-                )
+                // No header: scrolled text runs behind the container's progressive status-bar
+                // scrim (SystemBarScrims), strongest at the very top edge.
                 // One Picker's surface grows out of the composer, over the transcript and under the composer.
                 if (!isInertPreview) {
                     SessionOnePickerBackdrop(composerHost, Modifier.matchParentSize())
                 }
                 val statusBar = WindowInsets.statusBarsIgnoringVisibility.inContainer()
+                // The bottom edge fills behind the gesture bar: rows fade into the canvas
+                // under the composer cluster instead of ending at a hard strip.
+                val navBottom = WindowInsets.navigationBars.inContainer().asPaddingValues().calculateBottomPadding()
+                Box(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(navBottom + 48.dp)
+                        .background(
+                            brush = Brush.verticalGradient(
+                                listOf(Color.Transparent, colors.canvas),
+                            ),
+                        ),
+                )
                 Column(
                     Modifier
                         .align(Alignment.BottomCenter)
@@ -620,7 +620,7 @@ private fun Modifier.orbClearancePadding(host: SessionComposerHost): Modifier = 
 /**
  * The + menu (iOS `attachmentMenuOverlay`, `toggleAttachmentMenu` and `chooseAttachment`) and what
  * it opens: Photos (the system photo picker), Files (the system document picker), Location (one at
- * a time), Camera (when the device has one, the composer's full-screen [AttachmentCameraView]) and
+ * a time), Camera (when the device has one, the system camera) and
  * Paste (while the clipboard holds an image, checked as the menu opens). The menu is a dropdown
  * hanging from the + ([SessionAttachmentDropdown]). It doesn't take focus, so the keyboard stays up
  * while it's open; choosing a picker gives the keyboard up, which returns once something is
@@ -645,8 +645,10 @@ private fun SessionAttachmentMenu(
     val files = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) importer.importPickedFiles(uris, onFocus = host::focusComposer)
     }
-    val photos = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        importer.importPickedMedia(ComposerPickers.uris(result.resultCode, result.data), onAdded = host::focusComposer)
+    val photos = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickMultipleVisualMedia(AttachmentPickerButton.MAX_PHOTO_SELECTION),
+    ) { uris ->
+        importer.importPickedMedia(uris, onAdded = host::focusComposer)
     }
 
     // Another session in place: the menu closes at once.
@@ -721,9 +723,12 @@ private fun SessionAttachmentMenu(
             AttachmentMenuItem.Photos -> {
                 menu.closeAttachmentMenu()
                 photos.launch(
-                    ComposerPickers.photosIntent(
-                        maxItems = AttachmentPickerButton.MAX_PHOTO_SELECTION,
-                        includesVideos = store.state.supportsFileUploads,
+                    PickVisualMediaRequest(
+                        if (store.state.supportsFileUploads) {
+                            ActivityResultContracts.PickVisualMedia.ImageAndVideo
+                        } else {
+                            ActivityResultContracts.PickVisualMedia.ImageOnly
+                        },
                     ),
                 )
             }

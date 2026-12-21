@@ -1,8 +1,10 @@
 package ai.opencode.feature.composer.modelpicker
 
-import ai.opencode.core.motion.Motion
+import ai.opencode.core.motion.MotionSpring
 import ai.opencode.core.motion.MotionTunables
+import ai.opencode.core.motion.OpenCodeMotionScheme
 import ai.opencode.core.motion.rememberReduceMotion
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import ai.opencode.core.ui.BrandAssets
 import ai.opencode.core.ui.TemplateAssetImage
 import ai.opencode.core.ui.rememberHighContrast
@@ -11,6 +13,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -96,14 +99,16 @@ object OnePickerTunables {
 }
 
 /**
- * One Picker's motion, on the shared roles. It grows out of the chip on `Motion.panelOpen` and
- * folds back on `Motion.panelClose`, its bottom edge riding the keyboard on `Motion.keyboard`; a
- * rest changes on `Motion.layout`, and a drag let go settles on `Motion.release`.
+ * One Picker's motion, on the expressive tiers. It grows out of the chip on the slow-spatial
+ * spring; the fold back, the keyboard ride, a rest change and a drag let go all settle on the
+ * default-spatial spring, which lands on a rect without the fast tier's overshoot.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 object OnePickerTiming {
-    /** Narrow to wide, the width gets there first: `panelOpen` quickened by `widthLead`. */
+    /** Narrow to wide, the width gets there first: the open spring quickened by `widthLead`. */
     val widthDuration: Double
-        get() = Motion.panelOpen.curve().duration / max(MotionTunables.widthLead.value, 1.0)
+        get() = MotionSpring.fromComposeSpring(OpenCodeMotionScheme().slowSpatialSpec<Float>()).duration /
+            max(MotionTunables.widthLead.value, 1.0)
 }
 
 /**
@@ -189,9 +194,10 @@ fun OnePickerProviderMark(
 }
 
 /**
- * The level arc sweeping on `Motion.microIn` as the level changes. Off by default
+ * The level arc sweeping on the expressive effects spring as the level changes. Off by default
  * (`CHIP_SHOWS_ARC`, `ROW_SHOWS_ARC`).
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AnimatedLevelArc(
     scale: ModelLevelScale,
@@ -200,10 +206,10 @@ fun AnimatedLevelArc(
     size: Dp = 15.dp,
     color: Color = LocalContentColor.current,
 ) {
-    val reduceMotion = rememberReduceMotion()
     val pose = LevelArc.pose(scale.index(level), max(scale.count, 1))
-    val fill by animateFloatAsState(pose.fill.toFloat(), Motion.microIn.animation(reduceMotion = reduceMotion), label = "arcFill")
-    val lit by animateFloatAsState(min(pose.lit, 1.0).toFloat(), Motion.microIn.animation(reduceMotion = reduceMotion), label = "arcLit")
+    val arcSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    val fill by animateFloatAsState(pose.fill.toFloat(), arcSpec, label = "arcFill")
+    val lit by animateFloatAsState(min(pose.lit, 1.0).toFloat(), arcSpec, label = "arcLit")
     val increased = rememberHighContrast()
     val track = if (increased) min(LevelArc.TRACK_OPACITY * 1.7, 0.7) else LevelArc.TRACK_OPACITY
     val span = LevelScrubberTunables.arcSpan

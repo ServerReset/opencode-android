@@ -22,6 +22,12 @@ import ai.opencode.feature.composer.DictationLatency
 import ai.opencode.feature.composer.DictationLevels
 import ai.opencode.server.model.OpenCodeDelivery
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
@@ -286,7 +292,7 @@ fun DictationScopeBar(
     // ↑ became the delivery menu during a run; it stays one until the bar leaves.
     var offersDelivery by remember { mutableStateOf(isRunning) }
     var wasLeaving by remember { mutableStateOf(isLeaving) }
-    val diameter = min(34f * density.fontScale, 44f)
+    val diameter = min(40f * density.fontScale, 46f)
     LaunchedEffect(Unit) { DictationLatency.mark("bar") }
     // Initial too: TalkBack opens the bar already locked, and the tap guard still applies.
     LaunchedEffect(p.isLocked) { if (p.isLocked) lockedAt = android.os.SystemClock.uptimeMillis() }
@@ -344,7 +350,7 @@ fun DictationScopeBar(
                     foreground = OpenCodeTheme.colors.text,
                     background = OpenCodeTheme.colors.variant.surfaceStrong.color,
                     diameter = diameter,
-                    glyph = 12f,
+                    glyph = 14f,
                     showsProgress = finishing,
                     enabled = p.isLocked && !p.isFinishing,
                     // Not “Stop”: during a run that's the composer's Stop for the run.
@@ -364,7 +370,7 @@ fun DictationScopeBar(
                         foreground = OpenCodeTheme.colors.sendButtonForeground,
                         background = OpenCodeTheme.colors.sendButtonBackground,
                         diameter = diameter,
-                        glyph = 18f,
+                        glyph = 20f,
                         showsProgress = p.isSending,
                         enabled = p.isLocked && !p.isSending,
                         label = sendLabel,
@@ -408,6 +414,7 @@ fun DictationScopeBar(
 /** After a tap opens the bar, a quick second tap on the mic would land on a bar button; they ignore taps this long. */
 private const val TAP_GUARD_MILLIS = 400L
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun RoundBarButton(
     symbol: SFSymbol,
@@ -456,9 +463,13 @@ private fun RoundBarButton(
             Modifier.motionPress(interactions).size(diameter.dp).clip(OpenCodeShape.circle).background(background).indication(interactions, ripple()),
             contentAlignment = Alignment.Center,
         ) {
+            val swapSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
             AnimatedContent(
                 targetState = ControlGlyph(if (showsProgress) null else symbol.sfName, glyph.dp, 0f),
-                transitionSpec = { controlGlyphSwap(reduceMotion) },
+                transitionSpec = {
+                    (fadeIn(swapSpec, initialAlpha = 0f) + scaleIn(swapSpec, initialScale = 0.85f)) togetherWith
+                        (fadeOut(swapSpec) + scaleOut(swapSpec, targetScale = 0.85f))
+                },
                 contentAlignment = Alignment.Center,
                 label = "barButtonGlyph",
             ) { shown ->
@@ -505,7 +516,14 @@ fun DeliveryMenu(
                     }
                 },
         )
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            tonalElevation = 3.dp,
+            shadowElevation = 8.dp,
+        ) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.session_delivery_steer)) },
                 leadingIcon = { OpenCodeIcon(SFSymbol.ArrowTurnUpRight, contentDescription = null, size = 20.dp) },
@@ -542,6 +560,7 @@ private fun DictationLockedReveal(isLocked: Boolean, reducedMotion: Boolean, con
  * Coordinates are root px; [origin] is this layer's own root position, so it can draw at the mic
  * whatever the composer's layout.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DictationHoldLayer(
     pose: DictationBarPose,
@@ -589,8 +608,9 @@ fun DictationHoldLayer(
         label = "holdCircleSize",
     )
     val follow = p.follow
-    val followX by animateFloatAsState(follow.x, if (p.reducedMotion) tween(0) else MotionSpring(0.18).spec(), label = "followX")
-    val followY by animateFloatAsState(follow.y, if (p.reducedMotion) tween(0) else MotionSpring(0.18).spec(), label = "followY")
+    val followSpec = if (p.reducedMotion) tween(0) else androidx.compose.material3.MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+    val followX by animateFloatAsState(follow.x, followSpec, label = "followX")
+    val followY by animateFloatAsState(follow.y, followSpec, label = "followY")
     val armedFill by animateFloatAsState(
         if (p.lockArmed) 1f else 0f,
         micro(p.lockArmed),

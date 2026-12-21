@@ -633,23 +633,10 @@ private fun ResonanceTextField(
 private fun ResonancePasteButton(pasted: Boolean, palette: ResonancePalette, onClick: () -> Unit) {
     val paste = stringResource(R.string.settings_resonance_paste)
     val done = stringResource(R.string.settings_resonance_pasted)
-    Box(
-        Modifier
-            .clip(OpenCodeShape.control)
-            .clickable(role = Role.Button, onClick = onClick)
-            .openCodeTapTarget()
-            .semantics { contentDescription = if (pasted) done else paste },
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            Modifier
-                .heightIn(min = 30.dp)
-                .background(palette.track, OpenCodeShape.control)
-                .padding(horizontal = 12.dp, vertical = 6.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(paste, style = ResonanceText.pasteButton, color = palette.fg, modifier = Modifier.graphicsLayer { alpha = if (pasted) 0f else 1f })
-            Text(done, style = ResonanceText.pasteButton, color = palette.fg, modifier = Modifier.graphicsLayer { alpha = if (pasted) 1f else 0f })
+    TextButton(onClick = onClick) {
+        Box {
+            Text(paste, modifier = Modifier.graphicsLayer { alpha = if (pasted) 0f else 1f })
+            Text(done, modifier = Modifier.graphicsLayer { alpha = if (pasted) 1f else 0f })
         }
     }
 }

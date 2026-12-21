@@ -47,6 +47,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.IconButton
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
@@ -503,17 +504,12 @@ private class DockScope(
             verticalAlignment = Alignment.Top,
         ) {
             if (onBack != null) {
-                Box(
-                    Modifier
-                        .outset(start = 14.dp, end = 8.dp)
-                        .size(48.dp)
-                        // The panel's `.disabled(responding)` covers Back too.
-                        .clickable(enabled = enabled && !busy, onClickLabel = backText, role = Role.Button, onClick = onBack)
-                        .semantics { contentDescription = backText }
-                        .testTag("request-back"),
-                    contentAlignment = Alignment.Center,
+                IconButton(
+                    onClick = onBack,
+                    enabled = enabled && !busy,
+                    modifier = Modifier.outset(start = 14.dp, end = 8.dp).testTag("request-back"),
                 ) {
-                    OpenCodeIcon(SFSymbol.ChevronLeft, contentDescription = null, tint = colors.text)
+                    OpenCodeIcon(SFSymbol.ChevronLeft, contentDescription = backText, tint = colors.text)
                 }
             }
             Box(Modifier.weight(1f).heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
@@ -557,26 +553,12 @@ private class DockScope(
         val idle = dock.respondingRequestIDs.isEmpty()
         val dismissText = stringResource(CoreR.string.common_dismiss)
         // The desktop's small corner keeps that place.
-        Box(
-            Modifier
-                .outset(end = RequestDockMetrics.edge - RequestDockMetrics.headerTop)
-                .size(48.dp)
-                // TalkBack reads “Double-tap to tell…”.
-                .clickable(enabled = enabled && idle && !busy, onClickLabel = stringResource(R.string.composer_request_dismiss_action), role = Role.Button) {
-                    send(RequestDockFeature.Action.DismissTapped)
-                }
-                .semantics { contentDescription = dismissText }
-                .testTag("request-dismiss"),
-            contentAlignment = Alignment.Center,
+        IconButton(
+            onClick = { send(RequestDockFeature.Action.DismissTapped) },
+            enabled = enabled && idle && !busy,
+            modifier = Modifier.outset(end = RequestDockMetrics.edge - RequestDockMetrics.headerTop).testTag("request-dismiss"),
         ) {
-            // The desktop's ghost icon button: a bare glyph at rest (a filled square read as a
-            // second, heavier control beside the counter); the press ripple shows its target.
-            Box(
-                Modifier.size(RequestDockMetrics.closeSize),
-                contentAlignment = Alignment.Center,
-            ) {
-                OpenCodeIcon(SFSymbol.Xmark, contentDescription = null, size = 16.dp, tint = colors.secondaryText)
-            }
+            OpenCodeIcon(SFSymbol.Xmark, contentDescription = dismissText, tint = colors.text)
         }
     }
 

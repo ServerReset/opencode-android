@@ -11,7 +11,9 @@ import ai.opencode.core.store.cancellable
 import ai.opencode.feature.session.SessionFeature.Action
 import ai.opencode.feature.session.SessionFeature.CancelID
 import ai.opencode.feature.session.SessionFeature.State
+import ai.opencode.feature.composer.ComposerAutocompleteAction
 import ai.opencode.feature.composer.ComposerAutocompleteState
+import ai.opencode.feature.composer.ComposerCommandResult
 import ai.opencode.feature.composer.modelpicker.ModelLevelScale
 import ai.opencode.server.OpenCodeClientError
 import ai.opencode.server.model.OpenCodeModel
@@ -274,7 +276,11 @@ private fun SessionFeature.sessionSheetDelegate(delegate: SessionSheetFeature.De
             if (next.activePicker == State.ActivePicker.session) next = next.copy(activePicker = null)
             // The queued compaction shows as a pending row, then the transcript's compaction rule
             // as it runs and settles.
-            if (next.session?.id == sessionID) Reduced(next, Effect.send(Action.InputQueueChanged(deliveredID = null))) else Reduced(next)
+            val follow = buildList {
+                if (next.session?.id == sessionID) add(Effect.send(Action.InputQueueChanged(deliveredID = null)))
+                if (delegate.fromCommand) add(Effect.send(Action.Autocomplete(ComposerAutocompleteAction.CommandFinished(ComposerCommandResult.Success(sessionID)))))
+            }
+            if (follow.isEmpty()) Reduced(next) else Reduced(next, Effect.merge(follow))
         }
 
         is SessionSheetFeature.Delegate.Forked -> {

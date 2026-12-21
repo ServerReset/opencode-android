@@ -18,7 +18,9 @@ import ai.opencode.server.model.OpenCodeAutocompleteAgent
 import android.os.SystemClock
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,8 +34,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -92,6 +99,7 @@ fun ComposerAgentChip(
     modifier: Modifier = Modifier,
     isFolded: Boolean = false,
     targetDrop: Dp = 0.dp,
+    iconOnly: Boolean = false,
 ) {
     if (!isEnabled) return
     AgentChip(
@@ -103,6 +111,7 @@ fun ComposerAgentChip(
         modifier = if (isFolded) modifier.alpha(0f).clearAndSetSemantics {} else modifier,
         enabled = !isFolded,
         targetDrop = targetDrop,
+        iconOnly = iconOnly,
     )
 }
 
@@ -120,6 +129,7 @@ fun AgentChip(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     targetDrop: Dp = 0.dp,
+    iconOnly: Boolean = false,
 ) {
     var open by remember { mutableStateOf(false) }
     var closedAt by remember { mutableLongStateOf(0L) }
@@ -131,29 +141,58 @@ fun AgentChip(
     AgentMenuBackHandler(enabled = open) { open = false }
     // The chip moves its target down and its ink back up; the menu hangs from the ink.
     Box(modifier.offset(y = targetDrop)) {
-        Row(
-            Modifier
-                .clickable(enabled = enabled, role = Role.Button) {
-                    // A tap on the chip while the menu is open has already closed it as an outside tap.
-                    if (SystemClock.uptimeMillis() - closedAt > 500) open = !open
+        val style = OpenCodeTextStyles.subheadline.copy(fontWeight = FontWeight.Medium)
+        val chipLabel: @Composable () -> Unit = {
+            if (iconOnly) {
+                OpenCodeIcon(SFSymbol.BoltFill, contentDescription = null, size = 22.dp, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+            } else {
+                OnePickerChipRoll(name, animates = true, reduceMotion, label = "agentName") { rolled ->
+                    Text(rolled, style = style, color = OpenCodeTheme.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 96.dp))
                 }
-                .heightIn(min = 48.dp)
+            }
+        }
+        val toggle = {
+            // A tap on the chip while the menu is open has already closed it as an outside tap.
+            if (SystemClock.uptimeMillis() - closedAt > 500) open = !open
+        }
+        FilterChip(
+            selected = open,
+            onClick = toggle,
+            enabled = enabled,
+            shape = if (iconOnly) RoundedCornerShape(16.dp) else FilterChipDefaults.shape,
+            colors = FilterChipDefaults.filterChipColors(
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                labelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                iconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                selectedLeadingIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                selectedTrailingIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            ),
+            border = FilterChipDefaults.filterChipBorder(
+                enabled = enabled,
+                selected = open,
+                borderWidth = 0.dp,
+                borderColor = Color.Transparent,
+                disabledBorderColor = Color.Transparent,
+                selectedBorderColor = Color.Transparent,
+                disabledSelectedBorderColor = Color.Transparent,
+            ),
+            label = chipLabel,
+            trailingIcon = if (iconOnly) null else {
+                { OpenCodeIcon(SFSymbol.ChevronDown, null, size = 11.dp, tint = secondary) }
+            },
+            modifier = Modifier
                 .clearAndSetSemantics {
                     contentDescription = chooseAgentDescription
                     stateDescription = name
                     role = Role.DropdownList
                 }
                 .testTag("composer-agent")
+                .then(if (iconOnly) Modifier.shadow(4.dp, RoundedCornerShape(16.dp), clip = false) else Modifier)
+                .then(if (iconOnly) Modifier.size(40.dp) else Modifier)
                 .offset(y = -targetDrop),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val style = OpenCodeTextStyles.subheadline.copy(fontWeight = FontWeight.Medium)
-            OnePickerChipRoll(name, animates = true, reduceMotion, label = "agentName") { rolled ->
-                Text(rolled, style = style, color = OpenCodeTheme.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 96.dp))
-            }
-            OpenCodeIcon(SFSymbol.ChevronDown, null, size = 11.dp, tint = secondary)
-        }
+        )
         Box(Modifier.matchParentSize().offset(y = -targetDrop)) {
             AgentMenu(
                 open = open,
@@ -211,13 +250,23 @@ private fun AgentMenuRow(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    DropdownMenuItem(
-        text = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        trailingIcon = { Box(Modifier.size(OpenCodeIconSize.small)) { if (isOn) OpenCodeIcon(SFSymbol.Checkmark, null, size = OpenCodeIconSize.small) } },
-        onClick = onClick,
+    ai.opencode.core.ui.OpenCodeMenuRow(
+        label = title,
+        selected = isOn,
         enabled = enabled,
-        modifier = Modifier.semantics { selected = isOn },
-        contentPadding = MenuDefaults.DropdownMenuItemContentPadding,
+        trailing = {
+            if (isOn) {
+                Box(
+                    Modifier
+                        .size(28.dp)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh, androidx.compose.foundation.shape.CircleShape),
+                    contentAlignment = androidx.compose.ui.Alignment.Center,
+                ) {
+                    OpenCodeIcon(SFSymbol.Checkmark, null, size = 16.dp, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                }
+            }
+        },
+        onClick = onClick,
     )
 }
 
@@ -287,7 +336,14 @@ fun DefaultAgentSection(
                 Text(current, style = OpenCodeTextStyles.body, color = OpenCodeTheme.colors.secondaryText)
                 OpenCodeIcon(SFSymbol.ChevronUpChevronDown, null, size = 14.dp, tint = OpenCodeTheme.colors.secondaryText, modifier = Modifier.padding(start = 4.dp))
             }
-            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenu(
+                expanded = open,
+                onDismissRequest = { open = false },
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+                containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh,
+                tonalElevation = 3.dp,
+                shadowElevation = 8.dp,
+            ) {
                 for (option in options) {
                     val isOn = option.id == selection
                     DropdownMenuItem(

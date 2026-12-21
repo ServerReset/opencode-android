@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application>
+        <!-- The library reads this from the application's metadata, not the service's. -->
+        <meta-data
+            android:name="androidx.car.app.minCarApiLevel"
+            android:value="1" />
+
+        <!-- Android Auto finds the template app through this service. -->
+        <service
+            android:name=".OpenCodeCarAppService"
+            android:exported="true"
+            tools:ignore="ExportedService">
+            <intent-filter>
+                <action android:name="androidx.car.app.CarAppService" />
+                <category android:name="androidx.car.app.category.MESSAGING" />
+            </intent-filter>
+        </service>
+
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+
+        <receiver
+            android:name=".SessionReplyReceiver"
+            android:exported="false" />
+
+        <!-- The app's own car UI on Automotive OS; Android Auto uses the template app above. -->
+        <activity
+            android:name=".CarHomeActivity"
+            android:exported="true"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|uiMode"
+            android:launchMode="singleTask"
+            android:screenOrientation="landscape"
+            android:theme="@android:style/Theme.Material.NoActionBar"
+            tools:ignore="DiscouragedApi">
+            <intent-filter>
+                <action android:name="ai.opencode.feature.auto.CAR_HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <!-- Allowed on the road: the UI enforces the car's driving restrictions itself
+                 (voice-only while driving, the keyboard only while parked, read-aloud). -->
+            <meta-data
+                android:name="distractionOptimized"
+                android:value="true" />
+        </activity>
+
+        <!-- The Automotive OS launcher entry. Disabled by default and enabled by
+             OpenCodeApplication on an automotive device, so a phone keeps one icon. -->
+        <activity-alias
+            android:name=".CarHomeLauncher"
+            android:targetActivity=".CarHomeActivity"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- Quick Settings entry to the car UI. -->
+        <service
+            android:name=".CarModeTileService"
+            android:exported="true"
+            android:icon="@drawable/ms_directions_car"
+            android:label="@string/auto_car_mode"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+                android:value="false" />
+        </service>
+    </application>
+</manifest>

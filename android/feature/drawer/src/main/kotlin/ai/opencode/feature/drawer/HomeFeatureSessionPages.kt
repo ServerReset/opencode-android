@@ -235,6 +235,7 @@ private fun loadMoreSessions(state: State): HomeReduced {
     }
     val older = state.sessionPages.older
     val cursor = older.next
+    AppLog.network.info { "drawer loadMore cursor=${cursor != null} canLoad=${older.canLoad} loading=${older.isLoading} search=${state.search.isNotEmpty()}" }
     if (state.search.isNotEmpty() || !older.canLoad || cursor == null) return Reduced(state)
     val s = state.copy(sessionPages = state.sessionPages.copy(older = older.copy(isLoading = true), olderGoneIDs = emptySet()))
     val effect = Effect.run<Action> { send ->

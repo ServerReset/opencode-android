@@ -15,7 +15,6 @@ import ai.opencode.core.strings.localizedPlural
 import ai.opencode.core.ui.OpenCodeMinTapTarget
 import ai.opencode.core.ui.drawerPanHorizontalScroller
 import ai.opencode.core.ui.openCodeTapTarget
-import ai.opencode.feature.composer.AttachmentCameraView
 import ai.opencode.feature.composer.AttachmentMenuItem
 import ai.opencode.feature.composer.AttachmentPickerButton
 import ai.opencode.feature.composer.AttachmentRemoval
@@ -51,6 +50,8 @@ import ai.opencode.server.model.PastedText
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FiniteAnimationSpec
@@ -129,8 +130,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -483,26 +482,34 @@ fun sessionAttachmentMenuItems(
 }
 
 /**
- * iOS `AttachmentCameraView` in a `fullScreenCover` (black, dark): the + menu's Camera. A photo
+ * The + menu's Camera: the system camera (`TakePicture`) into a private cache file. A photo
  * attaches like a picked one and brings the keyboard back ([onAdded], iOS `focusComposer`);
- * Close or system Back puts the camera away.
+ * cancelling puts the camera away.
  */
 @Composable
 fun SessionAttachmentCamera(importer: SessionAttachmentImporter, onDismiss: () -> Unit, onAdded: () -> Unit) {
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
-    ) {
-        Box(Modifier.fillMaxSize().background(Color.Black)) {
-            AttachmentCameraView(
-                onCapture = { data ->
-                    onDismiss()
-                    importer.captureCameraPhoto(data, onAdded = onAdded)
-                },
-                onBack = onDismiss,
-            )
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    val file = remember {
+        val dir = java.io.File(context.cacheDir, "attachments").apply { mkdirs() }
+        java.io.File.createTempFile("camera-", ".jpg", dir)
+    }
+    val uri = remember(file) {
+        androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".sessionexport", file)
+    }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
+        scope.launch {
+            val data = if (success) {
+                withContext(Dispatchers.IO) { runCatching { file.readBytes() }.getOrNull() }
+            } else {
+                null
+            }
+            withContext(Dispatchers.IO) { file.delete() }
+            onDismiss()
+            if (data != null) importer.captureCameraPhoto(data, onAdded = onAdded)
         }
     }
+    LaunchedEffect(Unit) { launcher.launch(uri) }
 }
 
 // endregion

@@ -298,6 +298,8 @@
 
     <!-- Header and screens -->
     <string name="session_new_session_title">New Session</string>
+    <string name="session_open_sessions_description">Open sessions</string>
+    <string name="session_catch_up_title">Catch Up</string>
     <string name="session_pasted_text_screen_title">Pasted Text</string>
     <string name="session_pasted_text_viewer_screen_title">Pasted Text Viewer</string>
     <string name="session_context_summary">%1$d%% of %2$s</string>

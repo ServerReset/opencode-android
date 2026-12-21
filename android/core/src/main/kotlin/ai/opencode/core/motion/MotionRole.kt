@@ -1,6 +1,7 @@
 package ai.opencode.core.motion
 
 import ai.opencode.core.tuning.AnimationTimeScale
+import ai.opencode.core.tuning.TuningStore
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.tween
 import kotlin.math.PI
@@ -40,9 +41,21 @@ sealed interface MotionCurve {
 enum class MotionRole {
     Press, MicroIn, MicroOut, Swap, Layout, Collapse, PanelOpen, PanelClose, Surface, Release, Flight, Keyboard, Dim, Reduced;
 
-    /** The role's curve for [phase], or [Reduced]'s under Reduce Motion. */
+    /** The role's curve for [phase], or [Reduced]'s under Reduce Motion. Cached per tuning revision. */
     fun curve(phase: MotionPhase = MotionPhase.Enter, reduceMotion: Boolean = false): MotionCurve {
-        if (reduceMotion) return Reduced.curve()
+        val revision = TuningStore.shared.revision
+        var cache = curveCache
+        if (cache.revision != revision) {
+            cache = CurveCache(revision, arrayOfNulls(CURVE_SLOTS))
+            curveCache = cache
+        }
+        val index = ordinal * 4 + (if (phase == MotionPhase.Enter) 2 else 0) + (if (reduceMotion) 1 else 0)
+        cache.curves[index]?.let { return it }
+        return resolveCurve(phase, reduceMotion).also { cache.curves[index] = it }
+    }
+
+    private fun resolveCurve(phase: MotionPhase, reduceMotion: Boolean): MotionCurve {
+        if (reduceMotion) return MotionCurve.EaseInOut(MotionTunables.reducedDuration.value)
         val enter = phase == MotionPhase.Enter
         return when (this) {
             Press -> if (enter) MotionCurve.EaseOut(MotionTunables.pressDuration.value) else springOf(MotionTunables.microInSpring.spring)
@@ -95,7 +108,14 @@ enum class MotionRole {
     /** The velocity to hand `Animatable.animateTo`, zero under Reduce Motion. */
     fun initialVelocity(velocity: Float, reduceMotion: Boolean): Float = if (reduceMotion) 0f else velocity
 
+    private class CurveCache(val revision: Int, val curves: Array<MotionCurve?>)
+
     companion object {
+        private const val CURVE_SLOTS = 14 * 4
+
+        @Volatile
+        private var curveCache = CurveCache(-1, arrayOfNulls(CURVE_SLOTS))
+
         /** `index × staggerStep`, capped at `staggerCap`. */
         fun staggerDelay(index: Int): Double =
             min(max(index, 0) * MotionTunables.staggerStep.value, MotionTunables.staggerCap.value)

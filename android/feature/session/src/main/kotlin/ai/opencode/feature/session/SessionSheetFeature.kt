@@ -51,7 +51,7 @@ class SessionSheetFeature : Reducer<SessionSheetFeature.State, SessionSheetFeatu
 
     sealed interface Operation {
         data object Renaming : Operation
-        data object Compacting : Operation
+        data class Compacting(val fromCommand: Boolean = false) : Operation
         data object Forking : Operation
         /** The server is writing a title; the title breathes until it arrives. */
         data object AutoRenaming : Operation
@@ -79,7 +79,7 @@ class SessionSheetFeature : Reducer<SessionSheetFeature.State, SessionSheetFeatu
         data object AutoRenameTapped : Action
         data class RenameFinished(val title: String, val error: OpenCodeClientError?, val sessionID: String) : Action
         data object AutoRenameFailureCleared : Action
-        data object CompactTapped : Action
+        data class CompactTapped(val fromCommand: Boolean = false) : Action
         data class CompactFinished(val error: OpenCodeClientError?, val model: OpenCodeModelRef?) : Action
         data object ForkTapped : Action
         data class ForkFinished(val result: Result<OpenCodeSession>) : Action
@@ -100,7 +100,7 @@ class SessionSheetFeature : Reducer<SessionSheetFeature.State, SessionSheetFeatu
     sealed interface Delegate {
         data class Renamed(val title: String) : Delegate
         /** With the waiting pick it applied first, if any. */
-        data class Compacted(val model: OpenCodeModelRef?) : Delegate
+        data class Compacted(val model: OpenCodeModelRef?, val fromCommand: Boolean = false) : Delegate
         data class Forked(val session: OpenCodeSession) : Delegate
         data object TogglePin : Delegate
         data object ToggleRead : Delegate
@@ -187,12 +187,12 @@ class SessionSheetFeature : Reducer<SessionSheetFeature.State, SessionSheetFeatu
 
             Action.AutoRenameFailureCleared -> Reduced(state.copy(autoRenameFailed = false))
 
-            Action.CompactTapped -> {
+            is Action.CompactTapped -> {
                 if (state.operation != null) return Reduced(state)
                 val client = dependency(OpenCodeClient)
                 val (server, sessionID, model) = Triple(state.server, state.sessionID, state.pendingModel)
                 Reduced(
-                    state.copy(operation = Operation.Compacting),
+                    state.copy(operation = Operation.Compacting(action.fromCommand)),
                     Effect.run { send ->
                         val error = clientError {
                             if (model != null) client.switchModel(server, sessionID, model)
@@ -204,10 +204,11 @@ class SessionSheetFeature : Reducer<SessionSheetFeature.State, SessionSheetFeatu
             }
 
             is Action.CompactFinished -> {
+                val fromCommand = (state.operation as? Operation.Compacting)?.fromCommand == true
                 val next = state.copy(operation = null)
                 action.error?.let { return fail(next, localized(R.string.session_sheet_compact_failed_title), it, haptics) }
                 haptics.play(Haptic.success)
-                Reduced(next, Effect.send(Action.Delegate(Delegate.Compacted(action.model))))
+                Reduced(next, Effect.send(Action.Delegate(Delegate.Compacted(action.model, fromCommand))))
             }
 
             Action.ForkTapped -> {

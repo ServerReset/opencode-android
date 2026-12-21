@@ -66,6 +66,7 @@ class AgentActivityGlyphModel {
     )
 
     private var gyro: ActivityGyro? = null
+    private val renderField = GyroField(mutableListOf(), 0.0, emptyMap())
     private var reduceMotion = false
     private var last: Double? = null
     private var counts = AgentActivityCounts()
@@ -105,7 +106,7 @@ class AgentActivityGlyphModel {
             gyro.step(step)
             remaining -= step
         }
-        frame = Frame(field = gyro.render(GyroCell.seven, dt), resting = gyro.isResting, activity = activity)
+        frame = Frame(field = gyro.renderInto(GyroCell.seven, dt, renderField), resting = gyro.isResting, activity = activity)
         return frame
     }
 }

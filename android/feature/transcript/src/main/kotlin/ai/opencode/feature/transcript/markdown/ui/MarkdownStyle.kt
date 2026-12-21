@@ -8,6 +8,8 @@ import ai.opencode.feature.media.TranscriptMetrics
 import ai.opencode.feature.transcript.LocalTranscriptLayoutTuning
 import ai.opencode.feature.transcript.TranscriptLayoutTuning
 import ai.opencode.feature.transcript.markdown.OpenCodeMarkdownBlock
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -33,8 +35,9 @@ import androidx.compose.ui.unit.sp
 class MarkdownStyle(
     val tuning: TranscriptLayoutTuning,
     val colors: OpenCodeColors,
+    val typography: Typography = Typography(),
 ) {
-    private fun textStyle(size: Float, lineHeight: Float, weight: FontWeight = FontWeight.Normal) = TextStyle(
+    private fun textStyle(size: Float, lineHeight: Float, weight: FontWeight = FontWeight.Normal, base: TextStyle = typography.bodyLarge) = base.copy(
         fontFamily = OpenCodeFonts.system,
         fontWeight = weight,
         fontSize = size.sp,
@@ -46,7 +49,7 @@ class MarkdownStyle(
 
     /** `.body` at `bodySize` (17), with `bodyLeading` (4.5) between lines. */
     val bodyStyle: TextStyle
-        get() = textStyle(tuning.bodySize, bodyLineHeight(tuning.bodySize) + tuning.bodyLeading)
+        get() = textStyle(tuning.bodySize, bodyLineHeight(tuning.bodySize) + tuning.bodyLeading, base = typography.bodyLarge)
 
     /** The body's text size, for inline math (`bodyMathFontSize`). */
     val bodySize: TextUnit get() = tuning.bodySize.sp
@@ -57,7 +60,7 @@ class MarkdownStyle(
 
     /** `listNumSize` (13, `.footnote`) with tabular digits. */
     val listNumberStyle: TextStyle
-        get() = textStyle(tuning.listNumSize, footnoteLineHeight(tuning.listNumSize)).copy(fontFeatureSettings = "tnum")
+        get() = textStyle(tuning.listNumSize, footnoteLineHeight(tuning.listNumSize), base = typography.labelMedium).copy(fontFeatureSettings = "tnum")
 
     fun headingSize(level: Int): Float = when (level) {
         1 -> tuning.h1Size
@@ -74,7 +77,7 @@ class MarkdownStyle(
         else -> FontWeight.SemiBold
     }
 
-    /** H1 `.title2` bold, H2 `.title3` semibold, H3 `h3Size` in `h3Weight`, deeper `.headline`. Line spacing 0. */
+    /** H1/H2/H3/deeper on the headline/title roles, at the tuned sizes. Line spacing 0. */
     fun headingStyle(level: Int): TextStyle {
         val size = headingSize(level)
         val lineHeight = when (level) {
@@ -82,7 +85,13 @@ class MarkdownStyle(
             2 -> if (size == 20f) 25f else size * 1.25f
             else -> if (size == 17f) 22f else size * 1.28f
         }
-        return textStyle(size, lineHeight, headingWeight(level))
+        val base = when (level) {
+            1 -> typography.headlineLarge
+            2 -> typography.headlineMedium
+            3 -> typography.headlineSmall
+            else -> typography.titleMedium
+        }
+        return textStyle(size, lineHeight, headingWeight(level), base = base)
     }
 
     /** Whether bold spans lift to full primary (`tonesBody`, `bodyTone < 1`, not Increase Contrast). */
@@ -152,4 +161,4 @@ class MarkdownStyle(
 /** The style for the current theme and tuning. */
 @Composable
 @ReadOnlyComposable
-fun currentMarkdownStyle(): MarkdownStyle = MarkdownStyle(LocalTranscriptLayoutTuning.current, OpenCodeTheme.colors)
+fun currentMarkdownStyle(): MarkdownStyle = MarkdownStyle(LocalTranscriptLayoutTuning.current, OpenCodeTheme.colors, MaterialTheme.typography)

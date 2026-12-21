@@ -6,6 +6,7 @@ import ai.opencode.core.tuning.TuningContext
 import ai.opencode.core.tuning.TuningContextEffect
 import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.core.ui.OpenCodeShape
+import ai.opencode.core.ui.openCodeControlShape
 import ai.opencode.core.ui.OpenCodeTheme
 import ai.opencode.core.ui.SFSymbol
 import ai.opencode.core.ui.openCodeTapTarget
@@ -52,6 +53,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -571,7 +575,7 @@ private fun ResonanceCommandButton(
     val copiedText = stringResource(CoreR.string.common_copied)
     Box(
         modifier
-            .clip(OpenCodeShape.control)
+            .clip(openCodeControlShape())
             .clickable(enabled = enabled, role = Role.Button) {
                 onCopy(command)
                 copies += 1
@@ -585,8 +589,8 @@ private fun ResonanceCommandButton(
         Row(
             Modifier
                 .heightIn(min = 36.dp)
-                .background(palette.well, OpenCodeShape.control)
-                .border(1.dp, palette.hair, OpenCodeShape.control)
+                .background(palette.well, openCodeControlShape())
+                .border(1.dp, palette.hair, openCodeControlShape())
                 .padding(start = 12.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,

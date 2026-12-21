@@ -1,5 +1,6 @@
 package ai.opencode.feature.transcript.markdown.ui
 
+import androidx.compose.material3.Card
 import ai.opencode.core.dependencies.dependency
 import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.core.ui.OpenCodeMinTapTarget
@@ -392,29 +393,28 @@ private fun PullRequestCard(title: String, url: String, onOpen: () -> Unit) {
     val colors = currentMarkdownStyle().colors
     val shape = RoundedCornerShape(TranscriptMetrics.cardCornerRadius)
     val purple = if (colors.isDark) Color(0xFFBF5AF2) else Color(0xFFAF52DE)
-    Row(
-        Modifier
+    Card(
+        onClick = onOpen,
+        modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = TranscriptMetrics.minimumHitSide)
-            .transcriptDragSource(TranscriptDragPayload.Url(url), cornerRadius = TranscriptMetrics.cardCornerRadius)
-            .clip(shape)
-            .background(colors.userBubble, shape)
-            .clickable(onClick = onOpen)
-            .padding(horizontal = 14.dp, vertical = TranscriptMetrics.standard),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+            .transcriptDragSource(TranscriptDragPayload.Url(url), cornerRadius = TranscriptMetrics.cardCornerRadius),
     ) {
-        OpenCodeIcon(SFSymbol.ArrowTrianglePull, contentDescription = null, size = 18.dp, tint = purple)
-        Text(
-            title,
-            style = OpenCodeTextStyles.subheadline.copy(fontWeight = FontWeight.Medium),
-            color = colors.text,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
-        )
-        Spacer(Modifier.weight(0.0001f))
-        OpenCodeIcon(SFSymbol.ArrowUpRight, contentDescription = null, size = 14.dp, tint = colors.tertiaryText)
+        Row(
+            Modifier.padding(horizontal = 14.dp, vertical = TranscriptMetrics.standard),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            OpenCodeIcon(SFSymbol.ArrowTrianglePull, contentDescription = null, size = 18.dp, tint = purple)
+            Text(
+                title,
+                style = OpenCodeTextStyles.subheadline.copy(fontWeight = FontWeight.Medium),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            Spacer(Modifier.weight(0.0001f))
+            OpenCodeIcon(SFSymbol.ArrowUpRight, contentDescription = null, size = 14.dp, tint = colors.tertiaryText)
+        }
     }
 }
 

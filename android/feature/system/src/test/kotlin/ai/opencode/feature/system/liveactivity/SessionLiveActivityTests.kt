@@ -82,7 +82,7 @@ class SessionLiveActivityTests {
         assertEquals(Phase.failed, SessionLiveActivity.content(failed, working())?.phase)
 
         val stopped = done.copy(outcome = SessionLiveActivity.Outcome.interrupted)
-        assertNull("a stopped run has nothing left to follow", SessionLiveActivity.content(stopped, working()))
+        assertEquals("a stopped run settles as Stopped", Phase.stopped, SessionLiveActivity.content(stopped, working())?.phase)
         assertNull(SessionLiveActivity.content(done, null))
         assertNull(SessionLiveActivity.content(null, working()))
 
@@ -90,6 +90,13 @@ class SessionLiveActivityTests {
         val settled = Content(title = "Fix upload", phase = Phase.done, startedAt = t0)
         assertEquals(Content(title = "Renamed", phase = Phase.done, startedAt = t0), SessionLiveActivity.content(run, settled))
         assertEquals("All green", SessionLiveActivity.content(done, settled)?.preview)
+    }
+
+    @Test fun aStoppedRunReadsStopped() {
+        val display = SessionRunDisplay(settled(Phase.stopped))
+        assertEquals("Stopped", display.status)
+        assertEquals("Stopped", display.shortStatus)
+        assertEquals(ai.opencode.core.ui.SFSymbol.StopFill, display.symbol)
     }
 
     @Test fun theStepNamesTheToolOrWhatTheAgentIsDoingNeverText() {

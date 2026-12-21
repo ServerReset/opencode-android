@@ -27,10 +27,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -130,13 +137,7 @@ fun RunErrorRow(
                 Text(lineText, style = OpenCodeTextStyles.body, color = colors.secondaryText)
             }
         } else {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(OpenCodeShape.card)
-                    .background(OpenCodeSurfaces.color)
-                    .openCodeHairline(OpenCodeShape.card),
-            ) {
+            val cardBody: @Composable () -> Unit = {
                 Row(lineSemantics.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OpenCodeIcon(
                         SFSymbol.ExclamationmarkCircleFill,
@@ -157,6 +158,13 @@ fun RunErrorRow(
                     HorizontalDivider(color = colors.border)
                     RunErrorAction(primary) { perform(primary) }
                 }
+            }
+            Card(
+                Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.medium,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+            ) {
+                cardBody()
             }
         }
         DropdownMenu(menuOpen, onDismissRequest = { menuOpen = false }) {
@@ -203,25 +211,13 @@ internal fun runErrorText(message: String): AnnotatedString {
 @Composable
 private fun RunErrorAction(action: OpenCodeRunError.Action, onClick: () -> Unit) {
     val colors = OpenCodeTheme.colors
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 48.dp)
-            .padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        OpenCodeIcon(action.symbol, contentDescription = null, size = OpenCodeIconSize.small, tint = colors.secondaryText)
-        Text(
-            action.title,
-            Modifier.weight(1f),
-            style = OpenCodeTextStyles.subheadline.copy(fontWeight = FontWeight.Medium),
-            color = colors.text,
-            maxLines = 1,
-        )
-        OpenCodeIcon(SFSymbol.ChevronRight, contentDescription = null, size = OpenCodeIconSize.small, tint = colors.tertiaryText)
-    }
+    ListItem(
+        headlineContent = { Text(action.title, maxLines = 1) },
+        leadingContent = { OpenCodeIcon(action.symbol, contentDescription = null, size = OpenCodeIconSize.small) },
+        trailingContent = { OpenCodeIcon(SFSymbol.ChevronRight, contentDescription = null, size = OpenCodeIconSize.small, tint = colors.tertiaryText) },
+        modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    )
 }
 
 /**
@@ -249,21 +245,9 @@ fun UndoneRow(redo: () -> Unit, modifier: Modifier = Modifier) {
             Text(stringResource(R.string.transcript_undone_title), style = OpenCodeTextStyles.body, color = colors.secondaryText)
         }
         Spacer(Modifier.weight(1f))
-        Row(
-            Modifier
-                .alignByBaseline()
-                .rowHitTarget(
-                    target = Modifier.rowClickable(
-                        role = Role.Button,
-                        onClickLabel = stringResource(R.string.transcript_undone_undo_click_label),
-                        onClick = redo,
-                    ),
-                ),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            OpenCodeIcon("arrow.uturn.forward", contentDescription = null, size = OpenCodeIconSize.small, tint = colors.secondaryText)
-            Text(stringResource(R.string.transcript_undone_undo), style = OpenCodeTextStyles.body, color = colors.secondaryText)
+        TextButton(onClick = redo, modifier = Modifier.alignByBaseline()) {
+            OpenCodeIcon("arrow.uturn.forward", contentDescription = null, size = OpenCodeIconSize.small)
+            Text(stringResource(R.string.transcript_undone_undo))
         }
     }
 }

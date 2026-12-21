@@ -72,19 +72,7 @@ fun OpenCodeIconButton(
             OpenCodeIcon(symbol, contentDescription = contentDescription, size = iconSize)
         }
         OpenCodeIconButtonStyle.Circle -> {
-            val container = tint ?: OpenCodeSurfaces.neutralFill
-            OutlinedIconButton(
-                onClick = onClick,
-                modifier = face,
-                enabled = enabled,
-                shape = OpenCodeShape.card,
-                colors = IconButtonDefaults.outlinedIconButtonColors(
-                    containerColor = container,
-                    contentColor = tint?.highContrastForeground() ?: OpenCodeTheme.colors.text,
-                ),
-                border = if (tint == null) OpenCodeSurfaces.border else null,
-                interactionSource = interactions,
-            ) {
+            OutlinedIconButton(onClick = onClick, modifier = face, enabled = enabled, interactionSource = interactions) {
                 OpenCodeIcon(symbol, contentDescription = contentDescription, size = iconSize)
             }
         }

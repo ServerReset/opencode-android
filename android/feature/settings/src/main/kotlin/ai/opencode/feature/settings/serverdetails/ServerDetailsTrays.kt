@@ -1,5 +1,8 @@
 package ai.opencode.feature.settings.serverdetails
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItem
 import ai.opencode.core.R as CoreR
 import ai.opencode.core.strings.localized
 import ai.opencode.core.ui.OpenCodeContentUnavailable
@@ -235,24 +238,22 @@ private fun MCPServersList(
 @Composable
 private fun MCPServerRow(mcp: OpenCodeMCPServer, onOpen: () -> Unit, action: () -> Unit) {
     val brand = ServerBrand.mcp(mcp.name)
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        StatusRingTile(brand, mcp.status)
-        Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(brand.name, style = SettingsText.title.copy(fontWeight = FontWeight.SemiBold), color = OpenCodeTheme.colors.text)
-            Text(mcp.status.title, style = OpenCodeTextStyles.subheadline, color = mcp.status.tintColor())
-        }
-        if (mcp.status == OpenCodeMCPServer.Status.Pending) {
-            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+    ListItem(
+        headlineContent = { Text(brand.name) },
+        supportingContent = { Text(mcp.status.title) },
+        leadingContent = { StatusRingTile(brand, mcp.status) },
+        trailingContent = {
+            if (mcp.status == OpenCodeMCPServer.Status.Pending) {
+                Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                }
+            } else {
+                CapsuleAction(actionTitle(mcp.status), actionKind(mcp.status), action)
             }
-        } else {
-            CapsuleAction(actionTitle(mcp.status), actionKind(mcp.status), action)
-        }
-    }
+        },
+        modifier = Modifier.clickable(onClick = onOpen),
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    )
 }
 
 internal fun actionTitle(status: OpenCodeMCPServer.Status): String = when (status) {

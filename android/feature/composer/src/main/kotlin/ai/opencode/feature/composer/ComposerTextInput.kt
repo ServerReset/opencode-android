@@ -1245,6 +1245,7 @@ fun ComposerTextInput(
             outputTransformation = autocompleteBridge?.takeIf { styling != null }?.outputTransformation,
             textStyle = textStyle.copy(
                 color = OpenCodeTheme.colors.text,
+                platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
                 textDirection = if (textStyle.textDirection == TextDirection.Unspecified) TextDirection.Content else textStyle.textDirection,
             ),
             cursorBrush = SolidColor(OpenCodeTheme.colors.accent),

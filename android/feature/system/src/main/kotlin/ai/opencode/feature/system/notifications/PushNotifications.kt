@@ -159,7 +159,7 @@ internal object PushNotifications {
     fun showSendFailure(context: Context, target: Target) {
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
         SystemNotificationChannels.ensure(context)
-        val builder = NotificationCompat.Builder(context, SystemNotificationChannels.PUSH_ATTENTION)
+        val builder = NotificationCompat.Builder(context, channelForServer(context, target.ref, PushShown.Kind.Permission))
             .setSmallIcon(R.drawable.ic_opencode_mark)
             .setContentTitle(target.title)
             .setContentText(localized(R.string.system_push_send_failed))
@@ -186,7 +186,7 @@ internal object PushNotifications {
         SystemNotificationChannels.ensure(context)
         val target = Target(ref, key, message.sessionID, shown.title)
         val open = openIntent(context, target)
-        val channel = channel(shown.kind)
+        val channel = channelForServer(context, ref, shown.kind)
         val folder = message.directory?.trimEnd('/')?.substringAfterLast('/')?.takeIf { it.isNotEmpty() }
         val group = "$ref:${message.directory.orEmpty()}"
         val hidden = NotificationCompat.Builder(context, channel)
@@ -382,11 +382,25 @@ internal object PushNotifications {
         return PendingIntent.getActivity(context, 0, launch, flags)
     }
 
-    private fun channel(kind: PushShown.Kind): String = when (kind) {
-        PushShown.Kind.Permission, PushShown.Kind.Question -> SystemNotificationChannels.PUSH_ATTENTION
-        PushShown.Kind.Finished -> SystemNotificationChannels.PUSH_FINISHED
-        PushShown.Kind.Failed -> SystemNotificationChannels.PUSH_FAILED
-        PushShown.Kind.Other -> SystemNotificationChannels.SESSIONS
+
+    /** The per-server channel for [kind] when the push's server is saved, else the lazily created shared kind channel. */
+    private fun channelForServer(context: Context, ref: String, kind: PushShown.Kind): String {
+        val (base, label, importance) = when (kind) {
+            PushShown.Kind.Permission, PushShown.Kind.Question ->
+                Triple(SystemNotificationChannels.PUSH_ATTENTION, R.string.system_channel_push_attention, NotificationManager.IMPORTANCE_HIGH)
+            PushShown.Kind.Finished ->
+                Triple(SystemNotificationChannels.PUSH_FINISHED, R.string.system_channel_push_finished, NotificationManager.IMPORTANCE_DEFAULT)
+            PushShown.Kind.Failed ->
+                Triple(SystemNotificationChannels.PUSH_FAILED, R.string.system_channel_push_failed, NotificationManager.IMPORTANCE_HIGH)
+            PushShown.Kind.Other ->
+                Triple(SystemNotificationChannels.SESSIONS, R.string.system_channel_session_updates, NotificationManager.IMPORTANCE_HIGH)
+        }
+        val server = SessionNotifications.shared.server(ref)
+        if (server == null) {
+            SystemNotificationChannels.ensureBase(context, base, label, importance)
+            return base
+        }
+        return SystemNotificationChannels.serverChannel(context, base, server.persistenceID, server.displayName, context.getString(label), importance)
     }
 
     /** What a locked phone that hides notification content shows instead. */

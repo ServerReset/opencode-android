@@ -57,6 +57,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Card
 import androidx.compose.foundation.verticalScroll
 import ai.opencode.core.ui.OpenCodeAlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -531,8 +532,8 @@ private fun Tiles(
             add { ToggleTile(stringResource(R.string.session_mute), stringResource(R.string.session_muted), SFSymbol.Bell, SFSymbol.BellSlashFill, context.isMuted, "mute") { send(SessionSheetFeature.Action.MuteTapped) } }
         }
         add {
-            ActionTile(stringResource(R.string.session_compact), SFSymbol.RectangleCompressVertical, state.operation == SessionSheetFeature.Operation.Compacting, isBusy, "compact") {
-                send(SessionSheetFeature.Action.CompactTapped)
+            ActionTile(stringResource(R.string.session_compact), SFSymbol.RectangleCompressVertical, state.operation is SessionSheetFeature.Operation.Compacting, isBusy, "compact") {
+                send(SessionSheetFeature.Action.CompactTapped())
             }
         }
         add {
@@ -560,10 +561,10 @@ private fun Tiles(
 private fun ToggleTile(title: String, onTitle: String, symbol: SFSymbol, onSymbol: SFSymbol, isOn: Boolean, id: String, onClick: () -> Unit) {
     val onState = stringResource(R.string.session_toggle_on_description)
     val offState = stringResource(R.string.session_toggle_off_description)
-    Box(
-        Modifier
+    Card(
+        onClick = onClick,
+        modifier = Modifier
             .testTag("session-sheet-$id")
-            .clickable(role = Role.Switch, onClick = onClick)
             .clearAndSetSemantics {
                 contentDescription = title
                 stateDescription = if (isOn) onState else offState
@@ -576,10 +577,11 @@ private fun ToggleTile(title: String, onTitle: String, symbol: SFSymbol, onSymbo
 
 @Composable
 private fun ActionTile(title: String, symbol: SFSymbol, inFlight: Boolean, isBusy: Boolean, id: String, onClick: () -> Unit) {
-    Box(
-        Modifier
+    Card(
+        onClick = onClick,
+        enabled = !isBusy,
+        modifier = Modifier
             .testTag("session-sheet-$id")
-            .clickable(enabled = !isBusy, role = Role.Button, onClick = onClick)
             .clearAndSetSemantics {
                 contentDescription = title
                 role = Role.Button

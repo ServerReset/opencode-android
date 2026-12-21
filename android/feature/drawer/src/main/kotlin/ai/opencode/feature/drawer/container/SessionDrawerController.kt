@@ -2,13 +2,15 @@ package ai.opencode.feature.drawer.container
 
 import ai.opencode.core.motion.MotionPhase
 import ai.opencode.core.motion.MotionRole
+import ai.opencode.core.motion.MotionSpring
+import ai.opencode.core.motion.OpenCodeMotionScheme
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import ai.opencode.feature.drawer.catchup.CatchUpDisposition
 import ai.opencode.feature.drawer.catchup.CatchUpStackController
 import ai.opencode.feature.drawer.catchup.CatchUpStage
 import ai.opencode.feature.drawer.catchup.KeepsMotionDuration
 import ai.opencode.feature.drawer.motion.DrawerKeyboardHold
 import ai.opencode.feature.drawer.motion.DrawerMotionState
-import ai.opencode.feature.drawer.motion.DrawerPanEvent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
 import androidx.compose.runtime.Stable
@@ -24,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlin.math.min
 
 /**
  * Port of the wide-window metrics `SessionDrawerContainer` uses: a window at least
@@ -31,10 +34,36 @@ import kotlinx.coroutines.launch
  * sidebar beside the session instead of a drawer under it.
  */
 object SidebarMetrics {
-    /** Material's expanded width, so the session beside the sidebar stays wider than a phone. */
-    val minimumWindowWidth: Dp = 840.dp
+    /** Material's medium width: a tablet, a foldable's inner screen, or a large phone in landscape. */
+    val minimumWindowWidth: Dp = 600.dp
     val minimumWindowHeight: Dp = 480.dp
+
+    /** The rail on an expanded window (840 dp and up). */
     val width: Dp = 320.dp
+
+    /** The rail on a medium window (600-839 dp), so the session beside it keeps room. */
+    val mediumWidth: Dp = 280.dp
+
+    /** The narrowest the sidebar drags to. */
+    val minWidth: Dp = 240.dp
+
+    /** The widest the sidebar drags to. */
+    val maxWidth: Dp = 520.dp
+
+    /** Clamps a dragged width, keeping at least 320 dp for the session beside it. */
+    fun clampWidth(widthDp: Float, windowWidth: Dp): Dp {
+        val ceiling = min(maxWidth.value, (windowWidth - 320.dp).value.coerceAtLeast(minWidth.value))
+        return widthDp.coerceIn(minWidth.value, ceiling).dp
+    }
+
+    /** Material's breakpoint: expanded gets the full rail, medium a narrower one. */
+    val expandedWidth: Dp = 840.dp
+
+    fun usesSidebar(windowWidth: Dp, windowHeight: Dp): Boolean =
+        windowWidth >= minimumWindowWidth && windowHeight >= minimumWindowHeight
+
+    /** The rail's width for [windowWidth] when [usesSidebar] is true. */
+    fun widthFor(windowWidth: Dp): Dp = if (windowWidth >= expandedWidth) width else mediumWidth
 }
 
 /**
@@ -135,8 +164,11 @@ class SessionDrawerController internal constructor(
         catchUpStack.settle()
         // Finishing Catch Up: the last card has already flown away (`liveAlpha == 0`).
         val liveHidden = catchUp != null && catchUpStack.liveAlpha <= 0.01f
+        // Inside the stack the card layer is not recording (nested records drop content),
+        // so any bitmap there is the pre-Catch-Up session's picture, never this card's.
+        val inStack = catchUpStack.currentStage != null
         val layer = cardLayer
-        if (layer == null || liveHidden || layer.size.width <= 0 || layer.size.height <= 0) {
+        if (layer == null || liveHidden || inStack || layer.size.width <= 0 || layer.size.height <= 0) {
             pendingCardSnapshot = null
             then()
             return
@@ -248,37 +280,6 @@ class SessionDrawerController internal constructor(
     /** A drag began on the card: a morph still landing lands now. */
     internal fun panBegan() = finishModeTransition()
 
-    /**
-     * A drag that began before Catch Up opened or closed: its remaining events belong to neither
-     * the stack nor the drawer.
-     */
-    private var isPanInFlight = false
-    private var ignoresPanUntilItEnds = false
-
-    /** Whether the drawer takes this pan event. */
-    internal fun acceptsPan(event: DrawerPanEvent): Boolean {
-        when (event) {
-            is DrawerPanEvent.Began -> {
-                ignoresPanUntilItEnds = false
-                isPanInFlight = true
-            }
-            is DrawerPanEvent.Ended, is DrawerPanEvent.Cancelled -> {
-                isPanInFlight = false
-                if (ignoresPanUntilItEnds) {
-                    ignoresPanUntilItEnds = false
-                    return false
-                }
-            }
-            is DrawerPanEvent.Changed -> Unit
-        }
-        return !ignoresPanUntilItEnds
-    }
-
-    private fun cancelPanInFlight() {
-        if (!isPanInFlight) return
-        isPanInFlight = false
-        ignoresPanUntilItEnds = true
-    }
 
     /** Closing by hand: a tap on the card, back, TalkBack's escape. */
     fun closeDrawer(): Boolean {
@@ -333,10 +334,12 @@ class SessionDrawerController internal constructor(
     }
 
     /**
-     * Moves the card's leading edge to the sidebar's (or the screen's), on `MotionRole.Layout` for
-     * the sidebar's toggle (opening; closing on its exit, `Collapse`). The card's own frame changes,
-     * so the session narrows and widens with the sidebar instead of sliding.
+     * Moves the card's leading edge to the sidebar's (or the screen's) on the expressive tiers
+     * (default-spatial opening, fast-spatial closing), bounce zeroed: the edge must land, not
+     * overshoot. The card's own frame changes, so the session narrows and widens with the
+     * sidebar instead of sliding.
      */
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     internal fun layoutSidebar(animated: Boolean) {
         if (sidebarShown == null || catchUp != null) return
         val visible = isSidebarVisible
@@ -344,7 +347,13 @@ class SessionDrawerController internal constructor(
         val target = if (visible) drawerWidth else 0f
         sidebarJob?.cancel()
         sidebarJob = scope.launch {
-            if (animated) sidebarLeading.animateTo(target, MotionRole.Layout.animation(if (visible) MotionPhase.Enter else MotionPhase.Exit)) else sidebarLeading.snapTo(target)
+            if (animated) {
+                val scheme = OpenCodeMotionScheme()
+                val tier = if (visible) scheme.defaultSpatialSpec<Float>() else scheme.fastSpatialSpec<Float>()
+                sidebarLeading.animateTo(target, MotionSpring.fromComposeSpring(tier).copy(bounce = 0.0).spec())
+            } else {
+                sidebarLeading.snapTo(target)
+            }
             if (!isSidebarVisible) isSidebarComposed = false
         }
     }
@@ -394,7 +403,6 @@ class SessionDrawerController internal constructor(
         val togglesMode = (stage != null) != (previous != null)
         if (togglesMode) {
             // A drag under way belonged to the other mode: neither the stack nor the drawer takes the rest of it.
-            cancelPanInFlight()
             // Set first, so a return to the drawer cut short by Catch Up opening again knows it never arrived.
             catchUp = stage
             // The fade running lands, but the stage keeps its opacity: the new fade starts from there.

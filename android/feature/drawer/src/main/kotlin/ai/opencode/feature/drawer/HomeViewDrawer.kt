@@ -1,11 +1,21 @@
 package ai.opencode.feature.drawer
 
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.material3.IconButton
 import ai.opencode.core.R as CoreR
 import ai.opencode.core.motion.MotionRole
 import ai.opencode.core.motion.MotionPhase
 import ai.opencode.core.sharing.ExperimentalFeature
 import ai.opencode.core.sharing.SharedKeys
 import ai.opencode.core.sharing.shared
+import ai.opencode.core.ui.OpenCodeTopBar
 import ai.opencode.core.ui.OpenCodeSurfaces
 import ai.opencode.core.ui.OpenCodeRadius
 import ai.opencode.feature.drawer.list.DrawerOtherServer
@@ -47,15 +57,11 @@ import ai.opencode.feature.drawer.list.InboxSidebarList
 import ai.opencode.feature.drawer.list.SelectionHeaderSwap
 import ai.opencode.feature.drawer.list.rememberInboxSidebarOn
 import ai.opencode.feature.drawer.list.selectionActions
-import ai.opencode.feature.drawer.motion.DrawerSearchPill
-import ai.opencode.feature.drawer.motion.DrawerSearchPillDefaults
-import ai.opencode.feature.drawer.motion.drawerPanList
 import ai.opencode.feature.drawer.motion.drawerSearchFocusFade
 import ai.opencode.feature.drawer.motion.drawerSearchTitleFade
 import ai.opencode.feature.drawer.motion.rememberDrawerShortcutMotion
 import ai.opencode.feature.drawer.style.DrawerEdgeStyle
 import ai.opencode.feature.drawer.style.DrawerFooterBackdrop
-import ai.opencode.feature.drawer.style.DrawerHeaderBackdrop
 import ai.opencode.feature.drawer.style.DrawerMetrics
 import ai.opencode.feature.drawer.style.DrawerSectionBreak
 import ai.opencode.feature.drawer.style.DrawerTunables
@@ -82,14 +88,20 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import ai.opencode.core.ui.OpenCodeAlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -169,6 +181,7 @@ private val DrawerFooterBottom: Dp = ((ComposerTunables.barHeight - DrawerTunabl
  *     [HomeFeature.State.pendingDeletion]. Pass `false` when the container places
  *     [HomeDeleteConfirmation] at Home's root instead.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun HomeDrawer(
     store: StoreOf<HomeFeature.State, HomeFeature.Action>,
@@ -338,7 +351,6 @@ fun HomeDrawer(
         ) else DrawerListView(
             store = store,
             pinDrag = pinDrag,
-            timeReveal = viewState.timeReveal,
             headerScroll = viewState.headerScroll,
             shortcutMotion = shortcutMotion,
             inputs = inputs,
@@ -354,10 +366,27 @@ fun HomeDrawer(
             Modifier
                 .fillMaxSize()
                 .padding(top = headerHeight.dp, bottom = controlsHeight.dp + insetBottom + footerBottom)
-                .drawerPanList(viewState.panRegions),
         )
 
         // The title band: the server's name (the switcher) and search, over the list.
+        // Its backdrop is solid behind the title and search, then dissolves so rows
+        // fade under the band instead of cutting at a hard edge.
+        val headerFade = 28f
+        val headerSolidStop = if (headerHeight > 0f) headerHeight / (headerHeight + headerFade) else 0f
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height((headerHeight + headerFade).dp)
+                .background(
+                    Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0f to colors.drawerCanvas,
+                            headerSolidStop to colors.drawerCanvas,
+                            1f to colors.drawerCanvas.copy(alpha = 0f),
+                        ),
+                    ),
+                ),
+        )
         Box(
             Modifier
                 .fillMaxWidth()
@@ -370,42 +399,109 @@ fun HomeDrawer(
                 }
                 .then(beneathArchived),
         ) {
-            // Revealed by the list's scroll, so the list at rest reads clear.
-            DrawerHeaderBackdrop(
-                opaque = highContrast,
-                safeTop = insetTop,
-                scrollState = viewState.headerScroll,
-                modifier = Modifier.matchParentSize(),
-            )
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = DrawerMetrics.rowEdge)
-                    .padding(top = insetTop + DrawerHeaderTop, bottom = DrawerTunables.headerBottom),
-                contentAlignment = Alignment.CenterEnd,
-            ) {
-                SelectionHeaderSwap(
-                    active = selection.isActive,
-                    bar = {
-                        val (main, overflow) = selectionActions(store, selection, pins = !inboxSidebarOn)
-                        DrawerSelectionBar(count = shownCount, onClose = selection::clear, actions = main, overflow = overflow)
-                    },
-                ) {
-                    val titleModifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = DrawerMetrics.textInset, end = DrawerSearchPillDefaults.size + DrawerTunables.searchGap)
-                        .drawerSearchTitleFade(viewState.search)
-                    ServerFlowTitle(store = store, onManage = viewState::manageServers, modifier = titleModifier)
-                    DrawerSearchPill(
-                        state = viewState.search,
-                        text = search,
-                        onTextChange = { store.send(HomeFeature.Action.SearchChanged(it)) },
-                        reducedMotion = reducedMotion,
-                        onEnd = viewState::endSearch,
-                        keyboardHold = viewState.keyboardHold,
-                    )
+            val searching = viewState.search.isSearching
+            val searchFocus = remember { FocusRequester() }
+            val searchFieldKey = remember { Any() }
+            val focusManager = LocalFocusManager.current
+            val endSearch = {
+                focusManager.clearFocus()
+                viewState.search.isFocused = false
+                viewState.search.isSearching = false
+                viewState.endSearch()
+            }
+            val searchDescription = stringResource(R.string.drawer_search_description)
+            LaunchedEffect(searching) {
+                if (searching) {
+                    viewState.keyboardHold?.setDrawerSearching(true)
+                    runCatching { searchFocus.requestFocus() }
                 }
             }
+            OpenCodeTopBar(
+                title = {
+                    if (searching && !selection.isActive) {
+                        androidx.compose.material3.SearchBar(
+                            inputField = {
+                                androidx.compose.material3.SearchBarDefaults.InputField(
+                                    query = search,
+                                    onQueryChange = { store.send(HomeFeature.Action.SearchChanged(it)) },
+                                    onSearch = {},
+                                    expanded = false,
+                                    onExpandedChange = {},
+                                    placeholder = { Text(stringResource(CoreR.string.common_search), maxLines = 1) },
+                                    leadingIcon = {
+                                        IconButton(onClick = endSearch) {
+                                            OpenCodeIcon(SFSymbol.ChevronBackward, contentDescription = stringResource(CoreR.string.common_back))
+                                        }
+                                    },
+                                    trailingIcon = if (search.isNotEmpty()) {
+                                        {
+                                            IconButton(onClick = { store.send(HomeFeature.Action.SearchChanged("")) }) {
+                                                OpenCodeIcon(SFSymbol.XmarkCircleFill, contentDescription = stringResource(CoreR.string.common_close))
+                                            }
+                                        }
+                                    } else {
+                                        null
+                                    },
+                                    modifier = Modifier
+                                        .focusRequester(searchFocus)
+                                        .onFocusChanged { focus ->
+                                            viewState.keyboardHold?.drawerFieldFocusChanged(searchFieldKey, focus.isFocused) { focusManager.clearFocus(force = true) }
+                                            viewState.keyboardHold?.setDrawerSearching(focus.isFocused)
+                                            viewState.search.isFocused = focus.isFocused
+                                        }
+                                        .onPreviewKeyEvent { event ->
+                                            if (event.key == androidx.compose.ui.input.key.Key.Escape && event.type == KeyEventType.KeyDown) {
+                                                endSearch()
+                                                true
+                                            } else {
+                                                false
+                                            }
+                                        }
+                                        .semantics { contentDescription = searchDescription },
+                                )
+                            },
+                            expanded = false,
+                            onExpandedChange = {},
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { }
+                    } else {
+                        SelectionHeaderSwap(
+                            active = selection.isActive,
+                            bar = {
+                                val (main, overflow) = selectionActions(store, selection, pins = !inboxSidebarOn)
+                                DrawerSelectionBar(count = shownCount, onClose = selection::clear, actions = main, overflow = overflow)
+                            },
+                        ) {
+                            val titleModifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = DrawerMetrics.textInset)
+                                .drawerSearchTitleFade(viewState.search)
+                            ServerFlowTitle(store = store, onManage = viewState::manageServers, modifier = titleModifier)
+                        }
+                    }
+                },
+                actions = {
+                    if (!selection.isActive && !searching) {
+                        SmallFloatingActionButton(
+                            onClick = {
+                                viewState.search.isSearching = true
+                                viewState.search.isFocused = true
+                            },
+                            shape = RoundedCornerShape(16.dp),
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        ) {
+                            OpenCodeIcon(SFSymbol.Magnifyingglass, contentDescription = stringResource(CoreR.string.common_search), size = 22.dp, tint = LocalContentColor.current)
+                        }
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = insetTop + DrawerHeaderTop, bottom = DrawerTunables.headerBottom),
+                containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                contentColor = colors.text,
+                windowInsets = WindowInsets(0, 0, 0, 0),
+            )
         }
 
         if (viewState.showsArchived || archivedTransition.isVisible) ArchivedPage(
@@ -525,61 +621,21 @@ fun HomeDeleteConfirmation(store: StoreOf<HomeFeature.State, HomeFeature.Action>
 }
 
 /**
- * New Session's pill. The symbol's ink sits as far from the pill's leading end as from its top at
- * every text size, so its leading padding shrinks as the symbol grows; the trailing stays
- * `footerPadding`. Disconnected, the label dims (not the capsule) and it takes no taps.
+ * New Session: a stock expressive tonal button at the footer's height, icon and label inside.
+ * Disconnected, the stock disabled colors dim it and it takes no taps.
  */
 @Composable
 private fun DrawerNewSessionButton(enabled: Boolean, onClick: () -> Unit) {
-    val colors = OpenCodeTheme.colors
-    // The label caps at accessibility1 (28 sp over 17 sp body).
-    val fontScale = min(LocalDensity.current.fontScale, 28f / 17f)
-    val glyph = 17f * fontScale
-    val height = DrawerTunables.footerHeight.value
-    val bearing = DrawerTunables.footerGlyphBearing.value * glyph / 17f
-    val rise = DrawerTunables.footerGlyphRise.value * glyph / 17f
-    val tint = if (enabled) colors.text else colors.tertiaryText
     val newSession = stringResource(R.string.drawer_new_session)
-    Surface(
-        // The desktop's floating control: the popover fill, hairline ring and a soft shadow, at the
-        // floating panels' radius so the tall footer buttons don't read as keys.
-        shape = RoundedCornerShape(OpenCodeRadius.panel),
-        color = OpenCodeSurfaces.color,
-        border = OpenCodeSurfaces.border,
-        shadowElevation = OpenCodeSurfaces.raisedShadow,
-        contentColor = tint,
-        modifier = Modifier
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .openCodeTapTarget()
-            .testTag("drawer-new-session")
-            .clearAndSetSemantics {
-                contentDescription = newSession
-                role = Role.Button
-                if (!enabled) disabled()
-                onClick { onClick(); true }
-            },
+    FilledTonalButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.heightIn(min = DrawerTunables.footerHeight).testTag("drawer-new-session"),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 10.dp),
     ) {
-        Row(
-            Modifier
-                .heightIn(min = DrawerTunables.footerHeight)
-                .padding(start = max(4f, (height - glyph) / 2 - bearing).dp, end = DrawerTunables.footerPadding),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            OpenCodeIcon(
-                SFSymbol.SquareAndPencil,
-                contentDescription = null,
-                size = glyph.dp,
-                tint = tint,
-                modifier = Modifier.offset(y = -rise.dp),
-            )
-            Text(
-                newSession,
-                style = OpenCodeTextStyles.subheadline.copy(fontWeight = FontWeight.Medium),
-                color = tint,
-                maxLines = 1,
-            )
-        }
+        OpenCodeIcon(SFSymbol.SquareAndPencil, contentDescription = null, size = 18.dp, tint = androidx.compose.material3.LocalContentColor.current)
+        Spacer(Modifier.width(8.dp))
+        Text(newSession, maxLines = 1)
     }
 }
 
@@ -591,10 +647,9 @@ private fun Modifier.swallowingTouches(): Modifier = pointerInput(Unit) {
 }
 
 /**
- * The footer's trailing controls: the call button and Settings in one tonal capsule, the New
- * Session pill's colour and height, each a `footerHeight` square. Without the call button (during a
- * call, or Voice not set up) the capsule is Settings' circle alone: Settings keeps its place, and
- * the call's half folds into it.
+ * The footer's trailing controls: stock tonal icon buttons (call, Settings) at the footer's
+ * height. Without the call button (during a call, or Voice not set up) Settings stands alone
+ * and keeps its place.
  */
 @Composable
 private fun DrawerFooterTrailing(
@@ -627,14 +682,7 @@ private fun DrawerFooterTrailing(
                 Box(Modifier.size(ComposerTunables.buttonDiameter.dp).floatingCallDrawerButton())
             }
         }
-        Surface(
-            shape = RoundedCornerShape(OpenCodeRadius.panel),
-            color = OpenCodeSurfaces.color,
-            border = OpenCodeSurfaces.border,
-            shadowElevation = OpenCodeSurfaces.raisedShadow,
-            contentColor = OpenCodeTheme.colors.text,
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AnimatedVisibility(
                     visible = offersCall && showsCall,
                     // The call button comes on layout and goes on collapse.
@@ -651,29 +699,29 @@ private fun DrawerFooterTrailing(
                             fadeOut(MotionRole.Layout.animation(MotionPhase.Exit))
                     },
                 ) {
-                    OpenCodeIconButton(
-                        symbol = SFSymbol.PhoneFill,
-                        contentDescription = stringResource(R.string.drawer_start_voice_call_description),
+                    SmallFloatingActionButton(
                         onClick = {
                             // The orb breaks out of this button, not the composer's under the drawer.
                             center.breakoutFrom = center.drawerCallButton
                             store.send(HomeFeature.Action.DrawerCallTapped)
                         },
-                        style = OpenCodeIconButtonStyle.Standard,
-                        size = square,
-                        enabled = !disconnected,
-                        modifier = Modifier.testTag("drawer-call"),
-                    )
+                        shape = RoundedCornerShape(16.dp),
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.size(square).testTag("drawer-call"),
+                    ) {
+                        OpenCodeIcon(SFSymbol.PhoneFill, contentDescription = stringResource(R.string.drawer_start_voice_call_description), size = 22.dp, tint = LocalContentColor.current)
+                    }
                 }
-                OpenCodeIconButton(
-                    symbol = SFSymbol.GearshapeFill,
-                    contentDescription = stringResource(CoreR.string.common_settings),
+                SmallFloatingActionButton(
                     onClick = onOpenSettings,
-                    style = OpenCodeIconButtonStyle.Standard,
-                    size = square,
-                    modifier = Modifier.testTag("drawer-settings"),
-                )
-            }
+                    shape = RoundedCornerShape(16.dp),
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.size(square).testTag("drawer-settings"),
+                ) {
+                    OpenCodeIcon(SFSymbol.GearshapeFill, contentDescription = stringResource(CoreR.string.common_settings), size = 22.dp, tint = LocalContentColor.current)
+                }
         }
     }
 }

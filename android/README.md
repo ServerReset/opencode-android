@@ -1,5 +1,10 @@
 # OpenCode for Android
 
+> **This fork adds a car UI:** OpenCode's own interface for Automotive OS and
+> large screens, with no Android Auto template or media components. See
+> [DRIVE.md](DRIVE.md). General improvements staged for upstream are in
+> [UPSTREAM.md](UPSTREAM.md).
+
 The OpenCode app for Android, in Kotlin with Jetpack Compose and Material 3
 Expressive. The iOS app is the spec: same features, flows, copy and server contract, with
 Android-native visuals. Contributor and agent rules are in [AGENTS.md](AGENTS.md); parity with

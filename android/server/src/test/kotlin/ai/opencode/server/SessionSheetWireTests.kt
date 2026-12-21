@@ -105,15 +105,16 @@ class SessionSheetWireTests {
             when (request.path) {
                 "/api/model" -> Reply.Json(
                     200,
-                    """{"data":[{"id":"alias","modelID":"api-model","providerID":"p","name":"Model","enabled":true,"status":"active","limit":{"context":400000,"output":32000}},{"id":"same","modelID":"same","providerID":"p","name":"Same","enabled":true,"status":"active","limit":{"context":0,"output":1}}]}""",
+                    """{"data":[{"id":"alias","modelID":"api-model","providerID":"p","name":"Model","enabled":true,"status":"active","limit":{"context":400000,"output":32000}},{"id":"same","modelID":"same","providerID":"p","name":"Same","enabled":true,"status":"active","limit":{"context":0,"output":1}},{"id":"beta","modelID":"beta","providerID":"p","name":"Beta","enabled":true,"status":"beta"},{"id":"off","modelID":"off","providerID":"p","name":"Off","enabled":false,"status":"active"}]}""",
                 )
                 else -> Reply.Json(200, """{"data":null}""")
             }
         }
         try {
             val catalog = OpenCodeClient.liveValue.modelCatalog(fixture.server, "/work/app")
-            assertEquals(listOf(400_000, null), catalog.models.map { it.contextLimit })
-            assertEquals(listOf("alias", null), catalog.models.map { it.catalogID })
+            assertEquals(listOf("alias", "same", "beta"), catalog.models.map { it.key })
+            assertEquals(listOf(400_000, null, null), catalog.models.map { it.contextLimit })
+            assertEquals(listOf("alias", null, null), catalog.models.map { it.catalogID })
             assertTrue(catalog.models[0].matches(OpenCodeModelRef(id = "alias", providerID = "p")))
             assertFalse(catalog.models[0].matches(OpenCodeModelRef(id = "api-model", providerID = "p")))
             assertNull(catalog.models.model(OpenCodeModelRef(id = "api-model", providerID = "p")))

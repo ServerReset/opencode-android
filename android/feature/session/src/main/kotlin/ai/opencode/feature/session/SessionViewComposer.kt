@@ -244,6 +244,14 @@ class SessionComposerHost {
     var commentingQuoteID by mutableStateOf<String?>(null)
     /** iOS `toggleAttachmentMenu` (VIEW-PICKERS); null opens nothing. */
     var onPlusTapped: (() -> Unit)? by mutableStateOf(null)
+    /** The FAB bar's Cookie: a new session (owned by the host screen). */
+    var onNewSessionTapped: (() -> Unit)? by mutableStateOf(null)
+    /** The FAB bar's sessions button (owned by the host screen). */
+    var onOpenSessions: (() -> Unit)? by mutableStateOf(null)
+    /** The FAB bar's Catch Up button (owned by the host screen). */
+    var onCatchUpOpen: (() -> Unit)? by mutableStateOf(null)
+    /** A pushed page's back (a subagent's pop), shown in the FAB bar. */
+    var onPushedBack: (() -> Unit)? by mutableStateOf(null)
     /** The attachment menu is open (iOS `attachmentMenu != .closed`): + shows open, the composer stays expanded. */
     var isAttachmentMenuOpen by mutableStateOf(false)
     /** iOS `imageImporter.isLoading || fileImporter.isLoading`. */
@@ -283,6 +291,8 @@ class SessionComposerHost {
     val fieldLink = ai.opencode.feature.composer.ComposerFieldLink()
     /** The composer's frame (root px). */
     val attachmentAnchors = AttachmentMenuAnchors()
+    /** The model chip's frame in root px: One Picker grows out of the chip, not the chat box. */
+    var modelChipInRoot by mutableStateOf<Rect?>(null)
     /** The + menu, drawn hanging from the + button; set by the screen's attachment menu. */
     var attachmentDropdown: @Composable () -> Unit by mutableStateOf({})
     /** iOS `closeAttachmentMenu`: a request docking closes the menu. */
@@ -557,6 +567,7 @@ fun SessionComposer(
     store: StoreOf<SessionFeature.State, SessionFeature.Action>,
     modifier: Modifier = Modifier,
     callStore: VoiceStoreOf? = null,
+    listContext: SessionListContext = SessionListContext(),
     /** A pushed subagent's way back to its parent, offered where its composer would be. */
     onMainSession: (() -> Unit)? = null,
 ) {
@@ -578,6 +589,7 @@ fun SessionComposer(
 
     val env = SessionComposerEnv(
         store = store,
+        listContext = listContext,
         host = host,
         view = view,
         s = snapshot,
@@ -749,6 +761,7 @@ internal fun SessionComposerViewState.setSettledRecording(value: Boolean?, s: Co
 /** Everything the composer's parts read, gathered once per composition (iOS `SessionView`'s members). */
 internal class SessionComposerEnv(
     val store: StoreOf<SessionFeature.State, SessionFeature.Action>,
+    val listContext: SessionListContext,
     val host: SessionComposerHost,
     val view: SessionComposerViewState,
     val s: ComposerSnapshot,
@@ -1116,9 +1129,12 @@ private fun SessionComposerEnv.ComposerAreaContent(modifier: Modifier) {
                     hidden = docksRequest,
                     reduceMotion = reducedMotion,
                 )
+                // Two floating layers: the chat box alone, then the bottom segment with
+                // every other control. Each is its own surface.
                 Box {
                     ComposerCapsule()
                 }
+                ComposerFabBar()
             }
         }
     }
@@ -2097,14 +2113,14 @@ private fun SessionComposerEnv.Composer() {
                             when {
                                 dictation != null -> DictationTrailingControls(dictation)
                                 bar != null -> AnswerTrailingControls(bar)
+                                // The chat box keeps only Send/Stop/Call; the mic lives in the bottom segment.
                                 else -> Row(
                                     horizontalArrangement = Arrangement.spacedBy(ComposerTunables.trailingSpacing.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    // Collapsed mid-run: the trailing control is Stop, so dictation keeps a home
-                                    // beside it; expanded it stays there too, so it never jumps between groups.
-                                    if (composerControls.secondaryMic != ComposerControls.MicPlacement.none) SecondaryMicButton()
-                                    TrailingButton(composerControls.trailing)
+                                    if (composerControls.trailing != ComposerTrailingControl.Mic) {
+                                        TrailingButton(composerControls.trailing)
+                                    }
                                 }
                             }
                         }
@@ -2289,7 +2305,9 @@ private fun SessionComposerEnv.ComposerInput(expanded: Boolean, recording: Boole
         if (s.draftShape.isEmpty) {
             Text(
                 placeholder,
-                style = ComposerTunables.textStyle.textStyle,
+                style = ComposerTunables.textStyle.textStyle.copy(
+                    platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+                ),
                 color = OpenCodeTheme.colors.tertiaryText,
                 maxLines = 1,
                 modifier = Modifier

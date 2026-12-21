@@ -1,5 +1,6 @@
 package ai.opencode.feature.session
 
+import ai.opencode.core.ui.OpenCodeTopBar
 import ai.opencode.core.strings.localized
 import ai.opencode.core.R as CoreR
 
@@ -11,6 +12,7 @@ import ai.opencode.core.sharing.shared
 import ai.opencode.core.store.StoreOf
 import ai.opencode.core.store.observe
 import ai.opencode.core.ui.AccessibilityFocusTarget
+import ai.opencode.core.ui.OpenCodeButtonMenu
 import ai.opencode.core.ui.OpenCodeColors
 import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.core.ui.OpenCodeIconButton
@@ -27,7 +29,6 @@ import ai.opencode.feature.session.SessionFeature.Action
 import ai.opencode.feature.session.SessionFeature.State
 import ai.opencode.feature.session.header.BreathingTitleHold
 import ai.opencode.feature.session.header.HeaderBlurTunables
-import ai.opencode.feature.session.header.SessionContextGauge
 import ai.opencode.feature.session.header.SessionContextText
 import ai.opencode.server.model.OpenCodeExportFormat
 import ai.opencode.server.model.isUntitled
@@ -39,6 +40,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,6 +58,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -204,43 +207,37 @@ internal fun SessionHeaderControls(
     // A draft keeps the session menu's place, so the menu fading in as its session arrives moves nothing.
     val holdsSessionMenuSlot = onCatchUpOpen == null && model.isDraft
 
-    // A Material top app bar: start-aligned title, plain icon buttons, 64 dp tall.
-    Row(
-        modifier
-            .fillMaxWidth()
-            .padding(horizontal = 4.dp)
-            // Measured with the card's top inset, so the scrolled bar and the transcript's top
-            // clear the whole header.
-            .onSizeChanged { onHeaderHeight(with(density) { it.height.toDp().value }) }
-            .padding(top = if (onCatchUpOpen == null) 0.dp else CATCH_UP_COMPOSER_INSET.dp)
-            .heightIn(min = TOP_APP_BAR_HEIGHT),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    // Measured with the card's top inset, so the scrolled bar and the transcript's top
+    // clear the whole header.
+    Box(
+        modifier.onSizeChanged { onHeaderHeight(with(density) { it.height.toDp().value }) },
     ) {
-        when {
-            onBack != null -> BackControl(onBack)
-            onCatchUpOpen == null -> navigationIcon()
-        }
-        Box(
-            Modifier.weight(1f),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            HeaderTitle(store, model, listContext, onCatchUpOpen, reducedMotion)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
-            model.backToRootID?.let { rootID ->
-                FloatingControl(SFSymbol.ArrowUturnBackward, stringResource(R.string.session_back_to_main_description)) { store.send(Action.FamilyPicked(rootID)) }
-            }
-            when {
-                // It fades into the slot a draft kept for it.
-                showsSessionMenu -> AnimatedVisibility(
-                    visibleState = remember { MutableTransitionState(false).apply { targetState = true } },
-                    enter = fadeIn(Motion.microIn.animation(MotionPhase.Enter, reducedMotion)),
-                    exit = fadeOut(Motion.microIn.animation(MotionPhase.Exit, reducedMotion)),
-                ) { SessionMenuButton(store, model, listContext) }
-                holdsSessionMenuSlot -> Spacer(Modifier.size(headerButtonSize).clearAndSetSemantics {})
-            }
-        }
+        OpenCodeTopBar(
+            title = { HeaderTitle(store, model, listContext, onCatchUpOpen, reducedMotion) },
+            navigation = {
+                when {
+                    onBack != null -> BackControl(onBack)
+                    onCatchUpOpen == null -> navigationIcon()
+                }
+            },
+            actions = {
+                model.backToRootID?.let { rootID ->
+                    FloatingControl(SFSymbol.ArrowUturnBackward, stringResource(R.string.session_back_to_main_description)) { store.send(Action.FamilyPicked(rootID)) }
+                }
+                when {
+                    // It fades into the slot a draft kept for it.
+                    showsSessionMenu -> AnimatedVisibility(
+                        visibleState = remember { MutableTransitionState(false).apply { targetState = true } },
+                        enter = fadeIn(Motion.microIn.animation(MotionPhase.Enter, reducedMotion)),
+                        exit = fadeOut(Motion.microIn.animation(MotionPhase.Exit, reducedMotion)),
+                    ) { SessionMenuButton(store, model, listContext) }
+                    holdsSessionMenuSlot -> Spacer(Modifier.size(headerButtonSize).clearAndSetSemantics {})
+                }
+            },
+            modifier = Modifier.padding(top = if (onCatchUpOpen == null) 0.dp else CATCH_UP_COMPOSER_INSET.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        )
     }
 }
 
@@ -264,7 +261,23 @@ private fun BackControl(onBack: () -> Unit) {
 
 @Composable
 internal fun FloatingControl(symbol: SFSymbol, label: String, onClick: () -> Unit) {
-    OpenCodeIconButton(symbol = symbol, contentDescription = label, onClick = onClick, size = headerButtonSize, style = OpenCodeIconButtonStyle.Standard)
+    TonalFab(onClick = onClick) {
+        OpenCodeIcon(symbol, contentDescription = label, size = 22.dp, tint = LocalContentColor.current)
+    }
+}
+
+/** The session's toolbar actions (back to the family root, the session menu), for the bottom floating toolbar. */
+@Composable
+fun SessionToolbarActions(store: StoreOf<State, Action>, listContext: SessionListContext, modifier: Modifier = Modifier) {
+    val model by store.observe(SessionHeaderModel::from)
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        model.backToRootID?.let { rootID ->
+            FloatingControl(SFSymbol.ArrowUturnBackward, stringResource(R.string.session_back_to_main_description)) { store.send(Action.FamilyPicked(rootID)) }
+        }
+        if (model.sessionID != null) {
+            SessionMenuButton(store, model, listContext)
+        }
+    }
 }
 
 /** Secondary under high contrast, else primary at 75 %. */
@@ -399,7 +412,6 @@ private fun HeaderTitle(
 private fun SessionMenuButton(store: StoreOf<State, Action>, model: SessionHeaderModel, listContext: SessionListContext) {
     var expanded by remember { mutableStateOf(false) }
     val value = model.contextTokens?.let { SessionContextText.accessibilityValue(it, model.contextLimit) } ?: ""
-    var anchorBottom by remember { mutableIntStateOf(0) }
     val view = LocalView.current
     // TalkBack goes back to More once Session Info, opened from the menu, closes (as VoiceOver
     // returns to the menu's button); otherwise the sheet leaving dropped it into the transcript.
@@ -420,29 +432,25 @@ private fun SessionMenuButton(store: StoreOf<State, Action>, model: SessionHeade
         returnsFocusAfterInfo = false
         view.focusMenuButtonForAccessibility(more)
     }
-    Box(Modifier.onGloballyPositioned { anchorBottom = it.boundsInWindow().bottom.toInt() }) {
-        OpenCodeIconButton(
-            symbol = SFSymbol.Ellipsis,
-            contentDescription = stringResource(R.string.session_menu_more_description),
+    Box {
+        TonalFab(
             onClick = { expanded = true },
-            size = headerButtonSize,
-            style = OpenCodeIconButtonStyle.Standard,
             modifier = Modifier
                 .testTag("session-menu")
                 .accessibilityFocusTarget(more)
                 .semantics { if (value.isNotEmpty()) stateDescription = value },
-        )
-        val fraction = model.contextFraction
-        AnimatedVisibility(visible = fraction != null, modifier = Modifier.matchParentSize(), enter = fadeIn(), exit = fadeOut()) {
-            SessionContextGauge(
-                fraction = fraction ?: 0.0,
-                modifier = Modifier.fillMaxSize().padding(6.dp),
+        ) {
+            OpenCodeIcon(
+                SFSymbol.Ellipsis,
+                contentDescription = stringResource(R.string.session_menu_more_description),
+                size = 22.dp,
+                tint = LocalContentColor.current,
             )
         }
-        SessionMenu(
-            expanded = expanded,
-            anchorBottom = { anchorBottom },
-            onDismiss = { expanded = false },
+        Box(Modifier.matchParentSize()) {
+            SessionMenu(
+                expanded = expanded,
+                onDismiss = { expanded = false },
             title = model.sessionTitle ?: stringResource(R.string.session_untitled_title),
             renameTitle = model.renameTitle,
             listContext = listContext,
@@ -456,7 +464,8 @@ private fun SessionMenuButton(store: StoreOf<State, Action>, model: SessionHeade
                 }
                 store.send(it)
             },
-        )
+            )
+        }
     }
 }
 
@@ -464,7 +473,6 @@ private fun SessionMenuButton(store: StoreOf<State, Action>, model: SessionHeade
 @Composable
 private fun SessionMenu(
     expanded: Boolean,
-    anchorBottom: () -> Int,
     onDismiss: () -> Unit,
     title: String,
     renameTitle: String,
@@ -487,26 +495,9 @@ private fun SessionMenu(
     val hostView = LocalView.current
     val firstRow = remember { AccessibilityFocusTarget() }
     MenuReturnsTalkBackFocus(expanded, more)
-    val density = LocalDensity.current
-    val windowHeight = LocalWindowInfo.current.containerSize.height
-    // Insets are read only while open, so the keyboard's animation doesn't recompose the header.
-    val room = if (expanded) {
-        val keyboard = WindowInsets.ime.getBottom(density)
-        if (keyboard > WindowInsets.navigationBars.getBottom(density)) {
-            val bottom = windowHeight - keyboard - WindowInsets.statusBars.getTop(density)
-            with(density) { (bottom - anchorBottom()).toDp() } - menuWindowMargin
-        } else {
-            Dp.Unspecified
-        }
-    } else {
-        Dp.Unspecified
-    }
-    DropdownMenu(
-        expanded = expanded,
-        onDismissRequest = onDismiss,
-        modifier = if (room != Dp.Unspecified) Modifier.heightIn(max = room.coerceAtLeast(headerButtonSize)) else Modifier,
-        properties = PopupProperties(focusable = false),
-    ) {
+    // The shared button menu opens just above the ⋮ FAB (which now sits at the bottom),
+    // capped to the room above it and unscrolled by the keyboard's animation.
+    OpenCodeButtonMenu(expanded = expanded, onDismissRequest = onDismiss) {
         MenuTakesTalkBackFocus(hostView, expanded, firstRow)
         listContext.isPinned?.let { isPinned ->
             MenuItem(
@@ -532,30 +523,29 @@ private fun SessionMenu(
                 menu(SessionSheetFeature.Action.MuteTapped)
             }
         }
-        HorizontalDivider()
-        MenuItem(stringResource(R.string.session_compact), SFSymbol.RectangleCompressVertical) { menu(SessionSheetFeature.Action.CompactTapped) }
+        MenuItem(stringResource(R.string.session_compact), SFSymbol.RectangleCompressVertical) { menu(SessionSheetFeature.Action.CompactTapped()) }
         MenuItem(stringResource(R.string.session_fork), SFSymbol.ArrowTriangleBranch) { menu(SessionSheetFeature.Action.ForkTapped) }
         val exportExpandedState = stringResource(R.string.session_menu_export_expanded_description)
         val exportCollapsedState = stringResource(R.string.session_menu_export_collapsed_description)
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.session_export)) },
-            leadingIcon = { OpenCodeIcon(SFSymbol.SquareAndArrowUp, contentDescription = null, size = OpenCodeIconSize.small) },
-            trailingIcon = {
+        ai.opencode.core.ui.OpenCodeMenuRow(
+            label = stringResource(R.string.session_export),
+            icon = { OpenCodeIcon(SFSymbol.SquareAndArrowUp, contentDescription = null, size = OpenCodeIconSize.small) },
+            trailing = {
                 OpenCodeIcon(if (exportOpen) SFSymbol.ChevronUp else SFSymbol.ChevronDown, contentDescription = null, size = OpenCodeIconSize.small)
             },
+            stateDescription = if (exportOpen) exportExpandedState else exportCollapsedState,
             onClick = { exportOpen = !exportOpen },
-            modifier = Modifier.semantics { stateDescription = if (exportOpen) exportExpandedState else exportCollapsedState },
         )
         if (exportOpen) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.session_export_markdown)) },
+            ai.opencode.core.ui.OpenCodeMenuRow(
+                label = stringResource(R.string.session_export_markdown),
+                indent = true,
                 onClick = { menu(SessionSheetFeature.Action.ExportTapped(OpenCodeExportFormat.Markdown, title)) },
-                contentPadding = PaddingWithIndent,
             )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.session_export_json)) },
+            ai.opencode.core.ui.OpenCodeMenuRow(
+                label = stringResource(R.string.session_export_json),
+                indent = true,
                 onClick = { menu(SessionSheetFeature.Action.ExportTapped(OpenCodeExportFormat.Json, title)) },
-                contentPadding = PaddingWithIndent,
             )
         }
         MenuItem(stringResource(R.string.session_media_title), SFSymbol.PhotoOnRectangle, Modifier.testTag("session-menu-media")) {
@@ -568,15 +558,14 @@ private fun SessionMenu(
             }
         }
         if (listContext.isPinned != null) {
-            HorizontalDivider()
             val red = OpenCodeTheme.colors.destructive
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.session_delete_session), color = red) },
-                leadingIcon = { OpenCodeIcon(SFSymbol.Trash, contentDescription = null, size = OpenCodeIconSize.small, tint = red) },
+            ai.opencode.core.ui.OpenCodeMenuRow(
+                label = stringResource(R.string.session_delete_session),
+                icon = { OpenCodeIcon(SFSymbol.Trash, contentDescription = null, size = OpenCodeIconSize.small, tint = red) },
+                destructive = true,
                 onClick = { menu(SessionSheetFeature.Action.DeleteTapped) },
             )
         }
     }
 }
 
-private val PaddingWithIndent = PaddingValues(start = 48.dp, end = 12.dp)

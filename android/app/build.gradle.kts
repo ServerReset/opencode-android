@@ -11,22 +11,41 @@ val appLanguages = listOf(
     "zh-rCN", "zh-rTW",
 )
 
+// Stable signing: the keystore lives outside the repo and is passed by environment.
+// With it, debug APKs and the Play upload bundle share one key, so a new build
+// installs over the last one. Without it, debug uses the machine's debug key and
+// the release bundle stays unsigned, as upstream's is.
+val driveUploadStoreFile = providers.environmentVariable("DRIVE_UPLOAD_STORE_FILE").orNull
+
 android {
     namespace = "ai.opencode.app"
     defaultConfig {
-        applicationId = "ai.opencode.mobilecode"
+        applicationId = "ai.opencode.drive"
         // CI stamps builds so testers can tell them apart: the version code (each build installs
         // over the last), the release's version (OC_VERSION_NAME) for releases, else the short
         // commit SHA in the name.
-        versionCode = providers.environmentVariable("OC_VERSION_CODE").orNull?.toIntOrNull() ?: 1
+        versionCode = providers.environmentVariable("OC_VERSION_CODE").orNull?.toIntOrNull() ?: 34
         versionName = providers.environmentVariable("OC_VERSION_NAME").orNull
-            ?: ("0.1.0" + (providers.environmentVariable("OC_VERSION_SUFFIX").orNull?.let { "-$it" } ?: ""))
+            ?: ("0.3" + (providers.environmentVariable("OC_VERSION_SUFFIX").orNull?.let { "-$it" } ?: ""))
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
-    // The release bundle is built unsigned; android-release.yml signs it with the Play upload key.
+    // Both the debug APK and the release bundle are signed with the stable key when DRIVE_UPLOAD_* is set.
+    if (driveUploadStoreFile != null) {
+        signingConfigs {
+            create("driveUpload") {
+                storeFile = file(driveUploadStoreFile)
+                storePassword = providers.environmentVariable("DRIVE_UPLOAD_STORE_PASSWORD").orNull
+                keyAlias = providers.environmentVariable("DRIVE_UPLOAD_KEY_ALIAS").orNull ?: "drive-upload"
+                keyPassword = providers.environmentVariable("DRIVE_UPLOAD_KEY_PASSWORD").orNull
+            }
+        }
+    }
     buildTypes {
         debug {
-            applicationIdSuffix = ".debug"
+            // -PdriveDebugAsRelease=true installs the debuggable build over the release package
+            // (same id, same key), keeping its data for heap dumps.
+            if (providers.gradleProperty("driveDebugAsRelease").orNull != "true") applicationIdSuffix = ".debug"
+            if (driveUploadStoreFile != null) signingConfig = signingConfigs.getByName("driveUpload")
         }
         release {
             // R8 is what makes Compose fast in release: it strips the debug-only paths, inlines
@@ -35,6 +54,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (driveUploadStoreFile != null) signingConfig = signingConfigs.getByName("driveUpload")
         }
         create("benchmark") {
             initWith(getByName("release"))
@@ -59,6 +79,7 @@ android {
 
 dependencies {
     implementation(project(":core"))
+    implementation(libs.coil.compose)
     implementation(project(":server"))
     implementation(project(":feature:session"))
     implementation(project(":feature:transcript"))
@@ -68,6 +89,8 @@ dependencies {
     implementation(project(":feature:voice"))
     implementation(project(":feature:media"))
     implementation(project(":feature:system"))
+    implementation(project(":feature:drive"))
+    implementation(project(":feature:auto"))
     implementation(project(":devtools"))
     implementation(libs.compose.material3)
     implementation(libs.compose.material3.adaptive)
@@ -81,6 +104,13 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
     // TestIsolationGuard, WireFixture and the network block (see AGENTS.md "Tests").
     testImplementation(testFixtures(project(":server")))
+    androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.rules)
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test.junit4)
+    debugImplementation(platform(libs.compose.bom))
+    debugImplementation(libs.compose.ui.test.manifest)
     // AppWideWorkTests: real window stores, whose sends need Android's main looper.
     testImplementation(libs.robolectric)
     constraints {

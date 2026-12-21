@@ -151,15 +151,26 @@ object Gyro {
     data class Frame(val n: Vec3, val u: Vec3, val v: Vec3)
 
     /** n, u, v for angles (θ, e, a, r): n = Rz(r)·Rx(a)·(cos e cos θ, sin e, cos e sin θ); u, v span its circle. */
-    fun frame(th: Double, e: Double, a: Double, r: Double): Frame {
+    /** [frame]'s nine components (n, u, v) without making three Vec3s. */
+    fun frameInto(th: Double, e: Double, a: Double, r: Double, out: DoubleArray) {
         val ce = cos(e); val se = sin(e); val ct = cos(th); val st = sin(th)
         val ca = cos(a); val sa = sin(a); val cr = cos(r); val sr = sin(r)
-        fun rot(x: Double, y: Double, z: Double): Vec3 {
+        fun rot(x: Double, y: Double, z: Double, at: Int) {
             val y1 = y * ca - z * sa
             val z1 = y * sa + z * ca
-            return Vec3(x * cr - y1 * sr, x * sr + y1 * cr, z1)
+            out[at] = x * cr - y1 * sr
+            out[at + 1] = x * sr + y1 * cr
+            out[at + 2] = z1
         }
-        return Frame(rot(ce * ct, se, ce * st), rot(-st, 0.0, ct), rot(-se * ct, ce, -se * st))
+        rot(ce * ct, se, ce * st, 0)
+        rot(-st, 0.0, ct, 3)
+        rot(-se * ct, ce, -se * st, 6)
+    }
+
+    fun frame(th: Double, e: Double, a: Double, r: Double): Frame {
+        val out = DoubleArray(9)
+        frameInto(th, e, a, r, out)
+        return Frame(Vec3(out[0], out[1], out[2]), Vec3(out[3], out[4], out[5]), Vec3(out[6], out[7], out[8]))
     }
 }
 
@@ -395,6 +406,10 @@ class ActivityGyro(op: AgentActivity = AgentActivity.idle, val reduceMotion: Boo
     var design: GyroDesign = designs.getValue(op)
         private set
     val strokes: List<GyroStroke> = List(4) { GyroStroke() }
+    /** Reused by [fill] every frame; read right after the frame. */
+    private val weights = HashMap<ActivityAccent, Double>(4)
+    private val lives = Array(4) { Live() }
+    private val scratchFrame = DoubleArray(9)
     val globals: List<GyroValue> = Global.entries.map { GyroValue(0.0, config = Gyro.FADE, precision = 0.002) }
     var immediate = false
     private var snap = false
@@ -539,16 +554,35 @@ class ActivityGyro(op: AgentActivity = AgentActivity.idle, val reduceMotion: Boo
 
     // MARK: The LED field
 
-    private class Live(
-        val b: GyroStroke, val k: Double, val s: Double, val w: Double, val n: Vec3, val u: Vec3, val v: Vec3,
-        val taps: List<Vec3>, val pitch: Double, val arc: Double, val floor: Double, val tail: Double, val dir: Double,
-        val dash: Double, val glint: Double, val notch: Double, val clip: Double, val psi: Double, val psiD: Double,
-        val psiG: Double, val psiN: Double,
-    )
+    /** One stroke's values for a frame; kept and rewritten instead of made anew. */
+    private class Live {
+        lateinit var b: GyroStroke
+        var k = 0.0
+        var s = 0.0
+        var w = 0.0
+        /** n, u, v: three components each. */
+        val frame = DoubleArray(9)
+        /** Up to three tap normals, three components each. */
+        val taps = DoubleArray(9)
+        var tapCount = 0
+        var pitch = 0.0
+        var arc = 0.0
+        var floor = 0.0
+        var tail = 0.0
+        var dir = 0.0
+        var dash = 0.0
+        var glint = 0.0
+        var notch = 0.0
+        var clip = 0.0
+        var psi = 0.0
+        var psiD = 0.0
+        var psiG = 0.0
+        var psiN = 0.0
+    }
 
-    fun fill(cells: List<GyroCell>): GyroField {
+    fun fillInto(field: GyroField, cells: List<GyroCell>): GyroField {
         val comet = max(0.0, this[Global.comet].value)
-        val live = ArrayList<Live>(4)
+        var liveCount = 0
         for (b in strokes) {
             val k = b[GyroSpringKey.k].value * Gyro.visS(b.s, b[GyroSpringKey.w].value, b[GyroSpringKey.pitch].value)
             if (k < 0.003) continue
@@ -558,41 +592,63 @@ class ActivityGyro(op: AgentActivity = AgentActivity.idle, val reduceMotion: Boo
             val r = b[GyroAngleKey.r].value + cone * cos(rho)
             val th = b[GyroAngleKey.theta]
             val e = b[GyroAngleKey.e]
-            val frame = Gyro.frame(th.value, e.value, a, r)
-            val taps = ArrayList<Vec3>(3)
+            val L = lives[liveCount++]
+            L.b = b
+            L.k = k
+            L.s = b.s
+            L.w = b[GyroSpringKey.w].value
+            Gyro.frameInto(th.value, e.value, a, r, L.frame)
+            L.tapCount = 0
             if (comet > 0.01) {
                 for (j in 1..3) {
                     val lag = j * 0.05
-                    taps.add(Gyro.frame(th.value - th.vel * lag, e.value - e.vel * lag, a - b[GyroAngleKey.a].vel * lag, r - b[GyroAngleKey.r].vel * lag).n)
+                    Gyro.frameInto(
+                        th.value - th.vel * lag,
+                        e.value - e.vel * lag,
+                        a - b[GyroAngleKey.a].vel * lag,
+                        r - b[GyroAngleKey.r].vel * lag,
+                        scratchFrame,
+                    )
+                    L.taps[(j - 1) * 3] = scratchFrame[0]
+                    L.taps[(j - 1) * 3 + 1] = scratchFrame[1]
+                    L.taps[(j - 1) * 3 + 2] = scratchFrame[2]
+                    L.tapCount = j
                 }
             }
             val psiVel = b[GyroAngleKey.psi].vel
-            live.add(
-                Live(
-                    b = b, k = k, s = b.s, w = b[GyroSpringKey.w].value, n = frame.n, u = frame.u, v = frame.v, taps = taps,
-                    pitch = b[GyroSpringKey.pitch].value, arc = b[GyroSpringKey.arc].value, floor = b[GyroSpringKey.floor].value,
-                    tail = b[GyroSpringKey.tail].value, dir = if (Gyro.sign(psiVel) == 0.0) -1.0 else Gyro.sign(psiVel),
-                    dash = b[GyroSpringKey.dash].value, glint = b[GyroSpringKey.glint].value, notch = b[GyroSpringKey.notch].value,
-                    clip = b[GyroSpringKey.clip].value, psi = b[GyroAngleKey.psi].value, psiD = b[GyroAngleKey.psiD].value,
-                    psiG = b[GyroAngleKey.psiG].value, psiN = b[GyroAngleKey.psiN].value,
-                ),
-            )
+            L.pitch = b[GyroSpringKey.pitch].value
+            L.arc = b[GyroSpringKey.arc].value
+            L.floor = b[GyroSpringKey.floor].value
+            L.tail = b[GyroSpringKey.tail].value
+            L.dir = if (Gyro.sign(psiVel) == 0.0) -1.0 else Gyro.sign(psiVel)
+            L.dash = b[GyroSpringKey.dash].value
+            L.glint = b[GyroSpringKey.glint].value
+            L.notch = b[GyroSpringKey.notch].value
+            L.clip = b[GyroSpringKey.clip].value
+            L.psi = b[GyroAngleKey.psi].value
+            L.psiD = b[GyroAngleKey.psiD].value
+            L.psiG = b[GyroAngleKey.psiG].value
+            L.psiN = b[GyroAngleKey.psiN].value
         }
         val ring = this[Global.ring].value
         val flash = max(0.0, this[Global.flash].value)
         val body = this[Global.body].value
-        val ringN = if (ring > 1e-3) Gyro.frame(0.0, Gyro.HALF, strokes[0][GyroAngleKey.a].value, 0.0).n else Vec3.zero
+        if (ring > 1e-3) Gyro.frameInto(0.0, Gyro.HALF, strokes[0][GyroAngleKey.a].value, 0.0, scratchFrame)
         val accent = Gyro.clamp(ActivityAccent.entries.sumOf { max(0.0, this[accentGlobal(it)].value) }, 0.0, 1.0)
-        val dots = ArrayList<GyroField.Dot>(cells.size)
-        for (cell in cells) {
-            val p = Vec3(cell.nx, cell.ny, cell.nz)
+        while (field.dots.size < cells.size) field.dots.add(GyroField.Dot(0.0, 0.0, 0.0, 0.0))
+        while (field.dots.size > cells.size) field.dots.removeAt(field.dots.size - 1)
+        for ((index, cell) in cells.withIndex()) {
+            val px = cell.nx
+            val py = cell.ny
+            val pz = cell.nz
             var lit = 0.0
             var fresh = 0.0
-            for (L in live) {
-                val dn = p.dot(L.n)
+            for (li in 0 until liveCount) {
+                val L = lives[li]
+                val dn = px * L.frame[0] + py * L.frame[1] + pz * L.frame[2]
                 val needLam = L.pitch > 1e-3 || L.arc < 3.4 || L.dash > 1e-3 || L.glint > 1e-3 || L.notch > 1e-3
-                val pu = p.dot(L.u)
-                val pv = p.dot(L.v)
+                val pu = px * L.frame[3] + py * L.frame[4] + pz * L.frame[5]
+                val pv = px * L.frame[6] + py * L.frame[7] + pz * L.frame[8]
                 val lam = if (needLam) atan2(pv, pu) else 0.0
                 // Angle along the stroke is undefined on its axis; windows fade out there instead of flipping.
                 val on = if (needLam) Gyro.sstep(0.04, 0.3, sqrt(pu * pu + pv * pv)) else 1.0
@@ -611,26 +667,42 @@ class ActivityGyro(op: AgentActivity = AgentActivity.idle, val reduceMotion: Boo
                 if (L.glint > 1e-3) g *= 1 - on * L.glint * (1 - Gyro.gauss(Gyro.wrap(lam - L.psiG), 0.42))
                 if (L.notch > 1e-3) g *= 1 - on * L.notch * Gyro.gauss(Gyro.wrap(lam - L.psiN), 0.5)
                 if (L.clip < 1.5) g *= Gyro.sstep(0.12, -0.12, cell.nx - L.clip)
-                L.taps.forEachIndexed { j, tap ->
-                    val dt = p.dot(tap) - L.s
+                for (j in 0 until L.tapCount) {
+                    val dt = px * L.taps[j * 3] + py * L.taps[j * 3 + 1] + pz * L.taps[j * 3 + 2] - L.s
                     g = max(g, Gyro.gauss(dt, L.w) * L.k * comet * 0.5.pow(j + 1) * 0.9)
                 }
                 lit = 1 - (1 - lit) * (1 - min(1.0, g))
                 fresh = max(fresh, g)
             }
             var extra = 0.0
-            if (ring > 1e-3) { val d = p.dot(ringN); extra += ring * exp(-d * d / 0.045) }
+            if (ring > 1e-3) {
+                val d = px * scratchFrame[0] + py * scratchFrame[1] + pz * scratchFrame[2]
+                extra += ring * exp(-d * d / 0.045)
+            }
             val light = (0.14 + 0.4 * cell.shade.pow(1.2)) * body + 0.95 * lit + extra + flash * (0.25 + 0.45 * cell.shade)
-            dots.add(GyroField.Dot(light = light, fresh = fresh * 0.8, accent = accent * Gyro.sstep(0.3, 0.65, light), size = cell.size))
+            val dot = field.dots[index]
+            dot.light = light
+            dot.fresh = fresh * 0.8
+            dot.accent = accent * Gyro.sstep(0.3, 0.65, light)
+            dot.size = cell.size
         }
-        val weights = HashMap<ActivityAccent, Double>(4)
+        weights.clear()
         for (a in ActivityAccent.entries) weights[a] = max(0.0, this[accentGlobal(a)].value)
-        return GyroField(dots = dots, glow = this[Global.glow].value + 0.6 * flash, weights = weights)
+        field.glow = this[Global.glow].value + 0.6 * flash
+        field.weights = weights
+        field.heat = 0.0
+        return field
     }
 
+    fun fill(cells: List<GyroCell>): GyroField = fillInto(GyroField(mutableListOf(), 0.0, emptyMap()), cells)
+
     /** The field as drawn: the engine's, through the afterglow and flash, [dt] after the last frame. */
-    fun render(cells: List<GyroCell>, dt: Double): GyroField {
-        val field = fill(cells)
+    fun render(cells: List<GyroCell>, dt: Double): GyroField =
+        renderInto(cells, dt, GyroField(mutableListOf(), 0.0, emptyMap()))
+
+    /** [render] into a field kept across frames: no per-frame field, list or dot objects. */
+    fun renderInto(cells: List<GyroCell>, dt: Double, field: GyroField): GyroField {
+        fillInto(field, cells)
         phosphor.apply(field, cells, dt)
         return field
     }
@@ -878,7 +950,7 @@ class GyroField(
     /** How hot the orb's hottest dot is (0…1): the renderer warms its neutral colour toward the flash's. */
     var heat: Double = 0.0,
 ) {
-    data class Dot(val light: Double, val fresh: Double, val accent: Double, val size: Double)
+    class Dot(var light: Double, var fresh: Double, var accent: Double, var size: Double)
 
     companion object {
         fun empty() = GyroField(mutableListOf(), 0.0, emptyMap())
@@ -1044,11 +1116,13 @@ class GyroPhosphor {
             attack -= attack * k; decay -= decay * k
             if (decay < 0.005) { attack = 0.0; decay = 0.0 }
         }
-        for ((pattern, state) in patterns.entries.toList()) {
-            val on = pattern == design.pattern
-            val target = if (on) 1.0 else 0.0
-            val amount = if (rm) target else state.amount + (target - state.amount) * (1 - exp(-dt / (if (on) GyroPattern.FADE_IN else GyroPattern.FADE_OUT)))
-            if (!on && amount < 0.002) patterns.remove(pattern) else patterns[pattern] = PatternState(amount, state.age + dt)
+        if (patterns.isNotEmpty()) {
+            for ((pattern, state) in patterns.entries.toList()) {
+                val on = pattern == design.pattern
+                val target = if (on) 1.0 else 0.0
+                val amount = if (rm) target else state.amount + (target - state.amount) * (1 - exp(-dt / (if (on) GyroPattern.FADE_IN else GyroPattern.FADE_OUT)))
+                if (!on && amount < 0.002) patterns.remove(pattern) else patterns[pattern] = PatternState(amount, state.age + dt)
+            }
         }
         val count = field.dots.size
         if (light.size != count) {
@@ -1067,14 +1141,14 @@ class GyroPhosphor {
             weights[accent] = next
             lag = max(lag, next - target)
         }
-        field.weights = HashMap(weights)
+        field.weights = weights
         val tint = Gyro.clamp(weights.values.sumOf { max(0.0, it) }, 0.0, 1.0)
 
         var maxFresh = 1e-3
         for (dot in field.dots) maxFresh = max(maxFresh, dot.fresh)
         val flashing = if (flashPending && !rm) design.flash else null
         val inFlashState = design.flash != null
-        val active = patterns.entries.filter { it.value.amount > 1e-3 }
+        val active = if (patterns.isEmpty()) emptyList() else patterns.entries.filter { it.value.amount > 1e-3 }
         for (i in cells.indices) {
             if (i >= count) break
             val cell = cells[i]
@@ -1103,14 +1177,12 @@ class GyroPhosphor {
             heat[i] = if (hot < 1e-4 && drive == 0.0) 0.0 else hot
             val a = (flash?.amount ?: 0.0) * heat[i]
             hottest = max(hottest, a)
-            field.dots[i] = GyroField.Dot(
-                light = next + 0.7 * a,
-                // Settled, a flash state's dots keep a quieter core, so the colour reads full rather than pale.
-                fresh = if (inFlashState) max(fresh * (0.3 + 0.7 * a), a) else max(fresh, a),
-                // The accent mix follows the afterglowed light, so colour cools with it.
-                accent = tint * Gyro.sstep(0.3, 0.65, next) * (1 - a),
-                size = dot.size * (1 + (flash?.bloom ?: 0.0) * heat[i]),
-            )
+            dot.light = next + 0.7 * a
+            // Settled, a flash state's dots keep a quieter core, so the colour reads full rather than pale.
+            dot.fresh = if (inFlashState) max(fresh * (0.3 + 0.7 * a), a) else max(fresh, a)
+            // The accent mix follows the afterglowed light, so colour cools with it.
+            dot.accent = tint * Gyro.sstep(0.3, 0.65, next) * (1 - a)
+            dot.size *= 1 + (flash?.bloom ?: 0.0) * heat[i]
         }
         if (flashing != null && age >= flashing.driven) flashPending = false
         field.heat = hottest

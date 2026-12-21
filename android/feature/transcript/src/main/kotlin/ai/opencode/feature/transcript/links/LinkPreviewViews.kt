@@ -1,5 +1,6 @@
 package ai.opencode.feature.transcript.links
 
+import androidx.compose.material3.Surface
 import ai.opencode.core.dependencies.dependency
 import ai.opencode.core.haptics.Haptic
 import ai.opencode.core.haptics.HapticsClient
@@ -282,26 +283,27 @@ fun LinkPreviewButton(preview: LinkPreview, label: @Composable () -> Unit) {
     val url = preview.url
     val actions = remember(url) { MarkdownLinks.menuActions(url) }
     val open = { send(TranscriptAction.LinkTapped(url)) }
-    Box(
-        Modifier
-            .transcriptDragSource(TranscriptDragPayload.Url(url), cornerRadius = 8.dp, onLift = {
-                // The hold answers the finger, as the inline links' menu does (iOS: the context menu's own).
-                haptics.play(Haptic.tap)
-                menu = true
-            })
-            // Android divergence: a ripple answers the press (iOS dims the card to 60 %).
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(onClick = open)
-            .clearAndSetSemantics {
-                contentDescription = preview.accessibilityLabel
-                testTag = "link-preview-card"
-                onClick { open(); true }
-                customActions = actions.map { action ->
-                    CustomAccessibilityAction(action.title.replace("…", "")) { send(TranscriptAction.LinkMenu(action, url)); true }
-                }.withinNodeLimit()
-            },
-    ) {
-        label()
+    Box {
+        Surface(
+            onClick = open,
+            modifier = Modifier
+                .transcriptDragSource(TranscriptDragPayload.Url(url), cornerRadius = 8.dp, onLift = {
+                    haptics.play(Haptic.tap)
+                    menu = true
+                })
+                .clearAndSetSemantics {
+                    contentDescription = preview.accessibilityLabel
+                    testTag = "link-preview-card"
+                    onClick { open(); true }
+                    customActions = actions.map { action ->
+                        CustomAccessibilityAction(action.title.replace("…", "")) { send(TranscriptAction.LinkMenu(action, url)); true }
+                    }.withinNodeLimit()
+                },
+            shape = RoundedCornerShape(8.dp),
+            color = Color.Transparent,
+        ) {
+            label()
+        }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, properties = ai.opencode.feature.media.liftMenuProperties()) {
             Box(Modifier.width(340.dp).padding(horizontal = 8.dp, vertical = 4.dp)) { LinkPreviewCard(preview) }
             for (action in actions) {

@@ -1,5 +1,8 @@
 package ai.opencode.feature.media
 
+import androidx.compose.material3.Slider
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.FilledIconButton
 import ai.opencode.core.R as CoreR
 import ai.opencode.core.motion.Motion
 import ai.opencode.core.motion.MotionPhase
@@ -248,24 +251,29 @@ private fun MoviePlayButton(player: Player, onTouch: () -> Unit) {
     Box(
         Modifier
             .size(88.dp)
-            .background(Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.4f), Color.Black.copy(alpha = 0.18f), Color.Transparent)), CircleShape)
-            .clip(CircleShape)
-            .clickable(enabled = play.isEnabled, interactionSource = remember { MutableInteractionSource() }, indication = ripple()) {
-                play.onClick()
-                onTouch()
-            }
-            .semantics { contentDescription = description }
-            .testTag("image-gallery-video-play"),
+            .background(Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.4f), Color.Black.copy(alpha = 0.18f), Color.Transparent)), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        OpenCodeIcon(if (play.showPlay) SFSymbol.PlayFill else SFSymbol.PauseFill, contentDescription = null,
-            modifier = Modifier.size(52.dp), tint = Color.White)
+        FilledIconButton(
+            onClick = {
+                play.onClick()
+                onTouch()
+            },
+            enabled = play.isEnabled,
+            modifier = Modifier
+                .size(56.dp)
+                .semantics { contentDescription = description }
+                .testTag("image-gallery-video-play"),
+            colors = IconButtonDefaults.filledIconButtonColors(containerColor = Color.Black.copy(alpha = 0.32f), contentColor = Color.White),
+        ) {
+            OpenCodeIcon(if (play.showPlay) SFSymbol.PlayFill else SFSymbol.PauseFill, contentDescription = null, modifier = Modifier.size(32.dp))
+        }
     }
 }
 
 /**
- * A thin line that thickens under the finger, with a thumb that grows while held and the time
- * over it. Scrubbing pauses and turns on ExoPlayer's scrubbing mode, so frames follow the finger.
+ * Material's [Slider] over the video, with the time over the thumb while held. Scrubbing pauses
+ * and turns on ExoPlayer's scrubbing mode, so frames follow the finger.
  */
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
@@ -278,10 +286,7 @@ private fun MovieSeekBar(player: Player, onTouch: () -> Unit) {
     var resumes by remember(player) { mutableStateOf(false) }
     var width by remember { mutableFloatStateOf(0f) }
     val fraction = scrub ?: if (duration > 0) (progress.currentPositionMs.toFloat() / duration).coerceIn(0f, 1f) else 0f
-    val buffered = if (duration > 0) (player.bufferedPosition.toFloat() / duration).coerceIn(0f, 1f) else 0f
     val held = scrub != null
-    val track by animateDpAsState(if (held) 6.dp else 3.dp, MotionRole.Press.animation(MotionPhase.Enter, reduceMotion), label = "track")
-    val thumb by animateDpAsState(if (held) 18.dp else 12.dp, MotionRole.Press.animation(MotionPhase.Enter, reduceMotion), label = "thumb")
 
     fun begin() {
         if (scrub != null) return
@@ -289,12 +294,6 @@ private fun MovieSeekBar(player: Player, onTouch: () -> Unit) {
         resumes = !play.showPlay
         player.pause()
         (player as? ExoPlayer)?.isScrubbingModeEnabled = true
-    }
-    fun move(x: Float) {
-        if (width <= 0f || duration <= 0) return
-        val value = (x / width).coerceIn(0f, 1f)
-        scrub = value
-        player.seekTo((value * duration).toLong())
     }
     fun end() {
         val value = scrub ?: return
@@ -309,7 +308,7 @@ private fun MovieSeekBar(player: Player, onTouch: () -> Unit) {
     val positionText = timeText((fraction * duration).toLong())
     val durationText = timeText(duration)
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).onSizeChanged { width = it.width.toFloat() }) {
         Box(Modifier.fillMaxWidth().height(28.dp)) {
             if (held) {
                 Text(positionText,
@@ -319,51 +318,24 @@ private fun MovieSeekBar(player: Player, onTouch: () -> Unit) {
                     })
             }
         }
-        Canvas(
-            Modifier
+        Slider(
+            value = fraction,
+            onValueChange = { value ->
+                if (scrub == null) begin()
+                scrub = value
+                player.seekTo((value * duration).toLong())
+            },
+            onValueChangeFinished = { end() },
+            enabled = duration > 0,
+            valueRange = 0f..1f,
+            modifier = Modifier
                 .fillMaxWidth()
-                .height(32.dp)
-                .onSizeChanged { width = it.width.toFloat() }
                 .testTag("image-gallery-video-position")
                 .semantics {
                     contentDescription = positionDescription
                     stateDescription = "$positionText / $durationText"
-                    progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f)
-                    if (duration > 0) setProgress { value ->
-                        player.seekTo((value.coerceIn(0f, 1f) * duration).toLong())
-                        true
-                    }
-                }
-                .pointerInput(player, duration) {
-                    detectTapGestures(onPress = { offset ->
-                        begin()
-                        move(offset.x)
-                        tryAwaitRelease()
-                        end()
-                    })
-                }
-                .pointerInput(player, duration) {
-                    detectHorizontalDragGestures(
-                        onDragStart = { offset -> begin(); move(offset.x) },
-                        onHorizontalDrag = { change, _ -> change.consume(); move(change.position.x) },
-                        onDragEnd = { end() },
-                        onDragCancel = { end() },
-                    )
                 },
-        ) {
-            val h = track.toPx()
-            val y = size.height / 2
-            val corner = CornerRadius(h / 2, h / 2)
-            val played = size.width * fraction
-            drawRoundRect(Color.White.copy(alpha = 0.24f), Offset(0f, y - h / 2), Size(size.width, h), corner)
-            if (buffered > fraction) {
-                drawRoundRect(Color.White.copy(alpha = 0.4f), Offset(0f, y - h / 2), Size(size.width * buffered, h), corner)
-            }
-            drawRoundRect(Color.White, Offset(0f, y - h / 2), Size(played, h), corner)
-            val t = thumb.toPx()
-            drawCircle(Color.Black.copy(alpha = 0.18f), t / 2 + 1.5.dp.toPx(), Offset(played, y + 0.5.dp.toPx()))
-            drawCircle(Color.White, t / 2, Offset(played, y))
-        }
+        )
         Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
             TimeLabel(positionText, Modifier.weight(1f))
             TimeLabel(durationText, Modifier)

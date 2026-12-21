@@ -3,17 +3,22 @@ package ai.opencode.feature.settings
 import ai.opencode.core.R as CoreR
 import ai.opencode.core.experiments.key
 import ai.opencode.core.sharing.ExperimentalFeature
+import ai.opencode.core.sharing.SessionActivityLimit
 import ai.opencode.core.sharing.NewSessionStart
 import ai.opencode.core.sharing.SessionListGrouping
 import ai.opencode.core.sharing.SharedKeys
 import ai.opencode.core.sharing.TranscriptVerbosity
 import ai.opencode.core.sharing.shared
 import ai.opencode.core.store.observe
+import ai.opencode.core.ui.OpenCodeIcon
+import ai.opencode.core.ui.OpenCodeTheme
+import ai.opencode.core.ui.SFSymbol
 import ai.opencode.server.ServerSharedKeys
 import ai.opencode.server.friendlyName
 import ai.opencode.server.model.AgentDisplayName
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -23,6 +28,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -42,6 +49,7 @@ fun SessionsSettingsView(store: SettingsStore) {
     val audioFooter = stringResource(R.string.settings_sessions_audio_footer)
     val showThinking by remember { shared(SharedKeys.showThinking).flow }.collectAsState()
     val verbosity by remember { shared(SharedKeys.transcriptVerbosity).flow }.collectAsState()
+    val activityLimit by remember { shared(SharedKeys.sessionActivityLimit).flow }.collectAsState()
     val defaultAgent by remember { shared(SharedKeys.defaultAgentID).flow }.collectAsState()
     val newSessionStart by remember { shared(SharedKeys.newSessionStart).flow }.collectAsState()
     val defaultDirectory by store.observe { it.defaultDirectory }
@@ -52,6 +60,8 @@ fun SessionsSettingsView(store: SettingsStore) {
     val send = { action: HomeSettingsFeature.Action -> store.send(SettingsFeature.Action.Settings(action)) }
     val composerHeader = stringResource(R.string.settings_sessions_composer_header)
     val transcriptHeader = stringResource(R.string.settings_sessions_transcript_header)
+    val liveActivityHeader = stringResource(R.string.settings_sessions_live_activity_header)
+    val liveActivityFooter = stringResource(R.string.settings_sessions_live_activity_footer)
     val newSessionsHeader = stringResource(R.string.settings_sessions_new_sessions_header)
     val serverDefault = stringResource(R.string.settings_sessions_server_default)
     val sessionListHeader = stringResource(R.string.settings_sessions_list_header)
@@ -107,6 +117,16 @@ fun SessionsSettingsView(store: SettingsStore) {
                 stringResource(R.string.settings_sessions_show_thinking),
                 checked = showThinking,
                 onCheckedChange = { send(HomeSettingsFeature.Action.ShowThinkingChanged(it)) },
+            )
+        }
+        settingsSection(
+            key = "live-activity",
+            header = liveActivityHeader,
+            footer = footerText(liveActivityFooter),
+        ) {
+            LiveActivityLimitRow(
+                limit = activityLimit,
+                onLimitChange = { limit -> send(HomeSettingsFeature.Action.SessionActivityLimitChanged(limit)) },
             )
         }
         if (ExperimentalFeature.sessionList.isActive(sessionList)) {

@@ -7,6 +7,7 @@ import ai.opencode.core.files.AttachmentFileType
 import ai.opencode.core.log.AppLog
 import ai.opencode.core.strings.localized
 import ai.opencode.feature.voice.AudioSessionGeneration
+import ai.opencode.feature.voice.VoiceLabEnvironment
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -26,12 +27,16 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import androidx.annotation.RequiresApi
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -88,6 +93,7 @@ class DictationClient(
 ) {
     companion object Key : DependencyKey<DictationClient> {
         override val liveValue: DictationClient by lazy {
+            VoiceLabEnvironment.string("OPENCODE_LAB_DICTATION_TEXT")?.let { return@lazy lab(it) }
             val context = dependency(AppContext)
             val audio = dependency(DictationAudio)
             val permission = dependency(DictationPermissionClient)
@@ -104,6 +110,44 @@ class DictationClient(
             )
         }
         override val testValue: DictationClient = DictationClient()
+
+        private fun lab(text: String): DictationClient {
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+            val lock = Any()
+            var nextPress = 0
+            val channels = HashMap<Int, Channel<String>>()
+            val jobs = HashMap<Int, Job>()
+            fun end(press: Int, final: Boolean) {
+                val channel: Channel<String>
+                synchronized(lock) {
+                    jobs.remove(press)?.cancel()
+                    channel = channels.remove(press) ?: return
+                }
+                if (final) channel.trySend(text)
+                channel.close()
+            }
+            return DictationClient(
+                begin = { synchronized(lock) { ++nextPress } },
+                start = { press ->
+                    val channel = Channel<String>(Channel.UNLIMITED)
+                    val job = scope.launch {
+                        val words = text.split(' ')
+                        for (i in 1..words.size) {
+                            if (!isActive) break
+                            channel.trySend(words.take(i).joinToString(" "))
+                            delay(350.milliseconds)
+                        }
+                    }
+                    synchronized(lock) {
+                        channels[press] = channel
+                        jobs[press] = job
+                    }
+                    channel
+                },
+                stop = { press -> end(press, final = true) },
+                cancel = { press -> end(press, final = false) },
+            )
+        }
     }
 }
 

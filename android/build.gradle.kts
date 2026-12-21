@@ -21,3 +21,18 @@ subprojects {
         }
     }
 }
+
+tasks.register<Exec>("carVisualCheck") {
+    group = "verification"
+    description = "Compares a CarHome screenshot with the checked-in baseline (Pillow needed)."
+    val screenshot = providers.gradleProperty("carScreenshot")
+    val serial = providers.gradleProperty("carSerial")
+    commandLine(
+        buildList {
+            add("python3")
+            add(layout.projectDirectory.file("tools/car-visual-check.py").asFile.absolutePath)
+            screenshot.orNull?.let(::add)
+            serial.orNull?.let { add("--serial"); add(it) }
+        },
+    )
+}

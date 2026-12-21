@@ -5,8 +5,12 @@ import ai.opencode.core.dependencies.Clock
 import ai.opencode.core.dependencies.DependencyKey
 import ai.opencode.core.dependencies.dependency
 import ai.opencode.core.log.AppLog
+import ai.opencode.core.sharing.SharedKeys
+import ai.opencode.core.sharing.shared
 import ai.opencode.core.strings.localized
 import ai.opencode.feature.system.R
+import ai.opencode.feature.system.notifications.SessionAttentionNotifications
+import ai.opencode.feature.system.notifications.SystemNotificationChannels
 import ai.opencode.feature.system.liveactivity.SessionActivityAttributes.ContentState.Phase
 import ai.opencode.server.OpenCodeLiveContentEvent
 import ai.opencode.server.model.OpenCodeToolCall
@@ -87,8 +91,7 @@ object SessionLiveActivity {
             run.isWorking -> next.copy(phase = Phase.working, step = run.step)
             else -> when (run.outcome) {
                 Outcome.failed -> next.copy(phase = Phase.failed, step = null)
-                // Stopped from the app: nothing left to follow.
-                Outcome.interrupted -> null
+                Outcome.interrupted -> next.copy(phase = Phase.stopped, step = null)
                 Outcome.done, null -> next.copy(phase = Phase.done, step = null, preview = run.preview)
             }
         }
@@ -243,7 +246,7 @@ private val sessionActivityStepThrottle: SessionActivityStepThrottle by lazy {
  * Android has no background task to hold: the settle window runs on this object's scope, and a
  * settled run's notification is re-posted not ongoing with [SETTLED_LINGER] as its timeout.
  */
-class LiveSessionActivity internal constructor(private val system: LiveUpdateTracker, private val context: android.content.Context) {
+class LiveSessionActivity internal constructor(private val trackers: List<LiveUpdateTracker>, private val context: android.content.Context) {
     typealias Content = SessionActivityAttributes.ContentState
 
     sealed interface Request {
@@ -256,13 +259,134 @@ class LiveSessionActivity internal constructor(private val system: LiveUpdateTra
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val runner = LiveActivityRunner(Clock.liveValue, scope)
-    private var activityID: String? = null
-    private var attributes: SessionActivityAttributes? = null
-    /** The run on show, kept after it ends so its late updates change nothing. */
-    private var content: Content? = null
-    /** Swiped away, couldn't start, or already ended: not asked again for this run. */
-    private var isDeclined = false
-    private var pendingEnd: Job? = null
+
+    /** In use order: the first is the oldest and goes first over the limit. */
+    private val runs = LinkedHashMap<String, Run>()
+
+    private val capacity: Int get() = shared(SharedKeys.sessionActivityLimit).value.capacity.coerceAtMost(trackers.size)
+
+    /** One session's notification, and everything that follows its run. */
+    private inner class Run(val sessionID: String, val tracker: LiveUpdateTracker) {
+        private var activityID: String? = null
+        private var attributes: SessionActivityAttributes? = null
+        private var content: Content? = null
+        /** Swiped away, couldn't start, or already ended: not asked again for this run. */
+        private var isDeclined = false
+        private var pendingEnd: Job? = null
+        private var attentionPhase: Phase? = null
+
+        /** A run still worth a heartbeat: it is showing and hasn't settled. */
+        val unsettled: Boolean get() = activityID != null && content?.phase?.isSettled == false
+
+        fun owns(activityID: String): Boolean = this.activityID == activityID
+
+        fun update(content: Content?, attributes: SessionActivityAttributes?) {
+            if (content == null) {
+                end()
+                return
+            }
+            // Another send took over (a run is its session and its start): the last run's notification goes at once.
+            if (attributes != null && (attributes != this.attributes || content.startedAt != this.content?.startedAt)) {
+                end()
+                this.attributes = attributes
+            }
+            val phase = content.phase
+            if (phase != attentionPhase) {
+                attentionPhase = phase
+                if (phase != Phase.working) {
+                    this.attributes?.let { SessionAttentionNotifications.notify(context, it, content) }
+                }
+            }
+            show(content)
+        }
+
+        fun refresh() {
+            val content = content
+            val id = activityID
+            if (content == null || content.phase.isSettled || id == null || tracker.state(id)?.isShowing != true) return
+            post(id, content, LiveVoiceActivity.staleDate())
+        }
+
+        fun finishSettled() {
+            val id = activityID
+            val content = content
+            pendingEnd = null
+            if (id == null || content == null || !content.phase.isSettled) return
+            activityID = null
+            isDeclined = true
+            post(id, content, Instant.now().plusMillis(SETTLED_LINGER.inWholeMilliseconds), ended = true)
+            record("session_activity_ended", "id=$id phase=${content.phase.rawValue}")
+        }
+
+        fun end() {
+            cancelPendingEnd()
+            activityID?.let { id ->
+                record("session_activity_ended", "id=$id")
+                tracker.end(id)
+            }
+            activityID = null
+            attributes = null
+            content = null
+            isDeclined = false
+            attentionPhase = null
+        }
+
+        private fun show(content: Content) {
+            this.content = content
+            if (!content.phase.isSettled) cancelPendingEnd()
+            val id = activityID
+            if (id != null) {
+                if (tracker.state(id)?.isShowing == true) {
+                    post(id, content, staleDate(content))
+                    if (content.phase.isSettled) settle(id)
+                    return
+                }
+                // Gone while it showed this run: the user swiped it away.
+                activityID = null
+                isDeclined = true
+                cancelPendingEnd()
+            }
+            // A run that settled before it showed has nothing to follow.
+            val attributes = attributes
+            if (isDeclined || content.phase.isSettled || attributes == null) return
+            try {
+                val newID = tracker.request(LiveVoiceActivity.staleDate()) { activityID, timeout ->
+                    SessionRunLiveActivity.notification(context, activityID, attributes, content, timeout)
+                }
+                activityID = newID
+                record("session_activity_started", "id=$newID")
+            } catch (error: Exception) {
+                // Notifications off: the send goes without one.
+                isDeclined = true
+                record("session_activity_failed", LiveVoiceActivity.describe(error))
+            }
+        }
+
+        private fun post(id: String, content: Content, staleDate: Instant, ended: Boolean = false) {
+            val attributes = attributes ?: return
+            tracker.update(id, staleDate) { activityID, timeout ->
+                SessionRunLiveActivity.notification(context, activityID, attributes, content, timeout, ended)
+            }
+        }
+
+        /** Ends the settled notification once its preview has had time to arrive. */
+        private fun settle(id: String) {
+            if (pendingEnd != null) return
+            pendingEnd = scope.launch {
+                delay(SETTLE_WINDOW)
+                enqueue(Request.FinishSettled(id))
+            }
+        }
+
+        /** A settled run shows until it's dismissed, even if the app is stopped before it ends. */
+        private fun staleDate(content: Content): Instant =
+            if (content.phase.isSettled) Instant.now().plusMillis(SETTLED_LINGER.inWholeMilliseconds) else LiveVoiceActivity.staleDate()
+
+        private fun cancelPendingEnd() {
+            pendingEnd?.cancel()
+            pendingEnd = null
+        }
+    }
 
     init {
         scope.launch {
@@ -270,118 +394,75 @@ class LiveSessionActivity internal constructor(private val system: LiveUpdateTra
                 .filter { it.kind == LiveActivityActionReceiver.Kind.SessionRun }
                 .collect { enqueue(Request.Dismissed(it.activityID)) }
         }
+        // The Settings slider applies at once.
+        scope.launch {
+            shared(SharedKeys.sessionActivityLimit).flow.collect { limit ->
+                if (limit.capacity == 0) endAll() else trimTo(limit.capacity)
+            }
+        }
     }
 
     suspend fun enqueue(request: Request) = runner.enqueue { apply(request) }
 
     private fun apply(request: Request) {
         when (request) {
-            Request.EndAll -> endEverything()
+            Request.EndAll -> endAll()
             is Request.Update -> {
                 val content = request.content
+                val attributes = request.attributes
+                val sessionID = attributes?.sessionID
                 if (content == null) {
-                    endEverything()
+                    if (sessionID != null) runs.remove(sessionID)?.end() else endAll()
                     return
                 }
-                // Another send took over (a run is its session and its start): the last run's notification goes at once.
-                val attributes = request.attributes
-                if (attributes != null && (attributes != this.attributes || content.startedAt != this.content?.startedAt)) {
-                    endEverything()
-                    this.attributes = attributes
+                if (sessionID == null) return
+                val limit = capacity
+                if (limit == 0) {
+                    endAll()
+                    return
                 }
-                show(content)
+                // Re-inserting moves this session to the newest place in the order.
+                val run = runs[sessionID] ?: Run(sessionID, nextTracker())
+                for (evicted in runs.touchAndTrim(sessionID, run, limit)) evicted.end()
+                run.update(content, attributes)
+                if (runs.values.any { it.unsettled }) runner.startHeartbeat { apply(Request.Refresh) }
             }
             Request.Refresh -> {
-                val content = content
-                val id = activityID
-                if (content == null || content.phase.isSettled || id == null || system.state(id)?.isShowing != true) {
-                    runner.stopHeartbeat()
-                    return
-                }
-                post(id, content, LiveVoiceActivity.staleDate())
+                for (run in runs.values.toList()) run.refresh()
+                if (runs.values.none { it.unsettled }) runner.stopHeartbeat()
             }
-            is Request.FinishSettled -> {
-                val id = request.activityID
-                val content = content
-                pendingEnd = null
-                if (activityID != id || content == null || !content.phase.isSettled) return
-                activityID = null
-                isDeclined = true
-                post(id, content, Instant.now().plusMillis(SETTLED_LINGER.inWholeMilliseconds), ended = true)
-                record("session_activity_ended", "id=$id phase=${content.phase.rawValue}")
+            is Request.FinishSettled -> runs.values.firstOrNull { it.owns(request.activityID) }?.finishSettled()
+            is Request.Dismissed -> {
+                runs.values.firstOrNull { it.owns(request.activityID) }?.tracker?.dismissed(request.activityID)
+                runs.entries.removeAll { it.value.owns(request.activityID) }
             }
-            is Request.Dismissed -> system.dismissed(request.activityID)
         }
     }
 
-    private fun show(content: Content) {
-        this.content = content
-        if (!content.phase.isSettled) cancelPendingEnd()
-        val id = activityID
-        if (id != null) {
-            if (system.state(id)?.isShowing == true) {
-                post(id, content, staleDate(content))
-                if (content.phase.isSettled) settle(id) else runner.startHeartbeat { apply(Request.Refresh) }
-                return
-            }
-            // Gone while it showed this run: the user swiped it away.
-            activityID = null
-            isDeclined = true
-            runner.stopHeartbeat()
-            cancelPendingEnd()
-        }
-        // A run that settled before it showed has nothing to follow.
-        val attributes = attributes
-        if (isDeclined || content.phase.isSettled || attributes == null) return
-        try {
-            val newID = system.request(LiveVoiceActivity.staleDate()) { activityID, timeout ->
-                SessionRunLiveActivity.notification(context, activityID, attributes, content, timeout)
-            }
-            activityID = newID
-            record("session_activity_started", "id=$newID")
-            runner.startHeartbeat { apply(Request.Refresh) }
-        } catch (error: Exception) {
-            // Notifications off: the send goes without one.
-            isDeclined = true
-            record("session_activity_failed", LiveVoiceActivity.describe(error))
+    /** Keeps the [limit] newest sessions; the oldest ones end. */
+    private fun trimTo(limit: Int) {
+        while (runs.size > limit) {
+            val oldest = runs.keys.first()
+            runs.remove(oldest)?.end()
         }
     }
 
-    private fun post(id: String, content: Content, staleDate: Instant, ended: Boolean = false) {
-        val attributes = attributes ?: return
-        system.update(id, staleDate) { activityID, timeout ->
-            SessionRunLiveActivity.notification(context, activityID, attributes, content, timeout, ended)
-        }
+
+
+    /** A tracker no live run holds; at capacity the oldest run ends first. */
+    private fun nextTracker(): LiveUpdateTracker {
+        val used = runs.values.mapTo(HashSet()) { it.tracker }
+        trackers.firstOrNull { it !in used }?.let { return it }
+        runs.remove(runs.keys.first())?.end()
+        val after = runs.values.mapTo(HashSet()) { it.tracker }
+        return trackers.first { it !in after }
     }
 
-    /** Ends the settled notification once its preview has had time to arrive. */
-    private fun settle(id: String) {
+    private fun endAll() {
         runner.stopHeartbeat()
-        if (pendingEnd != null) return
-        pendingEnd = scope.launch {
-            delay(SETTLE_WINDOW)
-            enqueue(Request.FinishSettled(id))
-        }
-    }
-
-    /** A settled run shows until it's dismissed, even if the app is stopped before it ends. */
-    private fun staleDate(content: Content): Instant =
-        if (content.phase.isSettled) Instant.now().plusMillis(SETTLED_LINGER.inWholeMilliseconds) else LiveVoiceActivity.staleDate()
-
-    private fun endEverything() {
-        runner.stopHeartbeat()
-        cancelPendingEnd()
-        activityID?.let { record("session_activity_ended", "id=$it") }
-        activityID = null
-        attributes = null
-        content = null
-        isDeclined = false
-        system.endAll()
-    }
-
-    private fun cancelPendingEnd() {
-        pendingEnd?.cancel()
-        pendingEnd = null
+        for (run in runs.values.toList()) run.end()
+        runs.clear()
+        trackers.forEach { it.endAll() }
     }
 
     private fun record(name: String, detail: String) = AppLog.voice.info { "$name $detail" }
@@ -391,9 +472,31 @@ class LiveSessionActivity internal constructor(private val system: LiveUpdateTra
         val SETTLE_WINDOW: Duration = 3.seconds
         val SETTLED_LINGER: Duration = 4.minutes
 
+        /** Notification slots: one Live Activity each, [NotificationID] plus the slot. */
+        const val MAX_ACTIVITIES = 8
+
         internal val shared: LiveSessionActivity by lazy {
             val context = dependency(AppContext).applicationContext
-            LiveSessionActivity(LiveUpdateSystem.sessionRun(context), context)
+            val trackers = (0 until MAX_ACTIVITIES).map { slot ->
+                if (slot == 0) {
+                    LiveUpdateSystem.sessionRun(context)
+                } else {
+                    LiveUpdateTracker(context, SessionRunLiveActivity.NOTIFICATION_ID + slot, SystemNotificationChannels.SESSION_RUN)
+                }
+            }
+            LiveSessionActivity(trackers, context)
         }
     }
+}
+
+/**
+ * Marks [sessionID] as newest in this order map, drops the oldest past [limit], and returns
+ * what was dropped. The map's first key is the least recently used.
+ */
+internal fun <T> LinkedHashMap<String, T>.touchAndTrim(sessionID: String, value: T, limit: Int): List<T> {
+    remove(sessionID)
+    this[sessionID] = value
+    val dropped = mutableListOf<T>()
+    while (size > limit) dropped += remove(keys.first()) ?: continue
+    return dropped
 }

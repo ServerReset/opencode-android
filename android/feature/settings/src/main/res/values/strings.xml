@@ -2,7 +2,9 @@
 <resources>
     <!-- Appearance -->
     <string name="settings_appearance_title">Appearance</string>
+    <string name="settings_car_mode_title">Car mode</string>
     <string name="settings_appearance_mode_header">Mode</string>
+    <string name="settings_appearance_material_you">Material You</string>
     <string name="settings_appearance_theme">Theme</string>
 
     <!-- Appearance › Themes -->
@@ -65,6 +67,9 @@
     <!-- Sessions -->
     <string name="settings_sessions_title">Sessions</string>
     <string name="settings_sessions_composer_header">Composer</string>
+    <string name="settings_sessions_live_activity_header">Live Activities</string>
+    <string name="settings_sessions_live_activity_count">Sessions shown</string>
+    <string name="settings_sessions_live_activity_footer">How many sessions can show a Live Activity at once. Off hides them; Maximum follows every session.</string>
     <string name="settings_sessions_return_key_sends">Return Key Sends</string>
     <string name="settings_sessions_dictation">Dictation</string>
     <string name="settings_sessions_send_voice_as_audio">Send Voice as Audio</string>
@@ -329,4 +334,7 @@
     <string name="settings_pairing_point_camera">Point your camera at the QR code</string>
     <string name="settings_pairing_paste_link">Paste Pairing Link</string>
     <string name="settings_pairing_computer_hint">On your computer, open OpenCode’s Settings → Pairing, or run %1$s in a terminal.</string>
+    <string name="settings_appearance_skin_header">Style</string>
+    <string name="settings_appearance_skin_opencode">OpenCode</string>
+    <string name="settings_appearance_skin_material">Material</string>
 </resources>

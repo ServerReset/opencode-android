@@ -1,5 +1,6 @@
 package ai.opencode.feature.session
 
+import androidx.compose.material3.IconButton
 import ai.opencode.core.diagnostics.LabMarks
 import ai.opencode.core.haptics.Haptic
 import ai.opencode.core.haptics.HapticEffect
@@ -1442,27 +1443,17 @@ internal fun PanelRowButton(
     enabled: Boolean = true,
     symbol: SFSymbol = SFSymbol.Xmark,
 ) {
-    val interactions = remember { MutableInteractionSource() }
-    Box(
-        modifier
+    IconButton(
+        onClick = onClick,
+        enabled = enabled && !isBusy,
+        modifier = modifier
             .heightIn(max = BackgroundWorkRowMetrics.rowHeight.dp)
-            .width(BackgroundWorkRowMetrics.stopSlot.dp)
-            .clickable(interactionSource = interactions, indication = null, enabled = enabled && !isBusy, role = Role.Button, onClickLabel = label, onClick = onClick)
-            .openCodeTapTarget(accessibility = false),
-        contentAlignment = Alignment.Center,
+            .width(BackgroundWorkRowMetrics.stopSlot.dp),
     ) {
-        Box(
-            Modifier
-                .size(28.dp)
-                .clip(OpenCodeShape.control)
-                .indication(interactions, LocalIndication.current),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (isBusy) {
-                CircularProgressIndicator(Modifier.size(12.dp), color = OpenCodeTheme.colors.secondaryText, strokeWidth = 1.5.dp)
-            } else {
-                OpenCodeIcon(symbol, contentDescription = null, size = 16.dp, tint = OpenCodeTheme.colors.secondaryText)
-            }
+        if (isBusy) {
+            CircularProgressIndicator(Modifier.size(12.dp), strokeWidth = 1.5.dp)
+        } else {
+            OpenCodeIcon(symbol, contentDescription = label, size = 16.dp, tint = OpenCodeTheme.colors.secondaryText)
         }
     }
 }
